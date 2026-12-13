@@ -37,6 +37,78 @@ export function attachGridEvents(grid, callbacks) {
             cell.innerText
         );
     });
+
+    grid.addEventListener("keydown", event => {
+        const cell = event.target.closest("td[data-address]");
+        if (!cell) return;
+
+        const canMoveHorizontally = event.key === "Tab";
+        const canMoveVertically = event.key === "Enter";
+
+        if (!canMoveHorizontally && !canMoveVertically) return;
+
+        event.preventDefault();
+
+        const row = cell.parentElement;
+        let target;
+
+        if (canMoveHorizontally) {
+            target = event.shiftKey
+                ? cell.previousElementSibling
+                : cell.nextElementSibling;
+
+            if (target?.tagName !== "TD") target = null;
+        } else {
+            const currentRowIndex = row.sectionRowIndex;
+            const nextRow = grid.tBodies[0].rows[currentRowIndex + (event.shiftKey ? -1 : 1)];
+
+            if (nextRow) {
+                const cellIndex = cell.cellIndex;
+                target = nextRow.cells[cellIndex];
+            }
+        }
+
+        if (!target) return;
+
+        selectCell(target, callbacks);
+        target.focus();
+
+        const range = document.createRange();
+        range.selectNodeContents(target);
+        range.collapse(false);
+        const selection = window.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(range);
+    });
+
+    grid.addEventListener("paste", event => {
+        const cell = event.target.closest("td[data-address]");
+        if (!cell) return;
+
+        event.preventDefault();
+
+        const text = event.clipboardData?.getData("text/plain") || "";
+        const rows = text.replace(/\r/g, "").split("\n");
+
+        let startRow = cell.parentElement;
+        let startIndex = cell.cellIndex;
+
+        rows.forEach((rowText, rowOffset) => {
+            const targetRow = startRow.sectionRowIndex + rowOffset;
+            const gridRow = grid.tBodies[0].rows[targetRow];
+            if (!gridRow) return;
+
+            rowText.split("\t").forEach((value, colOffset) => {
+                const targetCell = gridRow.cells[startIndex + colOffset];
+                if (!targetCell) return;
+
+                targetCell.innerText = value;
+                callbacks.onChange(targetCell.dataset.address, value);
+            });
+        });
+
+        selectCell(cell, callbacks);
+    });
 }
 
 function selectCell(cell, callbacks) {

@@ -39,7 +39,7 @@
 }
 
 .file-card:hover {
-    border-color: #168653;
+    border-color: #861616;
     box-shadow: 0 5px 18px rgba(0,0,0,0.06);
     transform: translateY(-2px);
 }
@@ -48,8 +48,8 @@
     width: 45px;
     height: 45px;
     border-radius: 9px;
-    background: #e7f5ed;
-    color: #168653;
+    background: #f5e7e7;
+    color: #c20808;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -84,8 +84,8 @@
 }
 
 .file-actions button:hover {
-    background: #e7f5ed;
-    color: #168653;
+    background: #e7eef5;
+    color: #0870ca;
 }
 
 .empty-message {

@@ -170,10 +170,11 @@
 .spreadsheet-grid td {
     border-right: 1px solid #e2e5e9;
     border-bottom: 1px solid #e2e5e9;
-    height: 27px;
+    height: 26px;
     min-width: 100px;
     padding: 3px 7px;
-    white-space: pre-wrap;
+    white-space: nowrap;
+    overflow: hidden;
 }
 
 .spreadsheet-grid th {

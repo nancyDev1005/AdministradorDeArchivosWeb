@@ -1,0 +1,289 @@
+
+.editor-body {
+    background: #ffffff;
+    height: 100vh;
+    overflow: hidden;
+}
+
+.editor-header {
+    height: 65px;
+    border-bottom: 1px solid #e5e7eb;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 22px;
+}
+
+.back-button {
+    width: 35px;
+    height: 35px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #555;
+    border-radius: 7px;
+    text-decoration: none;
+}
+
+.back-button:hover {
+    background: #f0f2f3;
+}
+
+.file-title {
+    border: none;
+    outline: none;
+    font-size: 16px;
+    font-weight: 600;
+    width: 250px;
+}
+
+.save-status {
+    font-size: 12px;
+    color: #168653;
+}
+
+.spreadsheet-container {
+    height: calc(100vh - 65px);
+    display: flex;
+    flex-direction: column;
+}
+
+.toolbar {
+    min-height: 52px;
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    padding: 7px 15px;
+    border-bottom: 1px solid #e5e7eb;
+    flex-wrap: wrap;
+}
+
+.toolbar-group {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.toolbar-divider {
+    width: 1px;
+    height: 27px;
+    background: #dedede;
+}
+
+.tool-btn {
+    border: none;
+    background: transparent;
+    color: #50555c;
+    min-width: 32px;
+    height: 32px;
+    border-radius: 5px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 5px;
+    padding: 0 7px;
+}
+
+.tool-btn:hover,
+.tool-btn.active {
+    background: #e8f4ed;
+    color: #168653;
+}
+
+.tool-btn i {
+    font-size: 17px;
+}
+
+.tool-btn small {
+    font-size: 12px;
+}
+
+.color-tool {
+    width: 35px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    cursor: pointer;
+    color: #555;
+}
+
+.color-tool input {
+    position: absolute;
+    width: 25px;
+    height: 5px;
+    bottom: 0;
+    cursor: pointer;
+    border: none;
+    padding: 0;
+}
+
+.formula-bar {
+    height: 42px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 5px 12px;
+    border-bottom: 1px solid #e5e7eb;
+}
+
+.formula-bar input {
+    height: 30px;
+    border: 1px solid #e1e4e8;
+    outline: none;
+    padding: 4px 8px;
+    border-radius: 4px;
+}
+
+#cellAddress {
+    width: 70px;
+    text-align: center;
+    background: #f8f9fa;
+}
+
+.formula-icon {
+    font-weight: bold;
+    color: #168653;
+    font-style: italic;
+}
+
+#formulaInput {
+    flex: 1;
+}
+
+.grid-wrapper {
+    flex: 1;
+    overflow: auto;
+    background: white;
+}
+
+.spreadsheet-grid {
+    border-collapse: separate;
+    border-spacing: 0;
+    table-layout: fixed;
+    min-width: 100%;
+    font-size: 13px;
+}
+
+.spreadsheet-grid th,
+.spreadsheet-grid td {
+    border-right: 1px solid #e2e5e9;
+    border-bottom: 1px solid #e2e5e9;
+    height: 27px;
+    min-width: 100px;
+    padding: 3px 7px;
+    white-space: pre-wrap;
+}
+
+.spreadsheet-grid th {
+    background: #f3f5f6;
+    color: #555;
+    font-weight: 500;
+    text-align: center;
+    position: sticky;
+    top: 0;
+    z-index: 2;
+}
+
+.spreadsheet-grid .row-header {
+    min-width: 45px;
+    width: 45px;
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background: #f3f5f6;
+    text-align: center;
+}
+
+.spreadsheet-grid .corner-cell {
+    position: sticky;
+    top: 0;
+    left: 0;
+    z-index: 3;
+    min-width: 45px;
+}
+
+.spreadsheet-grid td {
+    outline: none;
+    background: white;
+}
+
+.spreadsheet-grid td:focus {
+    outline: 2px solid #168653;
+    outline-offset: -2px;
+    position: relative;
+    z-index: 1;
+}
+
+.spreadsheet-grid td.selected-cell {
+    outline: 2px solid #168653;
+    outline-offset: -2px;
+}
+
+.sheet-footer {
+    min-height: 42px;
+    display: flex;
+    align-items: center;
+    background: #f7f8f9;
+    border-top: 1px solid #dedede;
+    padding: 0 10px;
+    gap: 10px;
+}
+
+.add-sheet-btn {
+    width: 30px;
+    height: 30px;
+    border: none;
+    background: transparent;
+    color: #168653;
+    font-size: 18px;
+    border-radius: 5px;
+}
+
+.add-sheet-btn:hover {
+    background: #e5f2e9;
+}
+
+.sheet-tabs {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    overflow-x: auto;
+}
+
+.sheet-tab {
+    border: none;
+    background: transparent;
+    padding: 10px 15px;
+    color: #555;
+    font-size: 13px;
+    border-bottom: 3px solid transparent;
+    white-space: nowrap;
+}
+
+.sheet-tab:hover {
+    background: #eceff1;
+}
+
+.sheet-tab.active {
+    color: #168653;
+    font-weight: 600;
+    background: white;
+    border-bottom-color: #168653;
+}
+
+@media (max-width: 600px) {
+    .toolbar {
+        gap: 7px;
+        padding: 7px;
+    }
+
+    .editor-header {
+        padding: 0 10px;
+    }
+
+    .file-title {
+        width: 140px;
+    }
+}

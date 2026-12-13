@@ -42,33 +42,41 @@ export function attachGridEvents(grid, callbacks) {
         const cell = event.target.closest("td[data-address]");
         if (!cell) return;
 
-        const canMoveHorizontally = event.key === "Tab";
-        const canMoveVertically = event.key === "Enter";
+        const isTab = event.key === "Tab";
+        const isEnter = event.key === "Enter";
+        const isArrow = [
+            "ArrowLeft",
+            "ArrowRight",
+            "ArrowUp",
+            "ArrowDown"
+        ].includes(event.key);
 
-        if (!canMoveHorizontally && !canMoveVertically) return;
+        if (!isTab && !isEnter && !isArrow) return;
 
         event.preventDefault();
 
         const row = cell.parentElement;
-        let target;
+        let rowOffset = 0;
+        let colOffset = 0;
 
-        if (canMoveHorizontally) {
-            target = event.shiftKey
-                ? cell.previousElementSibling
-                : cell.nextElementSibling;
-
-            if (target?.tagName !== "TD") target = null;
+        if (isTab) {
+            colOffset = event.shiftKey ? -1 : 1;
+        } else if (isEnter) {
+            rowOffset = event.shiftKey ? -1 : 1;
+        } else if (event.key === "ArrowLeft") {
+            colOffset = -1;
+        } else if (event.key === "ArrowRight") {
+            colOffset = 1;
+        } else if (event.key === "ArrowUp") {
+            rowOffset = -1;
         } else {
-            const currentRowIndex = row.sectionRowIndex;
-            const nextRow = grid.tBodies[0].rows[currentRowIndex + (event.shiftKey ? -1 : 1)];
-
-            if (nextRow) {
-                const cellIndex = cell.cellIndex;
-                target = nextRow.cells[cellIndex];
-            }
+            rowOffset = 1;
         }
 
-        if (!target) return;
+        const targetRow = grid.tBodies[0].rows[row.sectionRowIndex + rowOffset];
+        const target = targetRow?.cells[cell.cellIndex + colOffset];
+
+        if (target?.tagName !== "TD") return;
 
         selectCell(target, callbacks);
         target.focus();

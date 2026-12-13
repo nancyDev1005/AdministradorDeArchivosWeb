@@ -1,3 +1,4 @@
+import { showAlert, showConfirm, showPrompt } from "./dialogs.js";
 
 export function renderSheetTabs(
     container,
@@ -19,12 +20,13 @@ export function renderSheetTabs(
             callbacks.onSelect(sheet.id);
         });
 
-        button.addEventListener("dblclick", event => {
+        button.addEventListener("dblclick", async event => {
             event.stopPropagation();
 
-            const newName = prompt(
-                "Nombre de la hoja:",
-                sheet.name
+            const newName = await showPrompt(
+                "Escribe el nuevo nombre de esta hoja.",
+                sheet.name,
+                { title: "Renombrar hoja" }
             );
 
             if (newName && newName.trim()) {
@@ -32,15 +34,26 @@ export function renderSheetTabs(
             }
         });
 
-        button.addEventListener("contextmenu", event => {
+        button.addEventListener("contextmenu", async event => {
             event.preventDefault();
 
             if (sheets.length === 1) {
-                alert("El archivo debe tener al menos una hoja.");
+                await showAlert(
+                    "Agrega otra hoja antes de eliminar esta.",
+                    { title: "No se puede eliminar" }
+                );
                 return;
             }
 
-            if (confirm(`¿Eliminar la hoja "${sheet.name}"?`)) {
+            if (await showConfirm(
+                `¿Quieres eliminar la hoja "${sheet.name}"? Esta acción no se puede deshacer.`,
+                {
+                    title: "Eliminar hoja",
+                    submitText: "Eliminar",
+                    tone: "danger",
+                    icon: "bi-trash3-fill"
+                }
+            )) {
                 callbacks.onDelete(sheet.id);
             }
         });

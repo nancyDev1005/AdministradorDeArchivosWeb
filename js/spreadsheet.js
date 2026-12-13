@@ -13,6 +13,7 @@ import {
 } from "./cells.js";
 
 import { renderSheetTabs } from "./sheets.js";
+import { showAlert } from "./dialogs.js";
 
 // Obtener archivo seleccionado
 const params = new URLSearchParams(window.location.search);
@@ -21,8 +22,11 @@ const fileId = params.get("id");
 let file = getFile(fileId);
 
 if (!file) {
-    alert("No se encontró el archivo.");
-    window.location.href = "index.html";
+    showAlert("No se encontró el archivo solicitado.", {
+        title: "Archivo no encontrado"
+    }).then(() => {
+        window.location.href = "index.html";
+    });
     throw new Error("Archivo inexistente");
 }
 

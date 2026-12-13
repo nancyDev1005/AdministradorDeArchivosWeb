@@ -29,6 +29,13 @@ body {
 }
 
 .btn-success {
+    --bs-btn-bg: #0670e9;
+    --bs-btn-border-color: #0268ce;
+    --bs-btn-hover-bg: #0d62c4;
+    --bs-btn-hover-border-color: #0754ac;
+    --bs-btn-active-bg: #0b5db9;
+    --bs-btn-active-border-color: #0754ac;
+    --bs-btn-focus-shadow-rgb: 2, 104, 206;
     background: #0670e9;
     border-color: #0268ce;
 }
@@ -44,4 +51,151 @@ input, button {
 
 button {
     cursor: pointer;
+}
+
+.app-modal-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 2000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: rgba(18, 26, 38, 0.48);
+    backdrop-filter: blur(4px);
+}
+
+.app-modal-overlay[hidden] {
+    display: none;
+}
+
+.app-modal {
+    width: min(100%, 440px);
+    padding: 30px;
+    border: 1px solid rgba(255, 255, 255, 0.7);
+    border-radius: 18px;
+    background: #fff;
+    box-shadow: 0 24px 70px rgba(13, 30, 52, 0.24);
+    animation: modal-enter 160ms ease-out;
+}
+
+.app-modal-icon {
+    width: 48px;
+    height: 48px;
+    display: grid;
+    place-items: center;
+    margin-bottom: 18px;
+    border-radius: 14px;
+    background: #eaf3ff;
+    color: #1769c2;
+    font-size: 21px;
+}
+
+.app-modal[data-tone="warning"] .app-modal-icon {
+    background: #fff4dc;
+    color: #aa7100;
+}
+
+.app-modal[data-tone="danger"] .app-modal-icon {
+    background: #fff0ef;
+    color: #c53b32;
+}
+
+.app-modal-title {
+    margin: 0 0 8px;
+    color: #202a36;
+    font-size: 21px;
+    font-weight: 700;
+}
+
+.app-modal-message {
+    margin: 0 0 22px;
+    color: #657181;
+    font-size: 15px;
+    line-height: 1.55;
+    overflow-wrap: anywhere;
+}
+
+.app-modal-input {
+    width: 100%;
+    min-height: 46px;
+    margin-bottom: 22px;
+    padding: 10px 13px;
+    border: 1px solid #cdd5df;
+    border-radius: 9px;
+    outline: none;
+    color: #202a36;
+    background: #fff;
+    transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.app-modal-input:focus {
+    border-color: #2676cd;
+    box-shadow: 0 0 0 3px rgba(38, 118, 205, 0.16);
+}
+
+.app-modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+}
+
+.app-modal-actions button {
+    min-height: 42px;
+    padding: 0 17px;
+    border: 1px solid transparent;
+    border-radius: 9px;
+    font-size: 14px;
+    font-weight: 600;
+    transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.app-modal-cancel {
+    border-color: #dce2e9 !important;
+    color: #4f5c6b;
+    background: #fff;
+}
+
+.app-modal-cancel:hover {
+    background: #f5f7f9;
+}
+
+.app-modal-submit {
+    color: #fff;
+    background: #1769c2;
+}
+
+.app-modal-submit:hover {
+    background: #1259a7;
+}
+
+.app-modal[data-tone="danger"] .app-modal-submit {
+    background: #c53b32;
+}
+
+.app-modal[data-tone="danger"] .app-modal-submit:hover {
+    background: #a92d26;
+}
+
+.app-modal-actions button:focus-visible {
+    outline: 3px solid rgba(38, 118, 205, 0.3);
+    outline-offset: 2px;
+}
+
+@keyframes modal-enter {
+    from {
+        opacity: 0;
+        transform: translateY(8px) scale(0.98);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+@media (max-width: 480px) {
+    .app-modal {
+        padding: 24px 20px;
+    }
 }

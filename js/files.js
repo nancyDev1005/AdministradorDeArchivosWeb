@@ -5,6 +5,7 @@ import {
     deleteFile,
     renameFile
 } from "./api.js";
+import { showConfirm, showPrompt } from "./dialogs.js";
 
 const container = document.getElementById("filesContainer");
 const emptyMessage = document.getElementById("emptyMessage");
@@ -81,10 +82,14 @@ export function renderFiles(search = "") {
             window.location.href = `editor.html?id=${encodeURIComponent(file.id)}`;
         });
 
-        card.querySelector(".rename-file").addEventListener("click", event => {
+        card.querySelector(".rename-file").addEventListener("click", async event => {
             event.stopPropagation();
 
-            const newName = prompt("Nuevo nombre del archivo:", file.name);
+            const newName = await showPrompt(
+                "Elige un nombre para este archivo.",
+                file.name,
+                { title: "Renombrar archivo" }
+            );
 
             if (newName && newName.trim()) {
                 renameFile(file.id, newName.trim());
@@ -92,10 +97,18 @@ export function renderFiles(search = "") {
             }
         });
 
-        card.querySelector(".delete-file").addEventListener("click", event => {
+        card.querySelector(".delete-file").addEventListener("click", async event => {
             event.stopPropagation();
 
-            if (confirm(`¿Eliminar "${file.name}"?`)) {
+            if (await showConfirm(
+                `¿Quieres eliminar "${file.name}"? Esta acción no se puede deshacer.`,
+                {
+                    title: "Eliminar archivo",
+                    submitText: "Eliminar",
+                    tone: "danger",
+                    icon: "bi-trash3-fill"
+                }
+            )) {
                 deleteFile(file.id);
                 renderFiles(search);
             }
@@ -106,8 +119,12 @@ export function renderFiles(search = "") {
 }
 
 export function initFiles() {
-    document.getElementById("createFile").addEventListener("click", () => {
-        const name = prompt("Nombre del nuevo archivo:");
+    document.getElementById("createFile").addEventListener("click", async () => {
+        const name = await showPrompt(
+            "Escribe el nombre de tu nuevo archivo.",
+            "",
+            { title: "Crear archivo", submitText: "Crear" }
+        );
 
         if (name && name.trim()) {
             const file = createFile(name.trim());

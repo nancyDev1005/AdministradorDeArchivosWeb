@@ -220,20 +220,28 @@ fileNameInput.addEventListener("change", () => {
 });
 
 // Guardar contenido de la barra de fórmulas
+formulaInput.addEventListener("input", () => {
+    const sheet = getActiveSheet();
+
+    sheet.cells[selectedAddress] = {
+        ...sheet.cells[selectedAddress],
+        value: formulaInput.value
+    };
+
+    if (selectedCell) {
+        selectedCell.innerText = formulaInput.value;
+    }
+
+    saveChanges();
+});
+
 formulaInput.addEventListener("keydown", event => {
     if (event.key === "Enter") {
-        const sheet = getActiveSheet();
-
-        sheet.cells[selectedAddress] = {
-            ...sheet.cells[selectedAddress],
-            value: formulaInput.value
-        };
+        event.preventDefault();
 
         if (selectedCell) {
-            selectedCell.innerText = formulaInput.value;
+            selectedCell.focus();
         }
-
-        saveChanges();
     }
 });
 

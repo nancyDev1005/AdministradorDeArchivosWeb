@@ -5,7 +5,7 @@ function createId() {
     return Date.now().toString() + Math.random().toString(36).slice(2, 7);
 }
 
-function createDefaultSheet(name = "Hoja 1") {
+export function createDefaultSheet(name = "Hoja 1") {
     return {
         id: createId(),
         name,

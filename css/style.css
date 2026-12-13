@@ -20,7 +20,7 @@ body {
     width: 36px;
     height: 36px;
     border-radius: 50%;
-    background: #198754;
+    background: #1669e6;
     color: white;
     display: flex;
     align-items: center;
@@ -29,13 +29,13 @@ body {
 }
 
 .btn-success {
-    background: #168653;
-    border-color: #168653;
+    background: #0670e9;
+    border-color: #0268ce;
 }
 
 .btn-success:hover {
-    background: #116c42;
-    border-color: #116c42;
+    background: #0d62c4;
+    border-color: #0754ac;
 }
 
 input, button {

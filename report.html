@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Carta responsiva | Inventario ABJ</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/report.css">
+    <script src="js/session.js"></script>
+</head>
+<body class="report-body">
+    <header class="report-header">
+        <a href="index.html" class="back-button" aria-label="Volver a mis archivos">
+            <i class="bi bi-arrow-left"></i>
+        </a>
+        <div>
+            <h1>Carta compromiso y responsiva</h1>
+            <p>Selecciona un equipo del inventario y completa los datos de quien lo recibe.</p>
+        </div>
+    </header>
+
+    <main class="report-layout">
+        <form id="reportForm" class="report-form">
+            <section class="report-card">
+                <h2>Equipo del inventario</h2>
+                <p class="form-hint">Se toma la primera fila de la hoja como encabezado. Puedes corregir los datos antes de generar la carta.</p>
+
+                <div class="form-grid">
+                    <label>
+                        Archivo de inventario
+                        <select id="inventoryFile" class="form-select"></select>
+                    </label>
+                    <label>
+                        Hoja
+                        <select id="inventorySheet" class="form-select"></select>
+                    </label>
+                    <label class="form-grid-wide">
+                        Equipo / registro
+                        <select id="inventoryRecord" class="form-select"></select>
+                    </label>
+
+                    <label>
+                        N° de inventario
+                        <input id="inventoryNumber" class="form-control" type="text">
+                    </label>
+                    <label>
+                        Etiqueta (E)
+                        <input id="equipmentLabel" class="form-control" type="text">
+                    </label>
+                    <label>
+                        Nombre del equipo
+                        <input id="computerName" class="form-control" type="text">
+                    </label>
+                    <label>
+                        Tarjeta madre
+                        <input id="motherboard" class="form-control" type="text">
+                    </label>
+                    <label>
+                        Tipo de equipo
+                        <input id="equipmentType" class="form-control" type="text" placeholder="Ej. Laptop">
+                    </label>
+                    <label>
+                        Marca y modelo
+                        <input id="equipmentModel" class="form-control" type="text" placeholder="Ej. Dell Latitude 5440">
+                    </label>
+                    <label class="form-grid-wide">
+                        Número de serie
+                        <input id="equipmentSerial" class="form-control" type="text">
+                    </label>
+                    <label>
+                        RAM
+                        <input id="equipmentRam" class="form-control" type="text">
+                    </label>
+                    <label>
+                        Versión de Windows
+                        <input id="windowsVersion" class="form-control" type="text">
+                    </label>
+                    <label class="form-grid-wide">
+                        Cuenta de Office
+                        <input id="officeAccount" class="form-control" type="text">
+                    </label>
+                    <label>
+                        ¿Tiene No Break?
+                        <select id="noBreakPresent" class="form-select">
+                            <option value="no">No</option>
+                            <option value="si">Sí</option>
+                        </select>
+                    </label>
+                    <label>
+                        Modelo del No Break
+                        <input id="noBreakModel" class="form-control" type="text">
+                    </label>
+                    <label class="form-grid-wide">
+                        Características o menciones especiales (opcional)
+                        <textarea id="equipmentSpecs" class="form-control" rows="3" placeholder="Anota aquí alguna característica o mención especial"></textarea>
+                    </label>
+                    <label class="form-grid-wide">
+                        Accesorios incluidos
+                        <input id="equipmentAccessories" class="form-control" type="text" placeholder="Ej. Cargador, mouse, funda">
+                    </label>
+                    <label class="form-grid-wide">
+                        Estado físico y funcional al recibir
+                        <input id="equipmentCondition" class="form-control" type="text" value="En buen estado">
+                    </label>
+                </div>
+            </section>
+
+            <section class="report-card">
+                <h2>Monitores</h2>
+                <div class="form-grid">
+                    <label>
+                        Cantidad
+                        <select id="monitorCount" class="form-select">
+                            <option value="0">0</option>
+                            <option value="1">1</option>
+                            <option value="2">2</option>
+                        </select>
+                    </label>
+                    <label>
+                        Marca(s)
+                        <input id="monitorBrands" class="form-control" type="text" placeholder="Ej. Dell, HP">
+                    </label>
+                </div>
+            </section>
+
+            <section class="report-card">
+                <h2>Datos de la persona responsable</h2>
+                <div class="form-grid">
+                    <label>
+                        Nombre completo
+                        <input id="employeeName" class="form-control" type="text" required>
+                    </label>
+                    <label>
+                        Área
+                        <input id="employeeArea" class="form-control" type="text" required>
+                    </label>
+                    <label>
+                        Lugar
+                        <select id="reportPlace" class="form-select" required>
+                            <option value="">Selecciona un lugar</option>
+                            <option value="ABJ MANZANILO">ABJ MANZANILO</option>
+                            <option value="ABJ GUADALAJARA">ABJ GUADALAJARA</option>
+                            <option value="AFN">AFN</option>
+                        </select>
+                    </label>
+                    <label>
+                        Fecha
+                        <input id="reportDate" class="form-control" type="date" required>
+                    </label>
+                    <label>
+                        Responsable de TI que entrega
+                        <input id="itContact" class="form-control" type="text" value="Yahir Yusseth Garcia Navarrete">
+                    </label>
+                </div>
+                <div class="report-actions">
+                    <button class="btn btn-success px-4" type="submit">
+                        <i class="bi bi-file-earmark-check me-2"></i>
+                        Generar carta
+                    </button>
+                    <button class="btn btn-outline-primary px-4" id="printReport" type="button" disabled>
+                        <i class="bi bi-printer me-2"></i>
+                        Imprimir / Guardar PDF
+                    </button>
+                </div>
+            </section>
+        </form>
+
+        <section id="reportPreview" class="report-preview" aria-live="polite" hidden></section>
+    </main>
+
+    <script type="module" src="js/report.js"></script>
+</body>
+</html>

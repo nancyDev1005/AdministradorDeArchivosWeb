@@ -164,6 +164,31 @@ function renderGrid() {
             saveChanges();
         },
 
+        onPaste: (startRow, startColumn, values, selected) => {
+            const columnCount = Math.max(...values.map(row => row.length));
+            sheet.rows = Math.max(sheet.rows, startRow + values.length);
+            sheet.cols = Math.max(sheet.cols, startColumn + columnCount);
+
+            values.forEach((row, rowOffset) => {
+                row.forEach((value, columnOffset) => {
+                    if (selected && !selected[rowOffset][columnOffset]) return;
+
+                    const address = getCellAddress(
+                        startRow + rowOffset,
+                        startColumn + columnOffset
+                    );
+                    sheet.cells[address] = {
+                        ...sheet.cells[address],
+                        value
+                    };
+                });
+            });
+
+            selectedAddress = getCellAddress(startRow, startColumn);
+            renderGrid();
+            saveChanges();
+        },
+
         onSelect: (address, value, cell) => {
             selectedAddress = address;
             selectedCell = cell;

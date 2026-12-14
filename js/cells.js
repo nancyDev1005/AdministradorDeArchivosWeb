@@ -1,5 +1,6 @@
 
 const gridStates = new WeakMap();
+const INTERNAL_CLIPBOARD_TYPE = "application/x-inventarioweb-cells";
 
 export function getCellAddress(row, col) {
     let result = "";
@@ -166,40 +167,134 @@ export function attachGridEvents(grid, callbacks) {
         );
     });
 
+    grid.addEventListener("copy", event => {
+        if (!event.clipboardData) return;
+
+        const textSelection = window.getSelection();
+        if (textSelection && !textSelection.isCollapsed) return;
+
+        const selectedCells = Array.from(state.selectedAddresses)
+            .map(address => findCell(grid, address))
+            .filter(Boolean);
+
+        if (!selectedCells.length) return;
+
+        const positions = selectedCells.map(cell => ({
+            cell,
+            row: cell.parentElement.sectionRowIndex,
+            column: cell.cellIndex - 1
+        }));
+        const firstRow = Math.min(...positions.map(position => position.row));
+        const lastRow = Math.max(...positions.map(position => position.row));
+        const firstColumn = Math.min(...positions.map(position => position.column));
+        const lastColumn = Math.max(...positions.map(position => position.column));
+        const rowCount = lastRow - firstRow + 1;
+        const columnCount = lastColumn - firstColumn + 1;
+        const values = Array.from(
+            { length: rowCount },
+            () => Array(columnCount).fill("")
+        );
+        const selected = Array.from(
+            { length: rowCount },
+            () => Array(columnCount).fill(false)
+        );
+
+        positions.forEach(({ cell, row, column }) => {
+            values[row - firstRow][column - firstColumn] = cell.innerText;
+            selected[row - firstRow][column - firstColumn] = true;
+        });
+
+        const clipboardData = { values, selected };
+        const plainText = values
+            .map(row => row.join("\t"))
+            .join("\n");
+
+        event.clipboardData.setData("text/plain", plainText);
+        try {
+            event.clipboardData.setData(
+                INTERNAL_CLIPBOARD_TYPE,
+                JSON.stringify(clipboardData)
+            );
+        } catch (error) {
+            console.warn("No se pudo guardar el formato interno del portapapeles.", error);
+        }
+        event.preventDefault();
+    });
+
     grid.addEventListener("paste", event => {
         const cell = event.target.closest("td[data-address]");
         if (!cell) return;
 
+        const clipboardData = event.clipboardData;
+        if (!clipboardData) return;
+
+        let values;
+        let selected;
+        const internalText = clipboardData.getData(INTERNAL_CLIPBOARD_TYPE);
+
+        if (internalText) {
+            const internalData = parseInternalClipboard(internalText);
+            if (internalData) {
+                values = internalData.values;
+                selected = internalData.selected;
+            }
+        }
+
+        if (!values) {
+            const text = clipboardData.getData("text/plain");
+            if (!text) return;
+
+            const rows = text.replace(/\r\n?/g, "\n").split("\n");
+            if (rows[rows.length - 1] === "") rows.pop();
+            values = rows.map(row => row.split("\t"));
+        }
+
         event.preventDefault();
-
-        const text = event.clipboardData?.getData("text/plain") || "";
-        const rows = text.replace(/\r/g, "").split("\n");
-
-        let startRow = cell.parentElement;
-        let startIndex = cell.cellIndex;
-
-        rows.forEach((rowText, rowOffset) => {
-            const targetRow = startRow.sectionRowIndex + rowOffset;
-            const gridRow = grid.tBodies[0].rows[targetRow];
-            if (!gridRow) return;
-
-            rowText.split("\t").forEach((value, colOffset) => {
-                const targetCell = gridRow.cells[startIndex + colOffset];
-                if (!targetCell) return;
-
-                targetCell.innerText = value;
-                state.callbacks.onChange(targetCell.dataset.address, value);
-            });
-        });
-
         state.anchorAddress = cell.dataset.address;
-        selectRange(grid, cell, cell, state);
+        state.activeAddress = cell.dataset.address;
+        state.callbacks.onPaste(
+            cell.parentElement.sectionRowIndex,
+            cell.cellIndex - 1,
+            values,
+            selected
+        );
     });
 }
 
 function findCell(grid, address) {
     if (!address) return null;
     return grid.querySelector(`td[data-address="${address}"]`);
+}
+
+function parseInternalClipboard(text) {
+    let data;
+    try {
+        data = JSON.parse(text);
+    } catch (error) {
+        console.warn("El contenido interno del portapapeles no es válido.", error);
+        return null;
+    }
+
+    if (
+        !Array.isArray(data?.values) ||
+        !Array.isArray(data?.selected) ||
+        !data.values.length ||
+        data.values.length !== data.selected.length ||
+        !data.values.every((row, index) =>
+            Array.isArray(row) &&
+            row.length > 0 &&
+            Array.isArray(data.selected[index]) &&
+            row.length === data.selected[index].length
+        )
+    ) {
+        console.warn("El contenido interno del portapapeles tiene un formato no válido.");
+        return null;
+    }
+
+    return {
+        values: data.values.map(row => row.map(value => String(value ?? ""))),
+        selected: data.selected.map(row => row.map(Boolean))
+    };
 }
 
 function findCtrlShiftTarget(grid, cell, key) {

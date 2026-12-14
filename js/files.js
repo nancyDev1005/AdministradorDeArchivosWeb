@@ -2,14 +2,17 @@
 import {
     getFiles,
     createFile,
+    createDefaultSheet,
     deleteFile,
     renameFile
 } from "./api.js";
-import { showConfirm, showPrompt } from "./dialogs.js";
+import { showAlert, showConfirm, showPrompt } from "./dialogs.js";
 
 const container = document.getElementById("filesContainer");
 const emptyMessage = document.getElementById("emptyMessage");
 const fileCount = document.getElementById("fileCount");
+const MAX_IMPORT_ROWS = 500;
+const MAX_IMPORT_COLUMNS = 50;
 
 function escapeHTML(value) {
     return String(value).replace(/[&<>"']/g, char => ({
@@ -26,6 +29,44 @@ function formatDate(date) {
         day: "numeric",
         month: "short",
         year: "numeric"
+    });
+}
+
+function convertWorkbookToSheets(workbook, xlsx) {
+    if (!workbook.SheetNames.length) {
+        throw new Error("El archivo no contiene hojas para importar.");
+    }
+
+    return workbook.SheetNames.map(name => {
+        const worksheet = workbook.Sheets[name];
+        const sheet = createDefaultSheet(name);
+        let lastRow = -1;
+        let lastColumn = -1;
+
+        for (const address of Object.keys(worksheet)) {
+            if (!/^[A-Z]+[1-9]\d*$/.test(address)) continue;
+
+            const cell = worksheet[address];
+            if (!cell || (cell.v === undefined && !cell.f)) continue;
+
+            const { r: row, c: column } = xlsx.utils.decode_cell(address);
+            if (row >= MAX_IMPORT_ROWS || column >= MAX_IMPORT_COLUMNS) {
+                throw new Error(
+                    `La hoja "${name}" supera el límite de ${MAX_IMPORT_ROWS} filas o ${MAX_IMPORT_COLUMNS} columnas.`
+                );
+            }
+
+            const value = cell.w ?? (cell.v ?? `=${cell.f}`);
+            if (value === "") continue;
+
+            sheet.cells[address] = { value: String(value) };
+            lastRow = Math.max(lastRow, row);
+            lastColumn = Math.max(lastColumn, column);
+        }
+
+        sheet.rows = Math.max(sheet.rows, lastRow + 1);
+        sheet.cols = Math.max(sheet.cols, lastColumn + 1);
+        return sheet;
     });
 }
 
@@ -119,6 +160,69 @@ export function renderFiles(search = "") {
 }
 
 export function initFiles() {
+    const importButton = document.getElementById("importExcel");
+    const importInput = document.getElementById("importExcelFile");
+
+    importButton.addEventListener("click", () => importInput.click());
+
+    importInput.addEventListener("change", async () => {
+        const [selectedFile] = importInput.files;
+        if (!selectedFile) return;
+
+        try {
+            if (!/\.(xlsx|xls)$/i.test(selectedFile.name)) {
+                await showAlert("Selecciona un archivo de Excel .xlsx o .xls.", {
+                    title: "Formato no compatible"
+                });
+                return;
+            }
+
+            if (!window.XLSX) {
+                await showAlert(
+                    "No se pudo cargar el lector de Excel. Comprueba tu conexión e inténtalo nuevamente.",
+                    { title: "No se pudo importar" }
+                );
+                return;
+            }
+
+            let workbook;
+            try {
+                workbook = window.XLSX.read(await selectedFile.arrayBuffer(), {
+                    type: "array"
+                });
+            } catch (error) {
+                console.error("No se pudo leer el archivo de Excel.", error);
+                await showAlert("El archivo no se pudo leer o está dañado.", {
+                    title: "No se pudo importar"
+                });
+                return;
+            }
+
+            let sheets;
+            try {
+                sheets = convertWorkbookToSheets(workbook, window.XLSX);
+            } catch (error) {
+                await showAlert(error.message, { title: "No se pudo importar" });
+                return;
+            }
+
+            try {
+                const fileName = selectedFile.name.replace(/\.(xlsx|xls)$/i, "");
+                const importedFile = createFile(fileName || "Archivo importado", sheets);
+                window.location.href =
+                    `editor.html?id=${encodeURIComponent(importedFile.id)}`;
+            } catch (error) {
+                console.error("No se pudo guardar el archivo importado.", error);
+                await showAlert(
+                    "No se pudo guardar el archivo. Puede que el almacenamiento del navegador esté lleno.",
+                    { title: "No se pudo importar" }
+                );
+            }
+        } finally {
+            importInput.value = "";
+        }
+    });
+
     document.getElementById("createFile").addEventListener("click", async () => {
         const name = await showPrompt(
             "Escribe el nombre de tu nuevo archivo.",

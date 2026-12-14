@@ -46,6 +46,7 @@ const RESIZE_HANDLE_SIZE = 6;
 
 const grid = document.getElementById("spreadsheetGrid");
 const sheetTabs = document.getElementById("sheetTabs");
+const printArea = document.getElementById("printArea");
 const formulaInput = document.getElementById("formulaInput");
 const fileNameInput = document.getElementById("fileName");
 const saveStatus = document.getElementById("saveStatus");
@@ -220,6 +221,100 @@ function escapeHTML(value) {
         "'": "&#39;"
     })[char]);
 }
+
+function getPrintableBounds(sheet) {
+    let lastRow = 0;
+    let lastColumn = 0;
+
+    Object.keys(sheet.cells).forEach(address => {
+        const match = /^([A-Z]+)([1-9]\d*)$/.exec(address);
+        if (!match) return;
+
+        let column = 0;
+        for (const letter of match[1]) {
+            column = column * 26 + letter.charCodeAt(0) - 64;
+        }
+
+        lastRow = Math.max(lastRow, Number(match[2]) - 1);
+        lastColumn = Math.max(lastColumn, column - 1);
+    });
+
+    return { lastRow, lastColumn };
+}
+
+function createPrintableSheet(sheet) {
+    const { lastRow, lastColumn } = getPrintableBounds(sheet);
+    const section = document.createElement("section");
+    section.className = "print-sheet";
+
+    const heading = document.createElement("h2");
+    heading.textContent = sheet.name;
+    section.appendChild(heading);
+
+    const table = document.createElement("table");
+    table.className = "print-grid";
+    const columnWidths = [];
+
+    for (let column = 0; column <= lastColumn; column++) {
+        columnWidths.push(getColumnWidth(sheet, column));
+    }
+
+    const totalWidth = columnWidths.reduce((total, width) => total + width, 0);
+    const colgroup = document.createElement("colgroup");
+    columnWidths.forEach(width => {
+        const column = document.createElement("col");
+        column.style.width = `${(width / totalWidth) * 100}%`;
+        colgroup.appendChild(column);
+    });
+    table.appendChild(colgroup);
+
+    const body = document.createElement("tbody");
+    for (let row = 0; row <= lastRow; row++) {
+        const tableRow = document.createElement("tr");
+        tableRow.style.height = `${getRowHeight(sheet, row)}px`;
+
+        for (let column = 0; column <= lastColumn; column++) {
+            const address = getCellAddress(row, column);
+            const cell = sheet.cells[address] || {};
+            const style = cell.style || {};
+            const tableCell = document.createElement("td");
+
+            tableCell.textContent = cell.value || "";
+            tableCell.style.fontWeight = style.bold ? "bold" : "normal";
+            tableCell.style.fontStyle = style.italic ? "italic" : "normal";
+            tableCell.style.textDecoration = style.underline ? "underline" : "none";
+            tableCell.style.color = style.color || "#000000";
+            tableCell.style.backgroundColor = style.background || "#ffffff";
+            tableCell.style.textAlign = style.align || "left";
+            tableRow.appendChild(tableCell);
+        }
+
+        body.appendChild(tableRow);
+    }
+
+    table.appendChild(body);
+    section.appendChild(table);
+    return section;
+}
+
+document.getElementById("printFile").addEventListener("click", () => {
+    printArea.replaceChildren();
+
+    const title = document.createElement("h1");
+    title.className = "print-title";
+    title.textContent = file.name;
+    printArea.appendChild(title);
+
+    file.sheets.forEach(sheet => {
+        printArea.appendChild(createPrintableSheet(sheet));
+    });
+
+    window.addEventListener("afterprint", () => {
+        printArea.replaceChildren();
+    }, { once: true });
+
+    window.print();
+});
 
 function renderTabs() {
     renderSheetTabs(

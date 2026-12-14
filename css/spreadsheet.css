@@ -334,6 +334,69 @@ body.resizing-grid * {
     border-bottom-color: #0670e9;
 }
 
+#printArea {
+    display: none;
+}
+
+@page {
+    size: landscape;
+    margin: 12mm;
+}
+
+@media print {
+    body.editor-body {
+        height: auto;
+        overflow: visible;
+        background: #ffffff;
+    }
+
+    body.editor-body > * {
+        display: none !important;
+    }
+
+    body.editor-body > #printArea {
+        display: block !important;
+        color: #000000;
+        font-family: Arial, Helvetica, sans-serif;
+    }
+
+    .print-title {
+        margin: 0 0 12px;
+        font-size: 18pt;
+    }
+
+    .print-sheet {
+        break-after: page;
+        page-break-after: always;
+    }
+
+    .print-sheet:last-child {
+        break-after: auto;
+        page-break-after: auto;
+    }
+
+    .print-sheet h2 {
+        margin: 0 0 8px;
+        font-size: 14pt;
+    }
+
+    .print-grid {
+        width: 100%;
+        border-collapse: collapse;
+        table-layout: fixed;
+        font-size: 9pt;
+    }
+
+    .print-grid td {
+        border: 1px solid #aeb4bb;
+        padding: 3px 5px;
+        overflow-wrap: anywhere;
+        vertical-align: top;
+        print-color-adjust: exact;
+        -webkit-print-color-adjust: exact;
+    }
+}
+
 @media (max-width: 600px) {
     .toolbar {
         gap: 7px;

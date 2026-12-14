@@ -37,10 +37,17 @@
                 </p>
             </div>
 
-            <button class="btn btn-success px-4" id="createFile">
-                <i class="bi bi-plus-lg me-2"></i>
-                Nuevo archivo
-            </button>
+            <div class="d-flex flex-wrap gap-2">
+                <input type="file" id="importExcelFile" accept=".xlsx,.xls" hidden>
+                <button class="btn btn-outline-primary px-4" id="importExcel" type="button">
+                    <i class="bi bi-file-earmark-arrow-up me-2"></i>
+                    Importar Excel
+                </button>
+                <button class="btn btn-success px-4" id="createFile" type="button">
+                    <i class="bi bi-plus-lg me-2"></i>
+                    Nuevo archivo
+                </button>
+            </div>
         </section>
 
         <section class="mb-4">
@@ -75,6 +82,7 @@
     </main>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
     <script type="module" src="js/main.js"></script>
 </body>
 </html>

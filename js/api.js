@@ -107,14 +107,14 @@ export function saveFile(updatedFile) {
     saveFiles(files);
 }
 
-export function createFile(name) {
+export function createFile(name, sheets = [createDefaultSheet()]) {
     const files = getFiles();
 
     const newFile = {
         id: createId(),
         name,
         updatedAt: new Date().toISOString(),
-        sheets: [createDefaultSheet()]
+        sheets
     };
 
     files.unshift(newFile);

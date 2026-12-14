@@ -97,13 +97,20 @@
                 </button>
             </div>
 
+            <div class="toolbar-divider"></div>
+
+            <div class="toolbar-group">
+                <button class="tool-btn" id="printFile" title="Imprimir o guardar como PDF">
+                    <i class="bi bi-printer"></i>
+                    <small>Imprimir / PDF</small>
+                </button>
+            </div>
+
         </section>
 
         <!-- Barra de fórmulas -->
         <section class="formula-bar">
             <input type="text" id="cellAddress" value="A1" readonly>
-
-            <span class="formula-icon">fx</span>
 
             <input
                 type="text"
@@ -131,6 +138,8 @@
         </footer>
 
     </main>
+
+    <div id="printArea" aria-hidden="true"></div>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script type="module" src="js/spreadsheet.js"></script>

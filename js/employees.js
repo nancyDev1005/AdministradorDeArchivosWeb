@@ -4,6 +4,7 @@ const employees = [
         name: "María Fernanda López",
         position: "Coordinadora administrativa",
         area: "Administración",
+        company: "ABJ",
         location: "ABJ MANZANILO",
         email: "maria.lopez@ejemplo.com",
         phone: "314 123 4567",
@@ -31,6 +32,7 @@ const employees = [
         name: "Carlos Alberto Pérez",
         position: "Analista de sistemas",
         area: "Tecnologías de la Información",
+        company: "ABJ",
         location: "ABJ GUADALAJARA",
         email: "carlos.perez@ejemplo.com",
         phone: "33 9876 5432",
@@ -58,6 +60,7 @@ const employees = [
         name: "Ana Patricia Gómez",
         position: "Especialista de recursos humanos",
         area: "Recursos Humanos",
+        company: "ABJ",
         location: "ABJ MANZANILO",
         email: "ana.gomez@ejemplo.com",
         phone: "314 555 0182",
@@ -85,6 +88,7 @@ const employees = [
         name: "Luis Miguel Hernández",
         position: "Ejecutivo comercial",
         area: "Ventas",
+        company: "AFN",
         location: "AFN",
         email: "luis.hernandez@ejemplo.com",
         phone: "312 234 9910",
@@ -112,6 +116,7 @@ const employees = [
         name: "Sofía Elena Ramírez",
         position: "Contadora",
         area: "Contabilidad",
+        company: "ABJ",
         location: "ABJ MANZANILO",
         email: "sofia.ramirez@ejemplo.com",
         phone: "314 222 7744",
@@ -139,6 +144,7 @@ const employees = [
         name: "Roberto Sánchez Díaz",
         position: "Auxiliar de almacén",
         area: "Almacén",
+        company: "ABJ",
         location: "ABJ GUADALAJARA",
         email: "roberto.sanchez@ejemplo.com",
         phone: "33 1209 4431",
@@ -182,6 +188,53 @@ const employees = [
     }
 ];
 
+const unassignedEquipment = [
+    {
+        equipment: {
+            inventoryNumber: "INV-2024-041",
+            label: "E-041",
+            name: "ABJ-MNZ-LAP-12",
+            type: "Laptop",
+            model: "Dell Latitude 5430",
+            serial: "DL5430-20418",
+            motherboard: "Dell 0K3CM7",
+            ram: "16 GB",
+            windows: "Windows 11 Pro",
+            office: "No asignada",
+            monitors: "0",
+            noBreak: "No",
+            accessories: "Cargador",
+            condition: "Buen estado",
+            specs: "Intel Core i5 · 512 GB SSD"
+        },
+        company: "ABJ",
+        responsible: "Sin asignar",
+        status: "Libre"
+    },
+    {
+        equipment: {
+            inventoryNumber: "INV-2024-052",
+            label: "E-052",
+            name: "ABJ-GDL-PC-08",
+            type: "Desktop",
+            model: "HP ProDesk 400 G7",
+            serial: "HP400G7-52083",
+            motherboard: "HP 8704",
+            ram: "8 GB",
+            windows: "Windows 10 Pro",
+            office: "No asignada",
+            monitors: "1 · HP P244",
+            noBreak: "No",
+            accessories: "Teclado y mouse",
+            condition: "Requiere revisión",
+            specs: "Intel Core i5 · 256 GB SSD"
+        },
+        company: "ABJ",
+        responsible: "Sin asignar",
+        status: "Dañado"
+    }
+];
+
 const employeeFields = [
     { key: "name", label: "Nombre completo" },
     { key: "position", label: "Puesto" },
@@ -211,7 +264,7 @@ const equipmentFields = [
 
 const tableBody = document.getElementById("employeesTableBody");
 const searchInput = document.getElementById("employeeSearch");
-const areaFilter = document.getElementById("areaFilter");
+const companyFilter = document.getElementById("companyFilter");
 const statusFilter = document.getElementById("statusFilter");
 const employeeCount = document.getElementById("employeeCount");
 const emptyState = document.getElementById("employeesEmpty");
@@ -248,21 +301,37 @@ function formatDate(dateString) {
     return new Date(year, month - 1, day).toLocaleDateString("es-MX");
 }
 
-function populateAreas() {
-    const selectedArea = areaFilter.value;
-    const areas = [...new Set(
-        employees
-            .filter(employee => employee.status !== "Baja")
-            .map(employee => employee.area)
-    )].sort();
-    areaFilter.innerHTML = '<option value="">Todas las áreas</option>';
-    areas.forEach(area => {
+function getEquipmentInventory() {
+    const assignedEquipment = employees
+        .filter(employee => employee.status !== "Baja" && employee.equipment.type !== "Sin equipo")
+        .map(employee => ({
+            id: employee.equipment.inventoryNumber,
+            equipment: employee.equipment,
+            company: employee.company,
+            responsible: employee.name,
+            status: "En uso",
+            employee
+        }));
+    const standaloneEquipment = unassignedEquipment.map(item => ({
+        id: item.equipment.inventoryNumber,
+        ...item,
+        employee: null
+    }));
+
+    return [...assignedEquipment, ...standaloneEquipment];
+}
+
+function populateCompanies() {
+    const selectedCompany = companyFilter.value;
+    const companies = [...new Set(getEquipmentInventory().map(item => item.company))].sort();
+    companyFilter.innerHTML = '<option value="">Todas las empresas</option>';
+    companies.forEach(company => {
         const option = document.createElement("option");
-        option.value = area;
-        option.textContent = area;
-        areaFilter.appendChild(option);
+        option.value = company;
+        option.textContent = company;
+        companyFilter.appendChild(option);
     });
-    areaFilter.value = areas.includes(selectedArea) ? selectedArea : "";
+    companyFilter.value = companies.includes(selectedCompany) ? selectedCompany : "";
 }
 
 function renderEmployeeDetails(employee) {
@@ -289,6 +358,48 @@ function renderEmployeeDetails(employee) {
     ];
 
     dialogName.textContent = employee.name;
+    dialogContent.innerHTML = details.map(([label, value]) =>
+        `<article class="employee-detail">
+            <span>${escapeHTML(label)}</span>
+            <strong>${escapeHTML(value)}</strong>
+        </article>`
+    ).join("");
+}
+
+function renderEquipmentDetails(item) {
+    const equipment = item.equipment;
+    const details = [
+        ["ID del equipo", item.id],
+        ["Empresa", item.company],
+        ["Etiqueta", equipment.label],
+        ["Nombre del equipo", equipment.name],
+        ["Responsable", item.responsible],
+        ["Estado", item.status],
+        ["Tipo de equipo", equipment.type],
+        ["Marca y modelo", equipment.model],
+        ["Número de serie", equipment.serial],
+        ["Tarjeta madre", equipment.motherboard],
+        ["Memoria RAM", equipment.ram],
+        ["Windows", equipment.windows],
+        ["Cuenta de Office", equipment.office],
+        ["Monitores", equipment.monitors],
+        ["No Break", equipment.noBreak],
+        ["Accesorios", equipment.accessories],
+        ["Estado físico", equipment.condition],
+        ["Especificaciones", equipment.specs]
+    ];
+
+    if (item.employee) {
+        details.splice(6, 0,
+            ["Puesto", item.employee.position],
+            ["Área", item.employee.area],
+            ["Lugar", item.employee.location],
+            ["Correo electrónico", item.employee.email],
+            ["Teléfono", item.employee.phone]
+        );
+    }
+
+    dialogName.textContent = equipment.name;
     dialogContent.innerHTML = details.map(([label, value]) =>
         `<article class="employee-detail">
             <span>${escapeHTML(label)}</span>
@@ -353,7 +464,7 @@ function renderEmployeeEditor(employee) {
         dialogContent.classList.remove("is-editing");
         editEmployeeButton.hidden = false;
         dismissEmployeeButton.hidden = false;
-        populateAreas();
+        populateCompanies();
         renderSummary();
         renderEmployees();
         renderEmployeeHistory();
@@ -365,13 +476,12 @@ function renderEmployeeEditor(employee) {
     dismissEmployeeButton.hidden = true;
 }
 
-function openEmployeeDialog(employee) {
-    selectedEmployeeId = employee.id;
-    dialogName.textContent = employee.name;
+function openEquipmentDialog(item) {
+    selectedEmployeeId = item.employee ? item.employee.id : null;
     dialogContent.classList.remove("is-editing");
-    editEmployeeButton.hidden = false;
-    dismissEmployeeButton.hidden = false;
-    renderEmployeeDetails(employee);
+    editEmployeeButton.hidden = !item.employee;
+    dismissEmployeeButton.hidden = !item.employee;
+    renderEquipmentDetails(item);
 
     if (typeof dialog.showModal === "function") {
         dialog.showModal();
@@ -380,16 +490,16 @@ function openEmployeeDialog(employee) {
     }
 }
 
-function openEquipmentQrDialog(employee) {
+function openEquipmentQrDialog(item) {
     const qrUrl = new URL(window.location.href);
     qrUrl.search = "";
     qrUrl.hash = "";
-    qrUrl.searchParams.set("equipo", employee.equipment.inventoryNumber);
+    qrUrl.searchParams.set("equipo", item.id);
 
-    qrEquipmentName.textContent = employee.equipment.name;
-    qrEmployeeName.textContent = employee.name;
+    qrEquipmentName.textContent = item.equipment.name;
+    qrEmployeeName.textContent = item.responsible;
     qrEquipmentDescription.textContent =
-        `${employee.equipment.type} · ${employee.equipment.model} · Inventario ${employee.equipment.inventoryNumber}`;
+        `${item.company} · ${item.equipment.type} · ${item.equipment.model} · Inventario ${item.id}`;
     equipmentQrLink.href = qrUrl.href;
     equipmentQrLink.textContent = qrUrl.href;
     equipmentQrCode.replaceChildren();
@@ -403,7 +513,7 @@ function openEquipmentQrDialog(employee) {
             colorLight: "#ffffff",
             correctLevel: window.QRCode.CorrectLevel.M
         });
-        equipmentQrCode.setAttribute("aria-label", `Código QR para ${employee.equipment.name}`);
+        equipmentQrCode.setAttribute("aria-label", `Código QR para ${item.equipment.name}`);
     } else {
         console.error("No se pudo cargar la librería para generar el código QR.");
         equipmentQrCode.textContent = "No se pudo generar el QR. Revisa tu conexión a internet e inténtalo nuevamente.";
@@ -426,108 +536,87 @@ function getLocalDateString() {
 
 function renderEmployees() {
     const search = searchInput.value.trim().toLowerCase();
-    const area = areaFilter.value;
+    const company = companyFilter.value;
     const status = statusFilter.value;
 
-    const filteredEmployees = employees.filter(employee => employee.status !== "Baja").filter(employee => {
+    const filteredEquipment = getEquipmentInventory().filter(item => {
         const searchable = [
-            employee.id,
-            employee.name,
-            employee.position,
-            employee.area,
-            employee.location,
-            employee.email,
-            employee.status,
-            employee.equipment.inventoryNumber,
-            employee.equipment.label,
-            employee.equipment.name,
-            employee.equipment.model,
-            employee.equipment.serial
+            item.id,
+            item.company,
+            item.equipment.label,
+            item.equipment.name,
+            item.responsible,
+            item.status,
+            item.equipment.model,
+            item.equipment.serial
         ].join(" ").toLowerCase();
 
         return (!search || searchable.includes(search))
-            && (!area || employee.area === area)
-            && (!status || employee.status === status);
+            && (!company || item.company === company)
+            && (!status || item.status === status);
     });
 
-    tableBody.innerHTML = filteredEmployees.map(employee => `
+    tableBody.innerHTML = filteredEquipment.map(item => `
         <tr>
-            <td>
-                <div class="employee-person">
-                    <div>
-                        <strong>${escapeHTML(employee.name)}</strong>
-                        <small>${escapeHTML(employee.id)} · ${escapeHTML(employee.location)}</small>
-                    </div>
-                </div>
+            <td data-label="ID del equipo">${escapeHTML(item.id)}</td>
+            <td data-label="Empresa">${escapeHTML(item.company)}</td>
+            <td data-label="Etiqueta">${escapeHTML(item.equipment.label)}</td>
+            <td data-label="Nombre del equipo">
+                <div class="equipment-info"><strong>${escapeHTML(item.equipment.name)}</strong></div>
             </td>
-            <td>
-                <div class="employee-area">
-                    <strong>${escapeHTML(employee.area)}</strong>
-                    <small>${escapeHTML(employee.position)}</small>
-                </div>
-            </td>
-            <td>
-                <div class="equipment-info">
-                    <strong>${escapeHTML(employee.equipment.name)}</strong>
-                    <small>${escapeHTML(employee.equipment.inventoryNumber)} · ${escapeHTML(employee.equipment.label)}</small>
-                </div>
-            </td>
-            <td>
-                <div class="equipment-specs">
-                    ${escapeHTML(employee.equipment.model)}<br>
-                    <span>${escapeHTML(employee.equipment.ram)} · ${escapeHTML(employee.equipment.specs)}</span>
-                </div>
-            </td>
-            <td>
-                <span class="employee-status" data-status="${escapeHTML(employee.status)}">
-                    ${escapeHTML(employee.status)}
+            <td data-label="Responsable">${escapeHTML(item.responsible)}</td>
+            <td data-label="Estado">
+                <span class="employee-status" data-status="${escapeHTML(item.status)}">
+                    ${escapeHTML(item.status)}
                 </span>
             </td>
-            <td>
+            <td data-label="Acciones">
                 <div class="employee-row-actions">
-                    <button type="button" class="detail-button" data-employee-id="${escapeHTML(employee.id)}" aria-label="Ver datos de ${escapeHTML(employee.name)}">
+                    <button type="button" class="detail-button" data-equipment-id="${escapeHTML(item.id)}" aria-label="Ver detalles de ${escapeHTML(item.equipment.name)}">
                         <i class="bi bi-eye"></i>
                     </button>
-                    ${employee.equipment.type !== "Sin equipo" ? `
-                        <button type="button" class="qr-button" data-qr-employee-id="${escapeHTML(employee.id)}"
-                            aria-label="Generar QR para ${escapeHTML(employee.equipment.name)}">
-                            <i class="bi bi-qr-code"></i>
-                        </button>
-                    ` : ""}
+                    <button type="button" class="qr-button" data-qr-equipment-id="${escapeHTML(item.id)}"
+                        aria-label="Generar QR para ${escapeHTML(item.equipment.name)}">
+                        <i class="bi bi-qr-code"></i>
+                    </button>
                 </div>
             </td>
         </tr>
     `).join("");
 
-    employeeCount.textContent = `${filteredEmployees.length} empleado${filteredEmployees.length === 1 ? "" : "s"}`;
-    emptyState.classList.toggle("d-none", filteredEmployees.length > 0);
-    tableBody.closest("table").classList.toggle("d-none", filteredEmployees.length === 0);
+    employeeCount.textContent = `${filteredEquipment.length} equipo${filteredEquipment.length === 1 ? "" : "s"}`;
+    emptyState.classList.toggle("d-none", filteredEquipment.length > 0);
+    tableBody.closest("table").classList.toggle("d-none", filteredEquipment.length === 0);
 
     tableBody.querySelectorAll(".detail-button").forEach(button => {
         button.addEventListener("click", () => {
-            const employee = employees.find(item => item.id === button.dataset.employeeId);
-            if (employee) openEmployeeDialog(employee);
+            const equipment = getEquipmentInventory().find(item => item.id === button.dataset.equipmentId);
+            if (equipment) openEquipmentDialog(equipment);
         });
     });
 
     tableBody.querySelectorAll(".qr-button").forEach(button => {
         button.addEventListener("click", () => {
-            const employee = employees.find(item => item.id === button.dataset.qrEmployeeId);
-            if (employee) openEquipmentQrDialog(employee);
+            const equipment = getEquipmentInventory().find(item => item.id === button.dataset.qrEquipmentId);
+            if (equipment) openEquipmentQrDialog(equipment);
         });
     });
 }
 
 function renderSummary() {
-    const currentEmployees = employees.filter(employee => employee.status !== "Baja");
-    document.getElementById("totalEmployees").textContent = currentEmployees.length;
-    document.getElementById("totalEquipment").textContent =
-        currentEmployees.filter(employee => employee.equipment.type !== "Sin equipo").length;
-    document.getElementById("totalAreas").textContent =
-        new Set(currentEmployees.map(employee => employee.area)).size;
+    const equipment = getEquipmentInventory();
+    document.getElementById("totalEquipment").textContent = equipment.length;
+    document.getElementById("equipmentInUse").textContent =
+        equipment.filter(item => item.status === "En uso").length;
+    document.getElementById("equipmentFree").textContent =
+        equipment.filter(item => item.status === "Libre").length;
+    document.getElementById("equipmentDamaged").textContent =
+        equipment.filter(item => item.status === "Dañado").length;
 }
 
 function renderEmployeeHistory() {
+    if (!employeeHistoryBody) return;
+
     const formerEmployees = employees.filter(employee =>
         employee.status === "Baja" && employee.formerEquipment
     );
@@ -584,7 +673,7 @@ function renderEmployeeHistory() {
             delete employee.statusBeforeBaja;
             delete employee.departureDate;
 
-            populateAreas();
+            populateCompanies();
             renderSummary();
             renderEmployees();
             renderEmployeeHistory();
@@ -593,7 +682,7 @@ function renderEmployeeHistory() {
 }
 
 searchInput.addEventListener("input", renderEmployees);
-areaFilter.addEventListener("change", renderEmployees);
+companyFilter.addEventListener("change", renderEmployees);
 statusFilter.addEventListener("change", renderEmployees);
 
 editEmployeeButton.addEventListener("click", () => {
@@ -613,7 +702,7 @@ dismissEmployeeButton.addEventListener("click", () => {
     employee.departureDate = getLocalDateString();
     employee.status = "Baja";
 
-    populateAreas();
+    populateCompanies();
     renderSummary();
     renderEmployees();
     renderEmployeeHistory();
@@ -636,20 +725,17 @@ equipmentQrDialog.addEventListener("click", event => {
     if (event.target === equipmentQrDialog) equipmentQrDialog.close();
 });
 
-populateAreas();
+populateCompanies();
 renderSummary();
 renderEmployees();
 renderEmployeeHistory();
 
 const requestedEquipment = new URLSearchParams(window.location.search).get("equipo");
 if (requestedEquipment) {
-    const employee = employees.find(item =>
-        item.status !== "Baja"
-        && item.equipment.inventoryNumber === requestedEquipment
-    );
-    if (employee) {
-        openEmployeeDialog(employee);
+    const equipment = getEquipmentInventory().find(item => item.id === requestedEquipment);
+    if (equipment) {
+        openEquipmentDialog(equipment);
     } else {
-        console.warn(`No se encontró un equipo asignado con el número ${requestedEquipment}.`);
+        console.warn(`No se encontró el equipo con el identificador ${requestedEquipment}.`);
     }
 }

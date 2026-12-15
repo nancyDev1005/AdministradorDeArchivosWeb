@@ -10,6 +10,7 @@
 
         <link rel="stylesheet" href="css/style.css">
         <link rel="stylesheet" href="css/dashboard.css">
+        <link rel="stylesheet" href="css/employees.css">
         <script src="js/session.js"></script>
     </head>
     <body>
@@ -49,16 +50,141 @@
         </section>
 
         <section class="mb-4">
-            <div class="search-container">
-                <i class="bi bi-search"></i>
-                <input
-                    type="text"
-                    id="searchFiles"
-                    class="form-control"
-                    placeholder="Ingresa el nombre del empleado..."
-                >
+            <div class="employees-toolbar">
+                <div class="search-container employees-search">
+                    <i class="bi bi-search"></i>
+                    <input
+                        type="text"
+                        id="employeeSearch"
+                        class="form-control"
+                        placeholder="Buscar por nombre, equipo, área o serie..."
+                    >
+                </div>
+
+                <select id="areaFilter" class="form-select employees-filter" aria-label="Filtrar por área">
+                    <option value="">Todas las áreas</option>
+                </select>
+
+                <select id="statusFilter" class="form-select employees-filter" aria-label="Filtrar por estado">
+                    <option value="">Todos los estados</option>
+                    <option value="Activo">Activo</option>
+                    <option value="Vacaciones">Vacaciones</option>
+                </select>
             </div>
         </section>
+
+        <section class="employee-summary" aria-label="Resumen de empleados">
+            <article>
+                <span class="summary-icon"><i class="bi bi-people-fill"></i></span>
+                <div>
+                    <strong id="totalEmployees">0</strong>
+                    <small>Empleados</small>
+                </div>
+            </article>
+            <article>
+                <span class="summary-icon"><i class="bi bi-laptop-fill"></i></span>
+                <div>
+                    <strong id="totalEquipment">0</strong>
+                    <small>Equipos asignados</small>
+                </div>
+            </article>
+            <article>
+                <span class="summary-icon"><i class="bi bi-building-fill"></i></span>
+                <div>
+                    <strong id="totalAreas">0</strong>
+                    <small>Áreas</small>
+                </div>
+            </article>
+        </section>
+
+        <section class="employees-list-section">
+            <div class="employees-list-header">
+                <h5 class="fw-semibold mb-0">Directorio de empleados</h5>
+                <span id="employeeCount" class="text-muted small">0 empleados</span>
+            </div>
+
+            <div class="employees-table-wrapper">
+                <table class="employees-table">
+                    <thead>
+                        <tr>
+                            <th>Empleado</th>
+                            <th>Área y puesto</th>
+                            <th>Equipo asignado</th>
+                            <th>Especificaciones</th>
+                            <th>Estado</th>
+                            <th><span class="visually-hidden">Acciones</span></th>
+                        </tr>
+                    </thead>
+                    <tbody id="employeesTableBody"></tbody>
+                </table>
+            </div>
+
+            <div id="employeesEmpty" class="employees-empty d-none">
+                <i class="bi bi-person-x"></i>
+                <h5>No se encontraron empleados</h5>
+                <p>Prueba con otro nombre o cambia los filtros.</p>
+            </div>
+        </section>
+
+        <section class="employees-list-section employee-history-section">
+            <div class="employees-list-header">
+                <div>
+                    <h5 class="fw-semibold mb-1">Historial de bajas</h5>
+                    <p class="text-muted small mb-0">Empleados dados de baja y el equipo que tenían asignado.</p>
+                </div>
+                <span id="employeeHistoryCount" class="text-muted small">0 registros</span>
+            </div>
+
+            <div class="employees-table-wrapper">
+                <table class="employees-table">
+                    <thead>
+                        <tr>
+                            <th>Empleado</th>
+                            <th>Área</th>
+                            <th>Equipo anterior</th>
+                            <th>N° de inventario</th>
+                            <th>Número de serie</th>
+                            <th>Fecha de baja</th>
+                            <th><span class="visually-hidden">Acciones</span></th>
+                        </tr>
+                    </thead>
+                    <tbody id="employeeHistoryBody"></tbody>
+                </table>
+            </div>
+
+            <div id="employeeHistoryEmpty" class="employees-empty d-none">
+                <i class="bi bi-clock-history"></i>
+                <h5>Sin registros de bajas</h5>
+                <p>Los empleados dados de baja aparecerán aquí.</p>
+            </div>
+        </section>
+
+        </main>
+
+        <dialog id="employeeDialog" class="employee-dialog">
+            <div class="employee-dialog-header">
+                <div>
+                    <span class="employee-dialog-eyebrow">Detalle del empleado</span>
+                    <h3 id="dialogEmployeeName"></h3>
+                </div>
+                <div class="employee-dialog-actions">
+                    <button type="button" id="editEmployeeButton" class="employee-action-button employee-edit-button">
+                        <i class="bi bi-pencil"></i>
+                        <span>Editar</span>
+                    </button>
+                    <button type="button" id="dismissEmployeeButton" class="employee-action-button employee-dismiss-button">
+                        <i class="bi bi-person-x"></i>
+                        <span>Dar de baja</span>
+                    </button>
+                    <button type="button" id="closeEmployeeDialog" class="dialog-close" aria-label="Cerrar">
+                        <i class="bi bi-x-lg"></i>
+                    </button>
+                </div>
+            </div>
+            <div id="employeeDialogContent" class="employee-dialog-content"></div>
+        </dialog>
+
+        <script type="module" src="js/employees.js"></script>
         
     </body>
 </html>

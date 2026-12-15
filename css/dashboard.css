@@ -10,6 +10,44 @@
     font-size: 28px;
 }
 
+.welcome-heading {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-width: 0;
+}
+
+.welcome-heading .back-button {
+    width: 42px;
+    height: 42px;
+    flex: 0 0 42px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid #dfe5ec;
+    border-radius: 10px;
+    color: #505a66;
+    background: #fff;
+    text-decoration: none;
+    transition: 160ms ease;
+}
+
+.welcome-heading .back-button i {
+    font-size: 18px;
+}
+
+.welcome-heading .back-button:hover {
+    border-color: #c9d8e8;
+    color: #1769c2;
+    background: #f5f9fd;
+    transform: translateX(-2px);
+}
+
+.welcome-heading .back-button:focus-visible {
+    outline: 3px solid rgba(23, 105, 194, 0.18);
+    outline-offset: 2px;
+}
+
 .search-container {
     max-width: 450px;
     position: relative;
@@ -100,9 +138,22 @@
     margin-bottom: 15px;
 }
 
+main {
+    padding-top: 24px;
+    padding-bottom: 24px;
+}
+
 @media (max-width: 576px) {
     .welcome-section {
         align-items: flex-start;
         flex-direction: column;
+    }
+
+    .welcome-heading {
+        width: 100%;
+    }
+
+    .welcome-section > .d-flex {
+        width: 100%;
     }
 }

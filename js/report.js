@@ -9,6 +9,7 @@ const preview = document.getElementById("reportPreview");
 const printButton = document.getElementById("printReport");
 const files = getFiles();
 const EXCLUDED_INVENTORY_COLUMN_INDEX = 19; // Zero-based index of Excel column T.
+const KASPERSKY_ACCOUNT = "kaspersky@hotmail.com";
 const employeeNameInput = document.getElementById("employeeName");
 const employeeAreaInput = document.getElementById("employeeArea");
 const monitorCountInput = document.getElementById("monitorCount");
@@ -472,30 +473,42 @@ function createEquipmentList() {
     const equipmentRows = [
         [
             ["Etiqueta (E)", getFormValue("equipmentLabel")],
-            ["Nombre del equipo", getFormValue("computerName")]
-        ],
-        [
-            ["Tipo de equipo", getFormValue("equipmentType")],
-            ["Marca y modelo", getFormValue("equipmentModel")]
+            ["Tipo de equipo", getFormValue("equipmentType")]
+            
         ],
         [
             ["N° de inventario", getFormValue("inventoryNumber")],
-            ["Número de serie", getFormValue("equipmentSerial")]
+            ["Nombre del equipo", getFormValue("computerName")]
+            
         ],
+        [
+            ["Número de serie", getFormValue("equipmentSerial")],
+            ["Marca y modelo", getFormValue("equipmentModel")]
+        ],
+        
         [
             ["Tarjeta madre", getFormValue("motherboard")],
-            ["RAM", getFormValue("equipmentRam")]
+            ["Versión de Windows", getFormValue("windowsVersion")]
+            
         ],
         [
-            ["Versión de Windows", getFormValue("windowsVersion")],
+            ["RAM", getFormValue("equipmentRam")],
             ["Cuenta de Office", getFormValue("officeAccount")]
         ],
         [
             ["No Break", hasNoBreak ? "Sí" : "No"],
-            ["Modelo del No Break", hasNoBreak ? getFormValue("noBreakModel") : "No aplica"]
+            ["Kaspersky", KASPERSKY_ACCOUNT]
+        ],
+        [
+            ["Modelo del No Break", hasNoBreak ? getFormValue("noBreakModel") : "No aplica"],
+            ["N° de factura"],
         ],
         [
             ["Accesorios incluidos", getFormValue("equipmentAccessories")],
+            ["Fecha de compra"]
+        ],
+        [
+            
             ["Estado físico y funcional al recibir", getFormValue("equipmentCondition")]
         ]
     ];
@@ -506,6 +519,7 @@ function createEquipmentList() {
         const row = table.insertRow();
         fields.forEach(([label, value]) => {
             const cell = row.insertCell();
+            if (fields.length === 1) cell.colSpan = 2;
             const strong = document.createElement("strong");
             strong.textContent = `${label}: `;
             cell.append(strong, document.createTextNode(value));
@@ -575,17 +589,66 @@ function formatDate(value) {
     });
 }
 
+function formatShortDate(date = new Date()) {
+    return [
+        String(date.getDate()).padStart(2, "0"),
+        String(date.getMonth() + 1).padStart(2, "0"),
+        date.getFullYear()
+    ].join("/");
+}
+
+function createControlledDocumentFooter() {
+    const footer = document.createElement("footer");
+    footer.className = "report-controlled-footer";
+
+    const heading = document.createElement("strong");
+    heading.textContent = "DOCUMENTO CONTROLADO";
+    footer.appendChild(heading);
+
+    const metadata = document.createElement("p");
+    [
+        ["Código: ", "FOR-RH-012"],
+        ["Versión: ", "01"],
+        ["Fecha de emisión: ", formatShortDate()]
+    ].forEach(([label, value], index) => {
+        if (index) metadata.appendChild(document.createTextNode(" | "));
+        const labelElement = document.createElement("strong");
+        labelElement.textContent = label;
+        metadata.append(labelElement, document.createTextNode(value));
+    });
+    footer.appendChild(metadata);
+
+    const notice = document.createElement("p");
+    const italicNotice = document.createElement("em");
+    italicNotice.textContent = "Este documento es propiedad de Grupo ABJ del Pacífico. Queda prohibida su reproducción total o parcial sin autorización; cualquier copia impresa se considera \"Copia No Controlada\".";
+    notice.appendChild(italicNotice);
+    footer.appendChild(notice);
+
+    return footer;
+}
+
 function renderPreview() {
     const name = getFormValue("employeeName");
     const area = getFormValue("employeeArea");
-    const place = document.getElementById("reportPlace").value.trim();
+    const place = getFormValue("reportReceivingCompany");
+    const deliveringCompany = getFormValue("reportDeliveringCompany");
     const date = formatDate(document.getElementById("reportDate").value);
 
     preview.replaceChildren();
 
+    const documentHeader = document.createElement("header");
+    documentHeader.className = "report-document-header";
+
     const heading = document.createElement("h2");
     heading.textContent = "CARTA COMPROMISO Y RESPONSIVA DE USO DE EQUIPO DE CÓMPUTO";
-    preview.appendChild(heading);
+    documentHeader.appendChild(heading);
+
+    const logo = document.createElement("img");
+    logo.className = "report-document-logo";
+    logo.src = "assets/img/logoABJ.jpg";
+    logo.alt = "Logotipo de ABJ";
+    documentHeader.appendChild(logo);
+    preview.appendChild(documentHeader);
 
     appendParagraph(preview, `Lugar y fecha: ${place ? `${place}, ` : ""}${date}`);
     appendParagraph(
@@ -601,15 +664,22 @@ function renderPreview() {
         "El desgaste natural de las herramientas de trabajo corresponde al uso ordinario y no debe confundirse con daños imputables.",
         "report-note"
     );
-    appendParagraph(preview, "Firmas de conformidad:");
+    const signatureSpacer = document.createElement("div");
+    signatureSpacer.className = "report-signature-spacer";
+    preview.appendChild(signatureSpacer);
+    appendParagraph(preview, "Firmas de conformidad:", "report-signature-heading");
 
     const signatures = document.createElement("table");
     signatures.className = "report-signatures";
     const row = signatures.insertRow();
     [
         {
-            label: "Entrega (Área de TI | Grupo ABJ)",
+            label: `Entrega (Área de TI | ${deliveringCompany})`,
             signer: getFormValue("itContact")
+        },
+        {
+            label: "Recursos Humanos",
+            signer: getFormValue("hrContact")
         },
         {
             label: `Recibe (Área: ${area})`,
@@ -626,6 +696,7 @@ function renderPreview() {
         cell.append(line, signer, label);
     });
     preview.appendChild(signatures);
+    preview.appendChild(createControlledDocumentFooter());
 
     preview.hidden = false;
     printButton.disabled = false;
@@ -657,6 +728,7 @@ recordSelect.addEventListener("change", () => {
     invalidatePreview();
 });
 form.addEventListener("input", invalidatePreview);
+form.addEventListener("change", invalidatePreview);
 form.addEventListener("submit", event => {
     event.preventDefault();
     renderPreview();

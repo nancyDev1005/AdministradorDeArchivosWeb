@@ -8,7 +8,8 @@ try {
 }
 
 if (!username) {
-    window.location.replace("login.html");
+    const returnTo = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+    window.location.replace(`login.html?returnTo=${encodeURIComponent(returnTo)}`);
 } else {
     document.addEventListener("DOMContentLoaded", () => {
         const usernameDisplay = document.getElementById("currentUsername");

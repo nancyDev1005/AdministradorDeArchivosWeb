@@ -24,5 +24,14 @@ form.addEventListener("submit", event => {
         return;
     }
 
+    const returnTo = new URLSearchParams(window.location.search).get("returnTo");
+    if (returnTo) {
+        const destination = new URL(returnTo, window.location.origin);
+        if (destination.origin === window.location.origin) {
+            window.location.replace(destination.href);
+            return;
+        }
+    }
+
     window.location.href = "index.html";
 });

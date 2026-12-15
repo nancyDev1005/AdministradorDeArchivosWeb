@@ -184,6 +184,37 @@
             <div id="employeeDialogContent" class="employee-dialog-content"></div>
         </dialog>
 
+        <dialog id="equipmentQrDialog" class="employee-dialog equipment-qr-dialog">
+            <div class="employee-dialog-header">
+                <div>
+                    <span class="employee-dialog-eyebrow">Etiqueta de inventario</span>
+                    <h3 id="qrEquipmentName"></h3>
+                </div>
+                <button type="button" id="closeEquipmentQrDialog" class="dialog-close" aria-label="Cerrar código QR">
+                    <i class="bi bi-x-lg"></i>
+                </button>
+            </div>
+            <div class="equipment-qr-content">
+                <div class="qr-code-frame">
+                    <div id="equipmentQrCode" role="img" aria-label="Código QR del equipo"></div>
+                </div>
+                <div class="qr-equipment-info">
+                    <span class="employee-dialog-eyebrow">Equipo asignado a</span>
+                    <h4 id="qrEmployeeName"></h4>
+                    <p id="qrEquipmentDescription"></p>
+                    <div class="qr-destination">
+                        <strong>Destino del código</strong>
+                        <a id="equipmentQrLink"></a>
+                    </div>
+                    <p class="qr-demo-note">
+                        <i class="bi bi-info-circle me-1"></i>
+                        Al escanearlo se abrirá la ficha de este empleado y su equipo.
+                    </p>
+                </div>
+            </div>
+        </dialog>
+
+        <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
         <script type="module" src="js/employees.js"></script>
         
     </body>

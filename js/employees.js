@@ -218,6 +218,12 @@ const emptyState = document.getElementById("employeesEmpty");
 const dialog = document.getElementById("employeeDialog");
 const dialogName = document.getElementById("dialogEmployeeName");
 const dialogContent = document.getElementById("employeeDialogContent");
+const equipmentQrDialog = document.getElementById("equipmentQrDialog");
+const equipmentQrCode = document.getElementById("equipmentQrCode");
+const qrEquipmentName = document.getElementById("qrEquipmentName");
+const qrEmployeeName = document.getElementById("qrEmployeeName");
+const qrEquipmentDescription = document.getElementById("qrEquipmentDescription");
+const equipmentQrLink = document.getElementById("equipmentQrLink");
 const employeeHistoryBody = document.getElementById("employeeHistoryBody");
 const employeeHistoryCount = document.getElementById("employeeHistoryCount");
 const employeeHistoryEmpty = document.getElementById("employeeHistoryEmpty");
@@ -374,6 +380,43 @@ function openEmployeeDialog(employee) {
     }
 }
 
+function openEquipmentQrDialog(employee) {
+    const qrUrl = new URL(window.location.href);
+    qrUrl.search = "";
+    qrUrl.hash = "";
+    qrUrl.searchParams.set("equipo", employee.equipment.inventoryNumber);
+
+    qrEquipmentName.textContent = employee.equipment.name;
+    qrEmployeeName.textContent = employee.name;
+    qrEquipmentDescription.textContent =
+        `${employee.equipment.type} · ${employee.equipment.model} · Inventario ${employee.equipment.inventoryNumber}`;
+    equipmentQrLink.href = qrUrl.href;
+    equipmentQrLink.textContent = qrUrl.href;
+    equipmentQrCode.replaceChildren();
+
+    if (window.QRCode) {
+        new window.QRCode(equipmentQrCode, {
+            text: qrUrl.href,
+            width: 240,
+            height: 240,
+            colorDark: "#172331",
+            colorLight: "#ffffff",
+            correctLevel: window.QRCode.CorrectLevel.M
+        });
+        equipmentQrCode.setAttribute("aria-label", `Código QR para ${employee.equipment.name}`);
+    } else {
+        console.error("No se pudo cargar la librería para generar el código QR.");
+        equipmentQrCode.textContent = "No se pudo generar el QR. Revisa tu conexión a internet e inténtalo nuevamente.";
+        equipmentQrCode.setAttribute("role", "status");
+    }
+
+    if (typeof equipmentQrDialog.showModal === "function") {
+        equipmentQrDialog.showModal();
+    } else {
+        equipmentQrDialog.setAttribute("open", "");
+    }
+}
+
 function getLocalDateString() {
     const now = new Date();
     const month = String(now.getMonth() + 1).padStart(2, "0");
@@ -441,9 +484,17 @@ function renderEmployees() {
                 </span>
             </td>
             <td>
-                <button type="button" class="detail-button" data-employee-id="${escapeHTML(employee.id)}" aria-label="Ver datos de ${escapeHTML(employee.name)}">
-                    <i class="bi bi-eye"></i>
-                </button>
+                <div class="employee-row-actions">
+                    <button type="button" class="detail-button" data-employee-id="${escapeHTML(employee.id)}" aria-label="Ver datos de ${escapeHTML(employee.name)}">
+                        <i class="bi bi-eye"></i>
+                    </button>
+                    ${employee.equipment.type !== "Sin equipo" ? `
+                        <button type="button" class="qr-button" data-qr-employee-id="${escapeHTML(employee.id)}"
+                            aria-label="Generar QR para ${escapeHTML(employee.equipment.name)}">
+                            <i class="bi bi-qr-code"></i>
+                        </button>
+                    ` : ""}
+                </div>
             </td>
         </tr>
     `).join("");
@@ -456,6 +507,13 @@ function renderEmployees() {
         button.addEventListener("click", () => {
             const employee = employees.find(item => item.id === button.dataset.employeeId);
             if (employee) openEmployeeDialog(employee);
+        });
+    });
+
+    tableBody.querySelectorAll(".qr-button").forEach(button => {
+        button.addEventListener("click", () => {
+            const employee = employees.find(item => item.id === button.dataset.qrEmployeeId);
+            if (employee) openEquipmentQrDialog(employee);
         });
     });
 }
@@ -566,11 +624,32 @@ document.getElementById("closeEmployeeDialog").addEventListener("click", () => {
     dialog.close();
 });
 
+document.getElementById("closeEquipmentQrDialog").addEventListener("click", () => {
+    equipmentQrDialog.close();
+});
+
 dialog.addEventListener("click", event => {
     if (event.target === dialog) dialog.close();
+});
+
+equipmentQrDialog.addEventListener("click", event => {
+    if (event.target === equipmentQrDialog) equipmentQrDialog.close();
 });
 
 populateAreas();
 renderSummary();
 renderEmployees();
 renderEmployeeHistory();
+
+const requestedEquipment = new URLSearchParams(window.location.search).get("equipo");
+if (requestedEquipment) {
+    const employee = employees.find(item =>
+        item.status !== "Baja"
+        && item.equipment.inventoryNumber === requestedEquipment
+    );
+    if (employee) {
+        openEmployeeDialog(employee);
+    } else {
+        console.warn(`No se encontró un equipo asignado con el número ${requestedEquipment}.`);
+    }
+}

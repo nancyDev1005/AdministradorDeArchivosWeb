@@ -211,6 +211,7 @@
 }
 
 .detail-button,
+.qr-button,
 .dialog-close {
     width: 38px;
     height: 38px;
@@ -223,10 +224,94 @@
 }
 
 .detail-button:hover,
+.qr-button:hover,
 .dialog-close:hover {
     border-color: #bfd0e2;
     color: var(--employee-primary);
     background: #f5f9fd;
+}
+
+.employee-row-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.equipment-qr-dialog {
+    width: min(calc(100vw - 48px), 760px);
+}
+
+.equipment-qr-content {
+    display: grid;
+    grid-template-columns: 280px minmax(0, 1fr);
+    align-items: center;
+    gap: 28px;
+    padding: 28px;
+}
+
+.qr-code-frame {
+    width: 280px;
+    height: 280px;
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--employee-line);
+    border-radius: 14px;
+    background: #fff;
+}
+
+#equipmentQrCode {
+    display: grid;
+    place-items: center;
+    min-width: 240px;
+    min-height: 240px;
+    color: #a8322a;
+    font-size: 13px;
+    text-align: center;
+}
+
+#equipmentQrCode canvas,
+#equipmentQrCode img {
+    display: block;
+    max-width: 100%;
+}
+
+.qr-equipment-info h4 {
+    margin: 6px 0 8px;
+    color: var(--employee-ink);
+    font-size: 21px;
+    font-weight: 700;
+}
+
+.qr-equipment-info > p {
+    color: var(--employee-muted);
+    line-height: 1.5;
+}
+
+.qr-destination {
+    margin: 18px 0;
+    padding: 12px;
+    border: 1px solid var(--employee-line);
+    border-radius: 10px;
+    background: #f8fafc;
+}
+
+.qr-destination strong {
+    display: block;
+    margin-bottom: 4px;
+    color: var(--employee-ink);
+    font-size: 12px;
+}
+
+.qr-destination a {
+    display: block;
+    color: var(--employee-primary);
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+
+.qr-demo-note {
+    margin: 0;
+    font-size: 13px;
 }
 
 .restore-employee-button {
@@ -546,6 +631,21 @@
 
     .employee-dialog-content {
         grid-template-columns: 1fr;
+    }
+
+    .equipment-qr-dialog {
+        width: calc(100vw - 24px);
+    }
+
+    .equipment-qr-content {
+        grid-template-columns: 1fr;
+        justify-items: center;
+        gap: 20px;
+        padding: 18px;
+    }
+
+    .qr-equipment-info {
+        width: 100%;
     }
 
     .employee-editor-grid {

@@ -37,7 +37,7 @@
 
 .employee-summary {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 14px;
     margin-bottom: 20px;
 }
@@ -131,6 +131,10 @@
     min-width: 900px;
 }
 
+.equipment-inventory-table {
+    min-width: 1000px;
+}
+
 .employees-table tbody tr {
     transition: background 150ms ease;
 }
@@ -207,6 +211,24 @@
 }
 
 .employee-status[data-status="Baja"]::before {
+    background: #d55249;
+}
+
+.employee-status[data-status="Libre"] {
+    background: #eef4fb;
+    color: #426786;
+}
+
+.employee-status[data-status="Libre"]::before {
+    background: #6a9bc5;
+}
+
+.employee-status[data-status="Dañado"] {
+    background: #fff0ef;
+    color: #ad3a32;
+}
+
+.employee-status[data-status="Dañado"]::before {
     background: #d55249;
 }
 
@@ -619,6 +641,17 @@
     .employees-table td {
         padding: 8px 42px 8px 0;
         border: 0;
+    }
+
+    .equipment-inventory-table td:not(:last-child)::before {
+        display: block;
+        margin-bottom: 3px;
+        color: var(--employee-muted);
+        content: attr(data-label);
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
     }
 
     .employees-table td:last-child {

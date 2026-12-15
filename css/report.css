@@ -119,6 +119,25 @@
     text-align: center;
 }
 
+.report-document-header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 100px;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 28px;
+}
+
+.report-document-header h2 {
+    margin: 0;
+}
+
+.report-document-logo {
+    display: block;
+    width: 100%;
+    max-height: 60px;
+    object-fit: contain;
+}
+
 .report-preview p {
     margin: 0 0 10px;
 }
@@ -168,9 +187,13 @@
     text-align: center;
 }
 
+.report-signature-heading {
+    margin-top: 24px !important;
+}
+
 .report-signatures td {
-    width: 50%;
-    padding: 0 14px;
+    width: 33.333%;
+    padding: 0 8px;
     vertical-align: bottom;
 }
 
@@ -186,6 +209,24 @@
 
 .report-signatures span {
     font-size: 12px;
+}
+
+.report-controlled-footer {
+    margin-top: 24px;
+    padding-top: 10px;
+    border-top: 1px solid #111111;
+    font-size: 11px;
+    line-height: 1.35;
+}
+
+.report-controlled-footer > strong {
+    display: block;
+    margin-bottom: 4px;
+    text-align: center;
+}
+
+.report-controlled-footer p {
+    margin-bottom: 4px;
 }
 
 @media (max-width: 640px) {
@@ -216,7 +257,7 @@
 
 @page {
     size: letter portrait;
-    margin: 12mm 15mm;
+    margin: 20mm 15mm 5mm;
 }
 
 @media print {
@@ -240,7 +281,9 @@
     }
 
     .report-layout > .report-preview {
-        display: block !important;
+        display: flex !important;
+        flex-direction: column;
+        min-height: 254mm;
         margin: 0;
         padding: 0;
         border: 0;
@@ -253,6 +296,21 @@
     .report-preview h2 {
         margin-bottom: 10px;
         font-size: 11pt;
+    }
+
+    .report-document-header {
+        grid-template-columns: minmax(0, 1fr) 80px;
+        gap: 10px;
+        margin-bottom: 20px;
+    }
+
+    .report-document-header h2 {
+        margin: 0;
+        font-size: 11pt;
+    }
+
+    .report-document-logo {
+        max-height: 50px;
     }
 
     .report-preview p {
@@ -287,7 +345,17 @@
     }
 
     .report-signatures {
-        margin-top: 20px;
+        margin-top: 28px;
+    }
+
+    .report-signature-heading {
+        margin-top: 18px !important;
+    }
+
+    .report-signature-spacer {
+        display: block;
+        flex: 1 1 auto;
+        min-height: 0;
     }
 
     .signature-line {
@@ -302,5 +370,12 @@
     .report-signatures {
         break-inside: avoid;
         page-break-inside: avoid;
+    }
+
+    .report-controlled-footer {
+        break-inside: avoid;
+        page-break-inside: avoid;
+        margin-top: 16px;
+        font-size: 8pt;
     }
 }

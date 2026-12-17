@@ -13,6 +13,7 @@ const emptyMessage = document.getElementById("emptyMessage");
 const fileCount = document.getElementById("fileCount");
 const MAX_IMPORT_ROWS = 500;
 const MAX_IMPORT_COLUMNS = 50;
+let files = [];
 
 function escapeHTML(value) {
     return String(value).replace(/[&<>"']/g, char => ({
@@ -71,8 +72,6 @@ function convertWorkbookToSheets(workbook, xlsx) {
 }
 
 export function renderFiles(search = "") {
-    const files = getFiles();
-
     const filteredFiles = files.filter(file =>
         file.name.toLowerCase().includes(search.toLowerCase())
     );
@@ -133,8 +132,13 @@ export function renderFiles(search = "") {
             );
 
             if (newName && newName.trim()) {
-                renameFile(file.id, newName.trim());
-                renderFiles(search);
+                try {
+                    await renameFile(file.id, newName.trim());
+                    await refreshFiles(search);
+                } catch (error) {
+                    console.error("No se pudo renombrar el archivo.", error);
+                    await showAlert(error.message, { title: "No se pudo renombrar" });
+                }
             }
         });
 
@@ -150,8 +154,13 @@ export function renderFiles(search = "") {
                     icon: "bi-trash3-fill"
                 }
             )) {
-                deleteFile(file.id);
-                renderFiles(search);
+                try {
+                    await deleteFile(file.id);
+                    await refreshFiles(search);
+                } catch (error) {
+                    console.error("No se pudo eliminar el archivo.", error);
+                    await showAlert(error.message, { title: "No se pudo eliminar" });
+                }
             }
         });
 
@@ -159,7 +168,12 @@ export function renderFiles(search = "") {
     });
 }
 
-export function initFiles() {
+async function refreshFiles(search = "") {
+    files = await getFiles();
+    renderFiles(search);
+}
+
+export async function initFiles() {
     const importButton = document.getElementById("importExcel");
     const importInput = document.getElementById("importExcelFile");
 
@@ -208,13 +222,16 @@ export function initFiles() {
 
             try {
                 const fileName = selectedFile.name.replace(/\.(xlsx|xls)$/i, "");
-                const importedFile = createFile(fileName || "Archivo importado", sheets);
+                const importedFile = await createFile(
+                    fileName || "Archivo importado",
+                    sheets
+                );
                 window.location.href =
                     `editor.html?id=${encodeURIComponent(importedFile.id)}`;
             } catch (error) {
                 console.error("No se pudo guardar el archivo importado.", error);
                 await showAlert(
-                    "No se pudo guardar el archivo. Puede que el almacenamiento del navegador esté lleno.",
+                    error.message || "No se pudo guardar el archivo en Supabase.",
                     { title: "No se pudo importar" }
                 );
             }
@@ -231,10 +248,14 @@ export function initFiles() {
         );
 
         if (name && name.trim()) {
-            const file = createFile(name.trim());
-
-            window.location.href =
-                `editor.html?id=${encodeURIComponent(file.id)}`;
+            try {
+                const file = await createFile(name.trim());
+                window.location.href =
+                    `editor.html?id=${encodeURIComponent(file.id)}`;
+            } catch (error) {
+                console.error("No se pudo crear el archivo.", error);
+                await showAlert(error.message, { title: "No se pudo crear" });
+            }
         }
     });
 
@@ -242,5 +263,10 @@ export function initFiles() {
         renderFiles(event.target.value);
     });
 
-    renderFiles();
+    try {
+        await refreshFiles();
+    } catch (error) {
+        console.error("No se pudieron cargar los archivos.", error);
+        await showAlert(error.message, { title: "No se pudieron cargar los archivos" });
+    }
 }

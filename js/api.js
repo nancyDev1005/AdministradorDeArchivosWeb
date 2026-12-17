@@ -1,5 +1,12 @@
 
+import { getAccessToken } from "../database/auth.js";
+import {
+    SUPABASE_PUBLISHABLE_KEY,
+    SUPABASE_REST_URL
+} from "../database/supabase-config.js";
+
 const STORAGE_KEY = "mihoja_files";
+const MIGRATED_KEY = "mihoja_files_supabase_migrated";
 
 function createId() {
     return Date.now().toString() + Math.random().toString(36).slice(2, 7);
@@ -68,73 +75,204 @@ function createDemoFiles() {
     ];
 }
 
-export function getFiles() {
-    let files = localStorage.getItem(STORAGE_KEY);
-
-    if (!files) {
-        const demoFiles = createDemoFiles();
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(demoFiles));
-        return demoFiles;
+async function requestFiles(query, options = {}) {
+    const accessToken = await getAccessToken();
+    if (!accessToken) {
+        throw new Error("La sesión expiró. Inicia sesión nuevamente.");
     }
 
-    try {
-        return JSON.parse(files);
-    } catch {
-        return [];
+    const url = new URL("archivos", SUPABASE_REST_URL);
+    url.search = new URLSearchParams(query);
+
+    const headers = new Headers(options.headers);
+    headers.set("apikey", SUPABASE_PUBLISHABLE_KEY);
+    headers.set("Authorization", `Bearer ${accessToken}`);
+    if (options.body) headers.set("Content-Type", "application/json");
+
+    const response = await fetch(url, { ...options, headers });
+    if (!response.ok) {
+        const details = await response.text();
+        if (response.status === 401 || response.status === 403) {
+            throw new Error(
+                "Supabase denegó el acceso a tus archivos. Revisa las políticas RLS."
+            );
+        }
+        throw new Error(
+            details || `La consulta a archivos falló (HTTP ${response.status}).`
+        );
     }
+
+    const responseText = await response.text();
+    return responseText ? JSON.parse(responseText) : null;
 }
 
-export function saveFiles(files) {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(files));
+function mapDatabaseFile(row) {
+    if (
+        !row ||
+        typeof row.id !== "string" ||
+        typeof row.nombre !== "string" ||
+        !Array.isArray(row.hojas)
+    ) {
+        throw new Error("Supabase devolvió un archivo con un formato inesperado.");
+    }
+
+    return {
+        id: row.id,
+        name: row.nombre,
+        updatedAt: row.actualizado_en,
+        sheets: row.hojas
+    };
 }
 
-export function getFile(id) {
-    return getFiles().find(file => file.id === id);
-}
+async function migrateLocalFiles() {
+    if (localStorage.getItem(MIGRATED_KEY)) return [];
 
-export function saveFile(updatedFile) {
-    const files = getFiles();
+    const storedFiles = localStorage.getItem(STORAGE_KEY);
+    let localFiles;
 
-    const index = files.findIndex(
-        file => file.id === updatedFile.id
+    if (storedFiles === null) {
+        localFiles = createDemoFiles();
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(localFiles));
+    } else {
+        try {
+            localFiles = JSON.parse(storedFiles);
+        } catch {
+            throw new Error("Los archivos guardados localmente no se pudieron leer.");
+        }
+    }
+
+    if (!Array.isArray(localFiles)) {
+        throw new Error("Los archivos guardados localmente tienen un formato inválido.");
+    }
+    if (localFiles.some(file =>
+        !file ||
+        typeof file.name !== "string" ||
+        !Array.isArray(file.sheets) ||
+        !file.sheets.length
+    )) {
+        throw new Error("Uno o más archivos locales tienen un formato inválido.");
+    }
+    if (!localFiles.length) return [];
+
+    const rows = await requestFiles(
+        {},
+        {
+            method: "POST",
+            headers: { Prefer: "return=representation" },
+            body: JSON.stringify(localFiles.map(file => ({
+                nombre: file.name,
+                hojas: file.sheets,
+                actualizado_en: file.updatedAt || new Date().toISOString()
+            })))
+        }
     );
 
-    if (index === -1) return;
-
-    updatedFile.updatedAt = new Date().toISOString();
-    files[index] = updatedFile;
-
-    saveFiles(files);
-}
-
-export function createFile(name, sheets = [createDefaultSheet()]) {
-    const files = getFiles();
-
-    const newFile = {
-        id: createId(),
-        name,
-        updatedAt: new Date().toISOString(),
-        sheets
-    };
-
-    files.unshift(newFile);
-    saveFiles(files);
-
-    return newFile;
-}
-
-export function deleteFile(id) {
-    const files = getFiles().filter(file => file.id !== id);
-    saveFiles(files);
-}
-
-export function renameFile(id, name) {
-    const files = getFiles();
-    const file = files.find(item => item.id === id);
-
-    if (file) {
-        file.name = name;
-        file.updatedAt = new Date().toISOString();
-        saveFiles(files);
+    if (!Array.isArray(rows) || rows.length !== localFiles.length) {
+        throw new Error("No se pudieron migrar todos tus archivos a Supabase.");
     }
+
+    localStorage.setItem(MIGRATED_KEY, "true");
+    return rows.map(mapDatabaseFile);
+}
+
+export async function getFiles() {
+    let rows = await requestFiles({
+        select: "id,nombre,hojas,actualizado_en",
+        order: "actualizado_en.desc"
+    });
+
+    if (!Array.isArray(rows)) {
+        throw new Error("Supabase devolvió una lista de archivos inválida.");
+    }
+
+    if (!rows.length) {
+        rows = await migrateLocalFiles();
+    }
+
+    return rows.map(mapDatabaseFile);
+}
+
+export async function getFile(id) {
+    const rows = await requestFiles({
+        select: "id,nombre,hojas,actualizado_en",
+        id: `eq.${id}`,
+        limit: "1"
+    });
+
+    if (!Array.isArray(rows)) {
+        throw new Error("Supabase devolvió un archivo con un formato inesperado.");
+    }
+    return rows.length ? mapDatabaseFile(rows[0]) : undefined;
+}
+
+export async function saveFile(updatedFile) {
+    const rows = await requestFiles(
+        { id: `eq.${updatedFile.id}` },
+        {
+            method: "PATCH",
+            headers: { Prefer: "return=representation" },
+            body: JSON.stringify({
+                nombre: updatedFile.name,
+                hojas: updatedFile.sheets,
+                actualizado_en: new Date().toISOString()
+            })
+        }
+    );
+
+    if (!Array.isArray(rows) || rows.length !== 1) {
+        throw new Error("No se guardaron los cambios del archivo en Supabase.");
+    }
+    return mapDatabaseFile(rows[0]);
+}
+
+export async function createFile(name, sheets = [createDefaultSheet()]) {
+    const rows = await requestFiles(
+        {},
+        {
+            method: "POST",
+            headers: { Prefer: "return=representation" },
+            body: JSON.stringify({
+                nombre: name,
+                hojas: sheets
+            })
+        }
+    );
+
+    if (!Array.isArray(rows) || rows.length !== 1) {
+        throw new Error("Supabase no devolvió el archivo recién creado.");
+    }
+    return mapDatabaseFile(rows[0]);
+}
+
+export async function deleteFile(id) {
+    const rows = await requestFiles(
+        { id: `eq.${id}` },
+        {
+            method: "DELETE",
+            headers: { Prefer: "return=representation" }
+        }
+    );
+
+    if (!Array.isArray(rows) || rows.length !== 1) {
+        throw new Error("No se pudo eliminar el archivo en Supabase.");
+    }
+}
+
+export async function renameFile(id, name) {
+    const rows = await requestFiles(
+        { id: `eq.${id}` },
+        {
+            method: "PATCH",
+            headers: { Prefer: "return=representation" },
+            body: JSON.stringify({
+                nombre: name,
+                actualizado_en: new Date().toISOString()
+            })
+        }
+    );
+
+    if (!Array.isArray(rows) || rows.length !== 1) {
+        throw new Error("No se pudo renombrar el archivo en Supabase.");
+    }
+    return mapDatabaseFile(rows[0]);
 }

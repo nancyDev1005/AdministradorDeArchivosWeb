@@ -1,21 +1,21 @@
-import { getFiles } from "./api.js";
-import { getCellAddress } from "./cells.js";
+import { loadEquipmentData } from "../database/equipment-api.js";
+import { showAlert } from "./dialogs.js";
 
-const fileSelect = document.getElementById("inventoryFile");
-const sheetSelect = document.getElementById("inventorySheet");
 const recordSelect = document.getElementById("inventoryRecord");
+const receivingCompanySelect = document.getElementById("reportReceivingCompany");
+const deliveringCompanySelect = document.getElementById("reportDeliveringCompany");
 const form = document.getElementById("reportForm");
 const preview = document.getElementById("reportPreview");
 const printButton = document.getElementById("printReport");
-const files = getFiles();
-const EXCLUDED_INVENTORY_COLUMN_INDEX = 19; // Zero-based index of Excel column T.
-const KASPERSKY_ACCOUNT = "kaspersky@hotmail.com";
 const employeeNameInput = document.getElementById("employeeName");
+const employeePositionInput = document.getElementById("employeePosition");
 const employeeAreaInput = document.getElementById("employeeArea");
 const monitorCountInput = document.getElementById("monitorCount");
 const monitorBrandsInput = document.getElementById("monitorBrands");
 const noBreakPresentInput = document.getElementById("noBreakPresent");
 const noBreakModelInput = document.getElementById("noBreakModel");
+const equipmentConditionInput = document.getElementById("equipmentCondition");
+const KASPERSKY_ACCOUNT = "kaspersky@hotmail.com";
 
 const equipmentFields = {
     number: document.getElementById("inventoryNumber"),
@@ -26,435 +26,165 @@ const equipmentFields = {
     model: document.getElementById("equipmentModel"),
     serial: document.getElementById("equipmentSerial"),
     ram: document.getElementById("equipmentRam"),
+    keyboardBrand: document.getElementById("keyboardBrand"),
+    mouseBrand: document.getElementById("mouseBrand"),
     windows: document.getElementById("windowsVersion"),
     officeAccount: document.getElementById("officeAccount"),
     specs: document.getElementById("equipmentSpecs"),
     accessories: document.getElementById("equipmentAccessories")
 };
 
+let equipmentRows = [];
+let companies = [];
+let employees = [];
+let kasperskyAccount = KASPERSKY_ACCOUNT;
+
 function addOption(select, value, label) {
-    const option = document.createElement("option");
-    option.value = value;
-    option.textContent = label;
-    select.appendChild(option);
+    select.add(new Option(label, value));
 }
 
-function getSelectedFile() {
-    return files.find(file => file.id === fileSelect.value);
+function displayValue(value, fallback = "—") {
+    return value === null || value === undefined || value === ""
+        ? fallback
+        : String(value);
 }
 
-function getSelectedSheet() {
-    return getSelectedFile()?.sheets.find(sheet => sheet.id === sheetSelect.value);
-}
-
-function readCell(sheet, row, column) {
-    if (column === EXCLUDED_INVENTORY_COLUMN_INDEX) return "";
-    return String(sheet.cells[getCellAddress(row, column)]?.value ?? "").trim();
-}
-
-function getHeaders(sheet) {
-    return Array.from({ length: sheet.cols }, (_, column) => readCell(sheet, 0, column));
-}
-
-function normalizeHeader(value) {
-    return value
+function normalizeValue(value) {
+    return String(value ?? "")
         .normalize("NFD")
         .replace(/[\u0300-\u036f]/g, "")
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, " ")
-        .trim();
+        .trim()
+        .toLowerCase();
 }
 
-function findColumn(headers, aliases) {
-    const normalizedHeaders = headers.map(normalizeHeader);
-
-    for (const alias of aliases) {
-        const index = normalizedHeaders.findIndex(
-            header => header === normalizeHeader(alias)
-        );
-        if (index !== -1) return index;
-    }
-
-    for (const alias of aliases) {
-        const normalizedAlias = normalizeHeader(alias);
-        const index = normalizedHeaders.findIndex(
-            header => header && header.includes(normalizedAlias)
-        );
-        if (index !== -1) return index;
-    }
-
-    return -1;
-}
-
-function isSensitiveHeader(header) {
-    return /(^| )(contrasena|password|passwd|pass|pwd|clave|credential|credentials)( |$)/
-        .test(normalizeHeader(header));
-}
-
-function findSafeColumn(headers, aliases) {
-    return findColumn(
-        headers.map(header => isSensitiveHeader(header) ? "" : header),
-        aliases
+function getSelectedEquipment() {
+    return equipmentRows.find(
+        item => String(item.id_equipo) === recordSelect.value
     );
 }
 
-function findLabelColumn(headers) {
-    const labelColumn = findSafeColumn(headers, [
-        "etiqueta",
-        "etiqueta de inventario",
-        "numero de etiqueta",
-        "no etiqueta",
-        "tag"
-    ]);
-    if (labelColumn !== -1) return labelColumn;
-
-    const explicitEColumn = headers.findIndex(
-        header => !isSensitiveHeader(header) && normalizeHeader(header) === "e"
-    );
-    if (explicitEColumn !== -1) return explicitEColumn;
-
-    return headers[4] ? -1 : 4;
-}
-
-function findNumberColumn(headers) {
-    const simpleHeaders = new Set([
-        "n",
-        "no",
-        "numero",
-        "n inventario",
-        "no inventario"
-    ]);
-    const exactColumn = headers.findIndex(header =>
-        !isSensitiveHeader(header) && simpleHeaders.has(normalizeHeader(header))
-    );
-    if (exactColumn !== -1) return exactColumn;
-
-    return findSafeColumn(headers, [
-        "numero de inventario",
-        "numero de activo",
-        "n de inventario",
-        "no de inventario"
-    ]);
-}
-
-function findRamColumn(headers) {
-    const column = findSafeColumn(headers, ["memoria ram", "ram instalada", "ram gb"]);
-    if (column !== -1) return column;
-
-    return headers.findIndex(header =>
-        !isSensitiveHeader(header) && /^ram(?: |$)/.test(normalizeHeader(header))
+function getResponsible(item) {
+    return employees.find(
+        employee => String(employee.id_empleado) === String(item.responsable_equipo)
     );
 }
 
-function getMonitorData(headers, values) {
-    let explicitCount = null;
-    const monitorSlots = new Set();
-    let unnumberedMonitorCount = 0;
-    const monitorBrands = [];
-    const countColumn = findSafeColumn(headers, [
-        "cantidad de monitores",
-        "cantidad monitores",
-        "numero de monitores",
-        "num monitores"
-    ]);
-
-    if (countColumn !== -1) {
-        const parsedCount = Number(values[countColumn]);
-        if (Number.isInteger(parsedCount) && parsedCount >= 0) {
-            explicitCount = parsedCount;
-        }
-    }
-
-    headers.forEach((header, column) => {
-        const normalizedHeader = normalizeHeader(header);
-        const value = values[column];
-        if (
-            !normalizedHeader.includes("monitor") ||
-            !value ||
-            isSensitiveHeader(header) ||
-            column === countColumn ||
-            /(^| )(cantidad|numero|num)( |$)/.test(normalizedHeader)
-        ) {
-            return;
-        }
-
-        if (
-            /^(monitor|monitores)$/.test(normalizedHeader) &&
-            /^\d+$/.test(value)
-        ) {
-            explicitCount ??= Number(value);
-            return;
-        }
-
-        const valuesForMonitor = value.split(/\s*[;,]\s*/).filter(Boolean);
-        const slot = /(?:monitor|monitores)\s*([0-9]+|[a-z])\b/.exec(normalizedHeader);
-        if (slot) {
-            monitorSlots.add(slot[1]);
-        } else if (
-            !/(^| )(marca|modelo)( |$)/.test(normalizedHeader) ||
-            valuesForMonitor.length > 1
-        ) {
-            unnumberedMonitorCount = Math.max(
-                unnumberedMonitorCount,
-                valuesForMonitor.length
-            );
-        } else {
-            unnumberedMonitorCount = Math.max(unnumberedMonitorCount, 1);
-        }
-
-        if (/(^| )modelo( |$)/.test(normalizedHeader)) return;
-
-        valuesForMonitor.forEach(brand => {
-            if (brand && !monitorBrands.some(
-                existing => existing.toLowerCase() === brand.toLowerCase()
-            )) {
-                monitorBrands.push(brand);
-            }
+function populateCompanies() {
+    [receivingCompanySelect, deliveringCompanySelect].forEach(select => {
+        select.replaceChildren();
+        addOption(select, "", "Selecciona una empresa");
+        companies.forEach(company => {
+            addOption(select, String(company.id_empresa), company.nombre_empresa);
         });
     });
-
-    return {
-        count: Math.max(
-            explicitCount ?? 0,
-            monitorSlots.size + unnumberedMonitorCount
-        ),
-        brands: monitorBrands.join(", ")
-    };
 }
 
-function getNoBreakData(headers, values) {
-    const modelColumn = findSafeColumn(headers, [
-        "modelo no break",
-        "modelo del no break",
-        "modelo de no break",
-        "no break modelo",
-        "modelo nobreak",
-        "modelo ups",
-        "modelo de ups",
-        "ups model"
-    ]);
-    const statusColumn = headers.findIndex((header, column) => {
-        const normalizedHeader = normalizeHeader(header);
-        return column !== modelColumn &&
-            !isSensitiveHeader(header) &&
-            /(^| )(no break|nobreak|ups)( |$)/.test(normalizedHeader) &&
-            !/(^| )modelo( |$)/.test(normalizedHeader);
-    });
-
-    let model = modelColumn < 0 ? "" : values[modelColumn];
-    const status = statusColumn < 0 ? "" : values[statusColumn];
-    const normalizedStatus = normalizeHeader(status);
-    const explicitlyNo = /^(no|sin|false|0|ninguno|ninguna)( |$)/.test(normalizedStatus);
-    const explicitlyYes = /^(si|yes|true|1|con)( |$)/.test(normalizedStatus);
-
-    if (status && !explicitlyNo && !explicitlyYes && !model) {
-        model = status;
-    }
-
-    return {
-        present: !explicitlyNo && (explicitlyYes || Boolean(status || model)),
-        model
-    };
-}
-
-function populateFiles() {
-    fileSelect.replaceChildren();
-
-    if (!files.length) {
-        addOption(fileSelect, "", "No hay archivos guardados");
-        fileSelect.disabled = true;
-        return;
-    }
-
-    files.forEach(file => addOption(fileSelect, file.id, file.name));
-    const inventoryFile = files.find(file =>
-        normalizeHeader(file.name).includes("inventario")
-    );
-    if (inventoryFile) fileSelect.value = inventoryFile.id;
-}
-
-function populateSheets() {
-    sheetSelect.replaceChildren();
-    const file = getSelectedFile();
-
-    if (!file?.sheets.length) {
-        addOption(sheetSelect, "", "El archivo no tiene hojas");
-        sheetSelect.disabled = true;
-        populateRecords();
-        return;
-    }
-
-    sheetSelect.disabled = false;
-    file.sheets.forEach(sheet => addOption(sheetSelect, sheet.id, sheet.name));
-    populateRecords();
-}
-
-function populateRecords() {
+function populateEquipment() {
     recordSelect.replaceChildren();
-    const sheet = getSelectedSheet();
+    addOption(recordSelect, "", "Selecciona un equipo");
 
-    if (!sheet) {
-        addOption(recordSelect, "", "Selecciona una hoja");
+    if (!equipmentRows.length) {
+        recordSelect.options[0].textContent = "No hay equipos registrados en Supabase";
         recordSelect.disabled = true;
         clearEquipmentFields();
         return;
     }
 
-    clearEquipmentFields();
-    const headers = getHeaders(sheet);
-    let recordCount = 0;
     recordSelect.disabled = false;
-    addOption(recordSelect, "", "Selecciona un registro");
-
-    for (let row = 1; row < sheet.rows; row++) {
-        const values = headers.map((_, column) => readCell(sheet, row, column));
-        if (!values.some(Boolean)) continue;
-
-        const record = getRecordData(sheet, row);
-        addOption(
-            recordSelect,
-            String(row),
-            `N°: ${record.number || "—"} · E: ${record.label || "—"} · Responsable: ${record.responsible || "—"}`
-        );
-        recordCount++;
-    }
-
-    if (!recordCount) {
-        recordSelect.options[0].textContent = "No hay registros; captura los datos manualmente";
-        recordSelect.disabled = true;
-        clearEquipmentFields();
-    }
+    equipmentRows.forEach(item => {
+        const responsible = getResponsible(item);
+        const label = [
+            `ID: ${displayValue(item.id_equipo)}`,
+            `Etiqueta: ${displayValue(item.etiqueta_equipo)}`,
+            displayValue(item.nombre_equipo, "Sin nombre"),
+            `Responsable: ${responsible?.nombre_empleado || "Sin asignar"}`
+        ].join(" · ");
+        addOption(recordSelect, String(item.id_equipo), label);
+    });
+    clearEquipmentFields();
 }
 
 function clearEquipmentFields() {
     Object.values(equipmentFields).forEach(field => field.value = "");
     employeeNameInput.value = "";
+    employeePositionInput.value = "";
     employeeAreaInput.value = "";
+    receivingCompanySelect.value = "";
     monitorCountInput.value = "0";
     monitorBrandsInput.value = "";
     noBreakPresentInput.value = "no";
     noBreakModelInput.value = "";
+    kasperskyAccount = KASPERSKY_ACCOUNT;
 }
 
-function getRecordData(sheet, row) {
-    const headers = getHeaders(sheet);
-    const values = headers.map((_, column) => readCell(sheet, row, column));
-    const getValue = aliases => {
-        const column = findSafeColumn(headers, aliases);
-        return column < 0 ? "" : values[column];
-    };
-    const labelColumn = findLabelColumn(headers);
+function getNoBreakData(value) {
+    const model = String(value ?? "").trim();
+    const normalized = normalizeValue(model);
+    const absentValues = ["no", "sin", "false", "0", "ninguno", "ninguna"];
+    const presentValues = ["si", "yes", "true", "1", "con"];
 
-    const numberColumn = findNumberColumn(headers);
-    const number = numberColumn < 0 ? "" : values[numberColumn];
-    const label = labelColumn < values.length ? values[labelColumn] : "";
-    const computerNameColumn = findSafeColumn(headers, [
-        "nombre del equipo",
-        "nombre equipo",
-        "hostname",
-        "host name",
-        "computer name"
-    ]);
-    const motherboardColumn = findSafeColumn(headers, [
-        "tarjeta madre",
-        "motherboard",
-        "placa base"
-    ]);
-    const ramColumn = findRamColumn(headers);
-    const windowsColumn = findSafeColumn(headers, [
-        "version de windows",
-        "windows",
-        "sistema operativo",
-        "version"
-    ]);
-    const officeAccountColumn = findSafeColumn(headers, [
-        "cuenta de office",
-        "usuario de office",
-        "office account",
-        "office"
-    ]);
-    const areaColumn = findSafeColumn(headers, ["area", "departamento"]);
-    const noBreak = getNoBreakData(headers, values);
-    const combinedBrandModel = getValue([
-        "marca y modelo",
-        "marca modelo",
-        "marca/modelo",
-        "modelo y marca"
-    ]);
-    const brand = getValue(["marca", "fabricante"]);
-    const model = getValue(["modelo"]);
-    const type = getValue(["tipo de equipo", "tipo", "equipo"]);
-    const serial = getValue([
-        "numero de serie",
-        "no de serie",
-        "n serie",
-        "serie",
-        "serial",
-        "s/n"
-    ]);
-    const accessories = getValue(["accesorios", "accesorio", "perifericos"]);
-    const responsible = getValue([
-        "responsable",
-        "nombre del responsable",
-        "asignado a"
-    ]);
-    const monitors = getMonitorData(headers, values);
-
-    return {
-        number,
-        label,
-        computerName: computerNameColumn < 0 ? "" : values[computerNameColumn],
-        motherboard: motherboardColumn < 0 ? "" : values[motherboardColumn],
-        ram: ramColumn < 0 ? "" : values[ramColumn],
-        windows: windowsColumn < 0 ? "" : values[windowsColumn],
-        officeAccount: officeAccountColumn < 0 ? "" : values[officeAccountColumn],
-        area: areaColumn < 0 ? "" : values[areaColumn],
-        noBreak,
-        responsible,
-        monitors,
-        type,
-        model: combinedBrandModel || [brand, model].filter(Boolean).join(" "),
-        serial,
-        accessories
-    };
+    if (!normalized || absentValues.includes(normalized)) {
+        return { present: false, model: "" };
+    }
+    if (presentValues.includes(normalized)) {
+        return { present: true, model: "" };
+    }
+    return { present: true, model };
 }
 
 function updateEquipmentFields() {
-    const sheet = getSelectedSheet();
-    const row = Number(recordSelect.value);
-
-    if (!sheet || !recordSelect.value) {
+    const item = getSelectedEquipment();
+    if (!item) {
         clearEquipmentFields();
         return;
     }
 
-    const data = getRecordData(sheet, row);
-    equipmentFields.number.value = data.number;
-    equipmentFields.label.value = data.label;
-    equipmentFields.computerName.value = data.computerName;
-    equipmentFields.motherboard.value = data.motherboard;
-    equipmentFields.type.value = data.type;
-    equipmentFields.model.value = data.model;
-    equipmentFields.serial.value = data.serial;
-    equipmentFields.ram.value = data.ram;
-    equipmentFields.windows.value = data.windows;
-    equipmentFields.officeAccount.value = data.officeAccount;
+    const employee = getResponsible(item);
+    const monitors = [item.monitor1_equipo, item.monitor2_equipo]
+        .map(value => String(value ?? "").trim())
+        .filter(value => value && !["no", "sin", "0"].includes(normalizeValue(value)));
+    const noBreak = getNoBreakData(item.nobreak_equipo);
+
+    equipmentFields.number.value = item.id_equipo ?? "";
+    equipmentFields.label.value = item.etiqueta_equipo ?? "";
+    equipmentFields.computerName.value = item.nombre_equipo ?? "";
+    equipmentFields.motherboard.value = item.tarjetamadre_equipo ?? "";
+    equipmentFields.type.value = item.tipo_equipo ?? "";
+    equipmentFields.model.value = [
+        item.marca_equipo,
+        item.modelo_equipo
+    ].filter(Boolean).join(" ");
+    equipmentFields.serial.value = item.serie_equipo ?? "";
+    equipmentFields.ram.value = item.ram_equipo ?? "";
+    equipmentFields.keyboardBrand.value = item.marca_teclado ?? "";
+    equipmentFields.mouseBrand.value = item.marca_mouse ?? "";
+    equipmentFields.windows.value = item.windowsversion_equipo ?? "";
+    equipmentFields.officeAccount.value = employee?.cuentaoffice_empleado ?? "";
     equipmentFields.specs.value = "";
-    equipmentFields.accessories.value = data.accessories;
-    employeeNameInput.value = data.responsible;
-    employeeAreaInput.value = data.area;
-    noBreakPresentInput.value = data.noBreak.present ? "si" : "no";
-    noBreakModelInput.value = data.noBreak.model;
-    const countValue = String(data.monitors.count);
-    if (!Array.from(monitorCountInput.options).some(option => option.value === countValue)) {
-        addOption(monitorCountInput, countValue, countValue);
+    equipmentFields.accessories.value = "";
+    employeeNameInput.value = employee?.nombre_empleado ?? "";
+    employeePositionInput.value = employee?.cargo_empleado ?? "";
+    employeeAreaInput.value = employee?.area_empleado ?? "";
+    receivingCompanySelect.value = item.empresa_equipo == null
+        ? ""
+        : String(item.empresa_equipo);
+    noBreakPresentInput.value = noBreak.present ? "si" : "no";
+    noBreakModelInput.value = noBreak.model;
+
+    const monitorCount = String(monitors.length);
+    if (!Array.from(monitorCountInput.options).some(option => option.value === monitorCount)) {
+        addOption(monitorCountInput, monitorCount, monitorCount);
     }
-    monitorCountInput.value = countValue;
-    monitorBrandsInput.value = data.monitors.brands;
+    monitorCountInput.value = monitorCount;
+    monitorBrandsInput.value = monitors.join(", ");
+    kasperskyAccount = employee?.kaspersky || KASPERSKY_ACCOUNT;
 }
 
 function getFormValue(id, fallback = "No especificado") {
-    const value = document.getElementById(id).value.trim();
+    const field = document.getElementById(id);
+    const value = field instanceof HTMLSelectElement
+        ? field.selectedOptions[0]?.textContent.trim()
+        : field.value.trim();
     return value || fallback;
 }
 
@@ -474,41 +204,40 @@ function createEquipmentList() {
         [
             ["Etiqueta (E)", getFormValue("equipmentLabel")],
             ["Tipo de equipo", getFormValue("equipmentType")]
-            
         ],
         [
             ["N° de inventario", getFormValue("inventoryNumber")],
             ["Nombre del equipo", getFormValue("computerName")]
-            
         ],
         [
             ["Número de serie", getFormValue("equipmentSerial")],
             ["Marca y modelo", getFormValue("equipmentModel")]
         ],
-        
         [
             ["Tarjeta madre", getFormValue("motherboard")],
             ["Versión de Windows", getFormValue("windowsVersion")]
-            
         ],
         [
             ["RAM", getFormValue("equipmentRam")],
+            ["Marca del teclado", getFormValue("keyboardBrand")]
+        ],
+        [
+            ["Marca del mouse", getFormValue("mouseBrand")],
             ["Cuenta de Office", getFormValue("officeAccount")]
         ],
         [
             ["No Break", hasNoBreak ? "Sí" : "No"],
-            ["Kaspersky", KASPERSKY_ACCOUNT]
+            ["Kaspersky", kasperskyAccount]
         ],
         [
             ["Modelo del No Break", hasNoBreak ? getFormValue("noBreakModel") : "No aplica"],
-            ["N° de factura"],
+            ["N° de factura"]
         ],
         [
             ["Accesorios incluidos", getFormValue("equipmentAccessories")],
             ["Fecha de compra"]
         ],
         [
-            
             ["Estado físico y funcional al recibir", getFormValue("equipmentCondition")]
         ]
     ];
@@ -522,7 +251,7 @@ function createEquipmentList() {
             if (fields.length === 1) cell.colSpan = 2;
             const strong = document.createElement("strong");
             strong.textContent = `${label}: `;
-            cell.append(strong, document.createTextNode(value));
+            cell.append(strong, document.createTextNode(value ?? ""));
         });
     });
 
@@ -629,6 +358,7 @@ function createControlledDocumentFooter() {
 
 function renderPreview() {
     const name = getFormValue("employeeName");
+    const cargo = getFormValue("employeePosition");
     const area = getFormValue("employeeArea");
     const place = getFormValue("reportReceivingCompany");
     const deliveringCompany = getFormValue("reportDeliveringCompany");
@@ -653,7 +383,7 @@ function renderPreview() {
     appendParagraph(preview, `Lugar y fecha: ${place ? `${place}, ` : ""}${date}`);
     appendParagraph(
         preview,
-        `Por medio de la presente, yo, ${name}, responsable del área de ${area}, hago constar que recibo en resguardo y para uso exclusivo de las actividades asignadas el siguiente equipo de cómputo y accesorios, propiedad de Grupo ABJ del Pacífico:`
+        `Por medio de la presente, yo, ${name}, quien se desempeña como ${cargo} del área de ${area}, hago constar que recibo en resguardo y para uso exclusivo de las actividades asignadas el siguiente equipo de cómputo y accesorios, propiedad de Grupo ABJ del Pacífico:`
     );
     preview.appendChild(createEquipmentList());
     preview.appendChild(createMonitorSection());
@@ -682,7 +412,7 @@ function renderPreview() {
             signer: getFormValue("hrContact")
         },
         {
-            label: `Recibe (Área: ${area})`,
+            label: `Recibe (Cargo: ${cargo} | Área: ${area})`,
             signer: name
         }
     ].forEach(signature => {
@@ -707,30 +437,49 @@ function invalidatePreview() {
     printButton.disabled = true;
 }
 
-populateFiles();
-populateSheets();
+async function initializeInventory() {
+    try {
+        const data = await loadEquipmentData();
+        equipmentRows = data.equipment;
+        employees = data.employees;
+        companies = data.companies;
+        populateCompanies();
+        populateEquipment();
+    } catch (error) {
+        console.error("No se pudieron cargar equipos para la carta desde Supabase.", error);
+        recordSelect.disabled = true;
+        await showAlert(
+            error instanceof TypeError
+                ? "No se pudo conectar con Supabase. Revisa la conexión y las políticas RLS."
+                : error.message,
+            { title: "No se pudieron cargar los datos" }
+        );
+    }
+}
+
+await initializeInventory();
+
+const now = new Date();
 document.getElementById("reportDate").value = [
-    new Date().getFullYear(),
-    String(new Date().getMonth() + 1).padStart(2, "0"),
-    String(new Date().getDate()).padStart(2, "0")
+    now.getFullYear(),
+    String(now.getMonth() + 1).padStart(2, "0"),
+    String(now.getDate()).padStart(2, "0")
 ].join("-");
 
-fileSelect.addEventListener("change", () => {
-    populateSheets();
-    invalidatePreview();
-});
-sheetSelect.addEventListener("change", () => {
-    populateRecords();
-    invalidatePreview();
-});
 recordSelect.addEventListener("change", () => {
     updateEquipmentFields();
     invalidatePreview();
 });
 form.addEventListener("input", invalidatePreview);
 form.addEventListener("change", invalidatePreview);
-form.addEventListener("submit", event => {
+form.addEventListener("submit", async event => {
     event.preventDefault();
+    if (!recordSelect.value) {
+        await showAlert("Selecciona un equipo del inventario de Supabase.", {
+            title: "Falta seleccionar un equipo"
+        });
+        return;
+    }
     renderPreview();
 });
 printButton.addEventListener("click", () => window.print());

@@ -7,7 +7,7 @@
 
 .employees-toolbar {
     display: grid;
-    grid-template-columns: minmax(260px, 1fr) 190px 170px;
+    grid-template-columns: minmax(260px, 1fr) 190px;
     gap: 12px;
     align-items: center;
 }
@@ -133,6 +133,103 @@
 
 .equipment-inventory-table {
     min-width: 1000px;
+}
+
+.equipment-status-control {
+    position: relative;
+    display: inline-flex;
+    min-width: 140px;
+    align-items: center;
+    border-radius: 999px;
+    background: #dfdfdf;
+    color: #616161;
+}
+
+.equipment-status-control::before {
+    content: "";
+    position: absolute;
+    left: 10px;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: rgb(73, 73, 73);
+    pointer-events: none;
+}
+
+.equipment-status-control::after {
+    content: "";
+    position: absolute;
+    right: 12px;
+    width: 7px;
+    height: 7px;
+    border-right: 1.5px solid currentColor;
+    border-bottom: 1.5px solid currentColor;
+    transform: translateY(-2px) rotate(45deg);
+    pointer-events: none;
+}
+
+.equipment-status-control[data-status="En uso"] {
+    background: #eefbf1;
+    color: #428653;
+}
+
+.equipment-status-control[data-status="En uso"]::before {
+    background: #6ac57e;
+}
+
+.equipment-status-control[data-status="Libre"] {
+    background: #eef4fb;
+    color: #426786;
+}
+
+.equipment-status-control[data-status="Libre"]::before {
+    background: #6a9bc5;
+}
+
+.equipment-status-control[data-status="Dañado"] {
+    background: #fdfdcc;
+    color: #535353;
+}
+
+.equipment-status-control[data-status="Dañado"]::before {
+    background: #535353;
+}
+
+.equipment-status-control[data-status="Baja"]{
+    background: #fff0ef;
+    color: #ad3a32;
+}
+
+.equipment-status-control[data-status="Baja"]::before {
+    background: #d55249;
+}
+
+
+
+.equipment-status-control:focus-within {
+    outline: 2px solid rgba(23, 105, 194, 0.3);
+    outline-offset: 2px;
+}
+
+.equipment-status-select {
+    width: 100%;
+    min-width: 140px;
+    appearance: none;
+    padding: 6px 28px 6px 24px;
+    border: 0;
+    border-radius: 999px;
+    outline: 0;
+    color: inherit;
+    background: transparent;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    box-shadow: none;
+    cursor: pointer;
+}
+
+.equipment-status-select:disabled {
+    cursor: wait;
 }
 
 .employee-directory-table {
@@ -583,10 +680,6 @@
         grid-template-columns: minmax(220px, 1fr) 170px;
     }
 
-    .employees-filter:last-child {
-        grid-column: 1 / -1;
-    }
-
     .employee-dialog-content {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
@@ -612,10 +705,6 @@
 
     .employees-toolbar {
         grid-template-columns: 1fr;
-    }
-
-    .employees-filter:last-child {
-        grid-column: auto;
     }
 
     .employees-list-section {

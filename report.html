@@ -27,20 +27,12 @@
         <form id="reportForm" class="report-form">
             <section class="report-card">
                 <h2>Equipo del inventario</h2>
-                <p class="form-hint">Se toma la primera fila de la hoja como encabezado. Puedes corregir los datos antes de generar la carta.</p>
+                <p class="form-hint">Selecciona un equipo registrado en Supabase. Puedes corregir los datos antes de generar la carta.</p>
 
                 <div class="form-grid">
-                    <label>
-                        Archivo de inventario
-                        <select id="inventoryFile" class="form-select"></select>
-                    </label>
-                    <label>
-                        Hoja
-                        <select id="inventorySheet" class="form-select"></select>
-                    </label>
                     <label class="form-grid-wide">
-                        Equipo / registro
-                        <select id="inventoryRecord" class="form-select"></select>
+                        Equipo del inventario
+                        <select id="inventoryRecord" class="form-select" required></select>
                     </label>
 
                     <label>
@@ -74,6 +66,14 @@
                     <label>
                         RAM
                         <input id="equipmentRam" class="form-control" type="text">
+                    </label>
+                    <label>
+                        Marca del teclado
+                        <input id="keyboardBrand" class="form-control" type="text">
+                    </label>
+                    <label>
+                        Marca del mouse
+                        <input id="mouseBrand" class="form-control" type="text">
                     </label>
                     <label>
                         Versión de Windows
@@ -131,8 +131,16 @@
                 <h2>Datos de la persona responsable</h2>
                 <div class="form-grid">
                     <label>
+                        Fecha
+                        <input id="reportDate" class="form-control" type="date" required>
+                    </label>
+                    <label>
                         Nombre completo
                         <input id="employeeName" class="form-control" type="text" required>
+                    </label>
+                    <label>
+                        Cargo
+                        <input id="employeePosition" class="form-control" type="text" required>
                     </label>
                     <label>
                         Área
@@ -142,27 +150,17 @@
                         Empresa que recibe
                         <select id="reportReceivingCompany" class="form-select" required>
                             <option value="">Selecciona una empresa</option>
-                            <option value="ABJ MANZANILO">ABJ MANZANILO</option>
-                            <option value="ABJ GUADALAJARA">ABJ GUADALAJARA</option>
-                            <option value="AFN">AFN</option>
                         </select>
+                    </label>
+                    <label>
+                        Responsable de TI que entrega
+                        <input id="itContact" class="form-control" type="text" value="Yahir Yusseth Garcia Navarrete">
                     </label>
                     <label>
                         Empresa que entrega
                         <select id="reportDeliveringCompany" class="form-select" required>
                             <option value="">Selecciona una empresa</option>
-                            <option value="ABJ MANZANILO">ABJ MANZANILO</option>
-                            <option value="ABJ GUADALAJARA">ABJ GUADALAJARA</option>
-                            <option value="AFN">AFN</option>
                         </select>
-                    </label>
-                    <label>
-                        Fecha
-                        <input id="reportDate" class="form-control" type="date" required>
-                    </label>
-                    <label>
-                        Responsable de TI que entrega
-                        <input id="itContact" class="form-control" type="text" value="Yahir Yusseth Garcia Navarrete">
                     </label>
                     <label>
                         Recursos Humanos

@@ -1,0 +1,101 @@
+import { getAccessToken } from "./auth.js";
+import {
+    SUPABASE_PUBLISHABLE_KEY,
+    SUPABASE_REST_URL
+} from "./supabase-config.js";
+
+const equipmentColumns = [
+    "id_equipo",
+    "empresa_equipo",
+    "responsable_equipo",
+    "tipo_equipo",
+    "marca_equipo",
+    "modelo_equipo",
+    "nombre_equipo",
+    "serie_equipo",
+    "tarjetamadre_equipo",
+    "ram_equipo",
+    "disco_equipo",
+    "monitor1_equipo",
+    "monitor2_equipo",
+    "marca_teclado",
+    "marca_mouse",
+    "nobreak_equipo",
+    "windowsversion_equipo",
+    "etiqueta_equipo",
+    "estado_equipo"
+];
+
+async function requestTable(table, query, options = {}) {
+    const accessToken = await getAccessToken();
+    if (!accessToken) {
+        throw new Error("La sesión expiró. Inicia sesión nuevamente.");
+    }
+
+    const url = new URL(table, SUPABASE_REST_URL);
+    url.search = new URLSearchParams(query);
+
+    const headers = new Headers(options.headers);
+    headers.set("apikey", SUPABASE_PUBLISHABLE_KEY);
+    headers.set("Authorization", `Bearer ${accessToken}`);
+    if (options.body) headers.set("Content-Type", "application/json");
+
+    const response = await fetch(url, { ...options, headers });
+    if (!response.ok) {
+        const details = await response.text();
+        if (response.status === 401 || response.status === 403) {
+            throw new Error(
+                `Supabase denegó el acceso a ${table}. Revisa las políticas RLS para el usuario autenticado.`
+            );
+        }
+        throw new Error(
+            details || `La consulta a ${table} falló (HTTP ${response.status}).`
+        );
+    }
+
+    const responseText = await response.text();
+    return responseText ? JSON.parse(responseText) : null;
+}
+
+export async function loadEquipmentData() {
+    const [equipment, companies, employees] = await Promise.all([
+        requestTable("equipos", {
+            select: equipmentColumns.join(","),
+            order: "id_equipo.asc"
+        }),
+        requestTable("empresas", {
+            select: "id_empresa,nombre_empresa",
+            order: "nombre_empresa.asc"
+        }),
+        requestTable("empleados", {
+            select: "id_empleado,nombre_empleado,area_empleado,cargo_empleado,cuentaoffice_empleado,kaspersky",
+            order: "nombre_empleado.asc"
+        })
+    ]);
+
+    if (!Array.isArray(equipment) || !Array.isArray(companies) || !Array.isArray(employees)) {
+        throw new Error("Supabase devolvió datos con un formato inesperado.");
+    }
+
+    return { equipment, companies, employees };
+}
+
+export async function updateEquipment(id, changes) {
+    const rows = await requestTable(
+        "equipos",
+        { id_equipo: `eq.${id}` },
+        {
+            method: "PATCH",
+            headers: { Prefer: "return=representation" },
+            body: JSON.stringify(changes)
+        }
+    );
+
+    if (!Array.isArray(rows) || rows.length !== 1) {
+        throw new Error(
+            "No se actualizó el equipo. Revisa que exista y que RLS permita actualizarlo."
+        );
+    }
+
+    return rows[0];
+}

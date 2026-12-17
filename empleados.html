@@ -3,7 +3,7 @@
     <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title> Area TI | empleados</title>
+        <title>Área TI | Empleados</title>
 
         <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
         <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
@@ -14,8 +14,88 @@
         <script src="js/session.js"></script>
     </head>
     <body>
+        <nav class="navbar navbar-expand-lg navbar-light bg-white border-bottom">
+            <div class="container-fluid px-4">
+                <a class="navbar-brand fw-bold d-flex align-items-center gap-2" href="index.html">
+                    <img src="assets/img/logoABJ.jpg" alt="Logo" class="navbar-logo">
+                    <span>Área TI | Empleados</span>
+                </a>
+                <div class="ms-auto d-flex align-items-center gap-3">
+                    <span class="text-muted small" id="currentUsername">Mi espacio de trabajo</span>
+                    <div class="user-avatar" id="usernameAvatar">U</div>
+                </div>
+            </div>
+        </nav>
 
+        <main class="container py-5">
+            <section class="welcome-section mb-4">
+                <div class="welcome-heading">
+                    <a href="index.html" class="back-button" aria-label="Volver al inicio">
+                        <i class="bi bi-arrow-left"></i>
+                    </a>
+                    <div>
+                        <h2 class="fw-bold">Empleados</h2>
+                        <p class="text-muted mb-0">Datos consultados desde Supabase.</p>
+                    </div>
+                </div>
+                <button type="button" id="reloadEmployees" class="btn btn-outline-primary px-4">
+                    <i class="bi bi-arrow-clockwise me-2"></i>
+                    Actualizar
+                </button>
+            </section>
 
+            <section class="mb-4">
+                <label for="employeeSearch" class="visually-hidden">Buscar empleados</label>
+                <div class="search-container employees-search">
+                    <i class="bi bi-search"></i>
+                    <input
+                        type="search"
+                        id="employeeSearch"
+                        class="form-control"
+                        placeholder="Buscar por nombre, área, cargo o cuenta..."
+                    >
+                </div>
+            </section>
+
+            <p id="employeesStatus" class="text-muted" role="status" aria-live="polite">
+                Cargando empleados…
+            </p>
+            <div id="employeesError" class="alert alert-danger" role="alert" hidden></div>
+
+            <section class="employees-list-section">
+                <div class="employees-list-header">
+                    <h5 class="fw-semibold mb-0">Directorio de empleados</h5>
+                    <span id="employeeCount" class="text-muted small">0 empleados</span>
+                </div>
+
+                <div class="employees-table-wrapper">
+                    <table class="employees-table employee-directory-table">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Nombre</th>
+                                <th>Área</th>
+                                <th>Cargo</th>
+                                <th>Cuenta Office</th>
+                                <th>Kaspersky</th>
+                            </tr>
+                        </thead>
+                        <tbody id="employeesTableBody"></tbody>
+                    </table>
+                </div>
+
+                <div id="employeesEmpty" class="employees-empty d-none">
+                    <i class="bi bi-people"></i>
+                    <h5>No hay empleados visibles</h5>
+                    <p>
+                        Si la tabla tiene registros, revisa el permiso SELECT de RLS
+                        y que la configuración apunte al proyecto correcto.
+                    </p>
+                </div>
+            </section>
+        </main>
+
+        <script type="module" src="js/employees-directory.js"></script>
     </body>
 
 </html>

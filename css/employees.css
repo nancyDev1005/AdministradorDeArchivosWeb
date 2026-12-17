@@ -233,7 +233,28 @@
 }
 
 .employee-directory-table {
-    min-width: 760px;
+    min-width: 900px;
+}
+
+.employee-emails-cell {
+    min-width: 110px;
+}
+
+.employee-company-email {
+    display: inline-block;
+    margin: 0 6px 4px 0;
+    padding: 3px 8px;
+    border-radius: 6px;
+    color: var(--employee-primary);
+    background: #edf5ff;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: underline dotted;
+}
+
+.employee-company-email:hover,
+.employee-company-email:focus {
+    background: #dcecff;
 }
 
 .employees-table tbody tr {
@@ -565,6 +586,10 @@
     padding: 24px;
     max-height: calc(100vh - 150px);
     overflow-y: auto;
+}
+
+.employee-dialog-message {
+    grid-column: 1 / -1;
 }
 
 .employee-editor-form {

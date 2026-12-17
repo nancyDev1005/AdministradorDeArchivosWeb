@@ -1,8 +1,4 @@
-import {
-    SUPABASE_PUBLISHABLE_KEY,
-    SUPABASE_REST_URL
-} from "../database/supabase-config.js";
-import { getAccessToken } from "../database/auth.js";
+import { loadEquipmentData } from "../database/equipment-api.js";
 
 const employeeFields = [
     ["id_empleado", "ID"],
@@ -18,9 +14,13 @@ const statusMessage = document.getElementById("employeesStatus");
 const errorMessage = document.getElementById("employeesError");
 const employeeCount = document.getElementById("employeeCount");
 const searchInput = document.getElementById("employeeSearch");
+const companyFilter = document.getElementById("companyFilter");
 const emptyTitle = document.querySelector("#employeesEmpty h5");
 const emptyDescription = document.querySelector("#employeesEmpty p");
 let employees = [];
+let companies = [];
+let equipmentRows = [];
+let employeeCompanies = new Map();
 
 function displayValue(value) {
     return value === null || value === undefined || value === ""
@@ -28,13 +28,17 @@ function displayValue(value) {
         : String(value);
 }
 
-function renderEmployees(search = "") {
+function renderEmployees(search = searchInput.value) {
     const query = search.trim().toLocaleLowerCase();
-    const filteredEmployees = employees.filter(employee =>
-        employeeFields.some(([field]) =>
+    const companyId = companyFilter.value;
+    const filteredEmployees = employees.filter(employee => {
+        const matchesSearch = employeeFields.some(([field]) =>
             displayValue(employee[field]).toLocaleLowerCase().includes(query)
         )
-    );
+        const matchesCompany = !companyId
+            || employeeCompanies.get(String(employee.id_empleado))?.has(companyId);
+        return matchesSearch && matchesCompany;
+    });
 
     tableBody.replaceChildren();
 
@@ -55,9 +59,11 @@ function renderEmployees(search = "") {
         `${filteredEmployees.length} ${filteredEmployees.length === 1 ? "empleado" : "empleados"}`;
     emptyTitle.textContent = query
         ? "No hay coincidencias"
-        : "No hay empleados visibles";
-    emptyDescription.textContent = query
-        ? "Prueba con otro término de búsqueda."
+        : companyId
+            ? "No hay empleados en esta empresa"
+            : "No hay empleados visibles";
+    emptyDescription.textContent = query || companyId
+        ? "Prueba con otro término o selecciona otra empresa."
         : "Si la tabla tiene registros, revisa el permiso SELECT de RLS y que la configuración apunte al proyecto correcto.";
     document.getElementById("employeesEmpty").classList.toggle(
         "d-none",
@@ -65,16 +71,37 @@ function renderEmployees(search = "") {
     );
 }
 
-function getErrorMessage(response, details) {
-    if (response.status === 401 || response.status === 403) {
-        return "Supabase rechazó el acceso. Revisa las políticas RLS y confirma que permitan consultar esta tabla con la sesión actual.";
-    }
+function populateCompanyFilter() {
+    const selected = companyFilter.value;
+    companyFilter.replaceChildren(new Option("Todas las empresas", ""));
+    companies.forEach(company => {
+        companyFilter.add(new Option(
+            company.nombre_empresa,
+            String(company.id_empresa)
+        ));
+    });
+    companyFilter.value = companies.some(
+        company => String(company.id_empresa) === selected
+    ) ? selected : "";
+}
 
-    if (response.status === 404) {
-        return "No se encontró la tabla empleados. Confirma el nombre y que esté expuesta en la Data API de Supabase.";
-    }
+function mapEmployeeCompanies() {
+    employeeCompanies = new Map();
+    equipmentRows.forEach(equipment => {
+        if (
+            equipment.responsable_equipo === null ||
+            equipment.responsable_equipo === undefined ||
+            equipment.empresa_equipo === null ||
+            equipment.empresa_equipo === undefined
+        ) {
+            return;
+        }
 
-    return details || `La consulta a Supabase falló (HTTP ${response.status}).`;
+        const employeeId = String(equipment.responsable_equipo);
+        const companyIds = employeeCompanies.get(employeeId) || new Set();
+        companyIds.add(String(equipment.empresa_equipo));
+        employeeCompanies.set(employeeId, companyIds);
+    });
 }
 
 async function loadEmployees() {
@@ -82,43 +109,20 @@ async function loadEmployees() {
     statusMessage.textContent = "Cargando empleados…";
     errorMessage.hidden = true;
 
-    const url = new URL("empleados", SUPABASE_REST_URL);
-    url.search = new URLSearchParams({
-        select: employeeFields.map(([field]) => field).join(","),
-        order: "nombre_empleado.asc"
-    });
-
     try {
-        const accessToken = await getAccessToken();
-        if (!accessToken) {
-            throw new Error("La sesión expiró. Inicia sesión nuevamente.");
-        }
-
-        const response = await fetch(url, {
-            headers: {
-                apikey: SUPABASE_PUBLISHABLE_KEY,
-                Authorization: `Bearer ${accessToken}`
-            }
-        });
-
-        if (!response.ok) {
-            const details = await response.text();
-            throw new Error(getErrorMessage(response, details));
-        }
-
-        const data = await response.json();
-        if (!Array.isArray(data)) {
-            throw new Error("Supabase devolvió una respuesta inesperada para empleados.");
-        }
-
-        employees = data;
-        renderEmployees(searchInput.value);
+        const data = await loadEquipmentData();
+        employees = data.employees;
+        companies = data.companies;
+        equipmentRows = data.equipment;
+        mapEmployeeCompanies();
+        populateCompanyFilter();
+        renderEmployees();
         statusMessage.hidden = true;
     } catch (error) {
-        console.error("No se pudieron cargar los empleados desde Supabase.", error);
+        console.error("No se pudieron cargar empleados y empresas desde Supabase.", error);
         statusMessage.hidden = true;
         errorMessage.textContent = error instanceof TypeError
-            ? "No se pudo conectar con Supabase. Revisa la URL, la clave, la conexión y la configuración CORS del proyecto."
+            ? "No se pudo conectar con Supabase. Revisa la conexión y las políticas RLS de empleados, empresas y equipos."
             : error.message;
         errorMessage.hidden = false;
     }
@@ -126,6 +130,10 @@ async function loadEmployees() {
 
 searchInput.addEventListener("input", () => {
     renderEmployees(searchInput.value);
+});
+
+companyFilter.addEventListener("change", () => {
+    renderEmployees();
 });
 
 document.getElementById("reloadEmployees").addEventListener("click", loadEmployees);

@@ -45,17 +45,23 @@
             </section>
 
             <section class="mb-4">
-                <label for="employeeSearch" class="visually-hidden">Buscar empleados</label>
-                <div class="search-container employees-search">
-                    <i class="bi bi-search"></i>
-                    <input
-                        type="search"
-                        id="employeeSearch"
-                        class="form-control"
-                        placeholder="Buscar por nombre, área, cargo o cuenta..."
-                    >
+                <div class="employees-toolbar">
+                    <div class="search-container employees-search">
+                        <i class="bi bi-search"></i>
+                        <input
+                            type="search"
+                            id="employeeSearch"
+                            class="form-control"
+                            placeholder="Buscar por nombre, área, cargo o cuenta..."
+                        >
+                    </div>
+
+                    <select id="companyFilter" class="form-select employees-filter" aria-label="Filtrar por empresa">
+                        <option value="">Todas las empresas</option>
+                    </select>
                 </div>
             </section>
+
 
             <p id="employeesStatus" class="text-muted" role="status" aria-live="polite">
                 Cargando empleados…

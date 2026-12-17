@@ -135,6 +135,10 @@
     min-width: 1000px;
 }
 
+.employee-directory-table {
+    min-width: 760px;
+}
+
 .employees-table tbody tr {
     transition: background 150ms ease;
 }
@@ -643,7 +647,8 @@
         border: 0;
     }
 
-    .equipment-inventory-table td:not(:last-child)::before {
+    .equipment-inventory-table td:not(:last-child)::before,
+    .employee-directory-table td::before {
         display: block;
         margin-bottom: 3px;
         color: var(--employee-muted);

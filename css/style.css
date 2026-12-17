@@ -11,6 +11,10 @@ body {
     color: #202124;
 }
 
+html.auth-pending body {
+    visibility: hidden;
+}
+
 .navbar-brand {
     font-size: 23px;
     color: #202124;

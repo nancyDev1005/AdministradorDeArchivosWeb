@@ -51,7 +51,7 @@
             </div>
         </section>
 
-        <!-- buscador y filtros-->
+        <!-- búsqueda y filtro -->
         <section class="mb-4">
             <div class="employees-toolbar">
                 <div class="search-container employees-search">
@@ -67,53 +67,19 @@
                 <select id="companyFilter" class="form-select employees-filter" aria-label="Filtrar por empresa">
                     <option value="">Todas las empresas</option>
                 </select>
-
-                <select id="statusFilter" class="form-select employees-filter" aria-label="Filtrar por estado">
-                    <option value="">Todos los estados</option>
-                    <option value="En uso">En uso</option>
-                    <option value="Libre">Libre</option>
-                    <option value="Dañado">Dañado</option>
-                </select>
             </div>
         </section>
 
-
-        <!-- resumen de empleados y equipos -->
-        <section class="employee-summary" aria-label="Resumen de equipos">
-            <article>
-                <span class="summary-icon"><i class="bi bi-laptop-fill"></i></span>
-                <div>
-                    <strong id="totalEquipment">0</strong>
-                    <small>Total de equipos</small>
-                </div>
-            </article>
-            <article>
-                <span class="summary-icon"><i class="bi bi-check-circle-fill"></i></span>
-                <div>
-                    <strong id="equipmentInUse">0</strong>
-                    <small>Equipos en uso</small>
-                </div>
-            </article>
-            <article>
-                <span class="summary-icon"><i class="bi bi-box-seam-fill"></i></span>
-                <div>
-                    <strong id="equipmentFree">0</strong>
-                    <small>Equipos libres</small>
-                </div>
-            </article>
-            <article>
-                <span class="summary-icon"><i class="bi bi-exclamation-triangle-fill"></i></span>
-                <div>
-                    <strong id="equipmentDamaged">0</strong>
-                    <small>Equipos dañados</small>
-                </div>
-            </article>
-        </section>
+        <div id="equipmentMessage" class="alert d-none mb-4" role="status" aria-live="polite"></div>
 
         <section class="employees-list-section">
             <div class="employees-list-header">
                 <h5 class="fw-semibold mb-0">Inventario de equipos</h5>
                 <span id="employeeCount" class="text-muted small">0 equipos</span>
+                <button type="button" id="reloadEquipment" class="btn btn-outline-primary btn-sm">
+                    <i class="bi bi-arrow-clockwise me-1"></i>
+                    Actualizar
+                </button>
             </div>
 
             <div class="employees-table-wrapper">
@@ -125,7 +91,6 @@
                             <th>Etiqueta</th>
                             <th>Nombre del equipo</th>
                             <th>Responsable</th>
-                            <th>Estado</th>
                             <th><span class="visually-hidden">Acciones</span></th>
                         </tr>
                     </thead>
@@ -141,27 +106,23 @@
         </section>
         </main>
 
-        <dialog id="employeeDialog" class="employee-dialog">
+        <dialog id="equipmentDialog" class="employee-dialog">
             <div class="employee-dialog-header">
                 <div>
                     <span class="employee-dialog-eyebrow">Detalle del equipo</span>
-                    <h3 id="dialogEmployeeName"></h3>
+                    <h3 id="dialogEquipmentName"></h3>
                 </div>
                 <div class="employee-dialog-actions">
-                    <button type="button" id="editEmployeeButton" class="employee-action-button employee-edit-button">
+                    <button type="button" id="editEquipmentButton" class="employee-action-button employee-edit-button">
                         <i class="bi bi-pencil"></i>
                         <span>Editar</span>
                     </button>
-                    <button type="button" id="dismissEmployeeButton" class="employee-action-button employee-dismiss-button">
-                        <i class="bi bi-person-x"></i>
-                        <span>Dar de baja</span>
-                    </button>
-                    <button type="button" id="closeEmployeeDialog" class="dialog-close" aria-label="Cerrar">
+                    <button type="button" id="closeEquipmentDialog" class="dialog-close" aria-label="Cerrar">
                         <i class="bi bi-x-lg"></i>
                     </button>
                 </div>
             </div>
-            <div id="employeeDialogContent" class="employee-dialog-content"></div>
+            <div id="equipmentDialogContent" class="employee-dialog-content"></div>
         </dialog>
 
         <dialog id="equipmentQrDialog" class="employee-dialog equipment-qr-dialog">
@@ -195,7 +156,7 @@
         </dialog>
 
         <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
-        <script type="module" src="js/employees.js"></script>
+        <script type="module" src="js/equipment-inventory.js"></script>
         
     </body>
 </html>

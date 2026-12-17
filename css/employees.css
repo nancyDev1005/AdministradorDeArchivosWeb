@@ -7,7 +7,7 @@
 
 .employees-toolbar {
     display: grid;
-    grid-template-columns: minmax(260px, 1fr) 190px 170px;
+    grid-template-columns: minmax(260px, 1fr) 190px;
     gap: 12px;
     align-items: center;
 }
@@ -583,10 +583,6 @@
         grid-template-columns: minmax(220px, 1fr) 170px;
     }
 
-    .employees-filter:last-child {
-        grid-column: 1 / -1;
-    }
-
     .employee-dialog-content {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
@@ -612,10 +608,6 @@
 
     .employees-toolbar {
         grid-template-columns: 1fr;
-    }
-
-    .employees-filter:last-child {
-        grid-column: auto;
     }
 
     .employees-list-section {

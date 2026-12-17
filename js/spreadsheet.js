@@ -19,7 +19,14 @@ import { showAlert } from "./dialogs.js";
 const params = new URLSearchParams(window.location.search);
 const fileId = params.get("id");
 
-let file = getFile(fileId);
+let file;
+try {
+    file = await getFile(fileId);
+} catch (error) {
+    console.error("No se pudo cargar el archivo desde Supabase.", error);
+    await showAlert(error.message, { title: "No se pudo cargar el archivo" });
+    throw error;
+}
 
 if (!file) {
     showAlert("No se encontró el archivo solicitado.", {
@@ -34,6 +41,9 @@ let activeSheetId = file.sheets[0].id;
 let selectedAddress = "A1";
 let selectedCell = null;
 let resizeState = null;
+let saveTimeout;
+let saveQueue = Promise.resolve();
+let saveVersion = 0;
 
 const MIN_COLUMN_WIDTH = 40;
 const MAX_COLUMN_WIDTH = 800;
@@ -62,10 +72,31 @@ function getActiveCell() {
 }
 
 function saveChanges() {
+    const version = ++saveVersion;
     saveStatus.innerHTML =
-        '<i class="bi bi-cloud-check"></i> Guardado';
+        '<i class="bi bi-cloud-arrow-up"></i> Guardando...';
+    saveStatus.removeAttribute("title");
+    clearTimeout(saveTimeout);
 
-    saveFile(file);
+    saveTimeout = setTimeout(() => {
+        const snapshot = JSON.parse(JSON.stringify(file));
+        saveQueue = saveQueue.then(async () => {
+            try {
+                await saveFile(snapshot);
+                if (version === saveVersion) {
+                    saveStatus.innerHTML =
+                        '<i class="bi bi-cloud-check"></i> Guardado';
+                }
+            } catch (error) {
+                console.error("No se pudieron guardar los cambios.", error);
+                if (version === saveVersion) {
+                    saveStatus.innerHTML =
+                        '<i class="bi bi-exclamation-triangle"></i> Error al guardar';
+                    saveStatus.title = error.message;
+                }
+            }
+        });
+    }, 500);
 }
 
 function columnName(index) {

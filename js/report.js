@@ -1,5 +1,6 @@
 import { getFiles } from "./api.js";
 import { getCellAddress } from "./cells.js";
+import { showAlert } from "./dialogs.js";
 
 const fileSelect = document.getElementById("inventoryFile");
 const sheetSelect = document.getElementById("inventorySheet");
@@ -7,7 +8,14 @@ const recordSelect = document.getElementById("inventoryRecord");
 const form = document.getElementById("reportForm");
 const preview = document.getElementById("reportPreview");
 const printButton = document.getElementById("printReport");
-const files = getFiles();
+let files;
+try {
+    files = await getFiles();
+} catch (error) {
+    console.error("No se pudieron cargar los archivos para el reporte.", error);
+    await showAlert(error.message, { title: "No se pudieron cargar los archivos" });
+    throw error;
+}
 const EXCLUDED_INVENTORY_COLUMN_INDEX = 19; // Zero-based index of Excel column T.
 const KASPERSKY_ACCOUNT = "kaspersky@hotmail.com";
 const employeeNameInput = document.getElementById("employeeName");

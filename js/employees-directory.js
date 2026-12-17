@@ -1,4 +1,4 @@
-import { loadEquipmentData } from "../database/equipment-api.js";
+import { loadEmployeeDirectoryData } from "../database/equipment-api.js";
 
 const employeeFields = [
     ["id_empleado", "ID"],
@@ -19,8 +19,7 @@ const emptyTitle = document.querySelector("#employeesEmpty h5");
 const emptyDescription = document.querySelector("#employeesEmpty p");
 let employees = [];
 let companies = [];
-let equipmentRows = [];
-let employeeCompanies = new Map();
+let employeeEmails = [];
 
 function displayValue(value) {
     return value === null || value === undefined || value === ""
@@ -32,11 +31,15 @@ function renderEmployees(search = searchInput.value) {
     const query = search.trim().toLocaleLowerCase();
     const companyId = companyFilter.value;
     const filteredEmployees = employees.filter(employee => {
+        const matchingEmails = getEmployeeEmails(employee, companyId);
         const matchesSearch = employeeFields.some(([field]) =>
             displayValue(employee[field]).toLocaleLowerCase().includes(query)
-        )
-        const matchesCompany = !companyId
-            || employeeCompanies.get(String(employee.id_empleado))?.has(companyId);
+        ) || matchingEmails.some(email =>
+            `${email.correo_electronico} ${getCompanyName(email.empresa)}`
+                .toLocaleLowerCase()
+                .includes(query)
+        );
+        const matchesCompany = !companyId || matchingEmails.length > 0;
         return matchesSearch && matchesCompany;
     });
 
@@ -44,12 +47,41 @@ function renderEmployees(search = searchInput.value) {
 
     filteredEmployees.forEach(employee => {
         const row = document.createElement("tr");
+        const employeeEmailRows = getEmployeeEmails(employee, companyFilter.value);
 
         employeeFields.forEach(([field, label]) => {
             const cell = document.createElement("td");
             cell.dataset.label = label;
             cell.textContent = displayValue(employee[field]);
             row.appendChild(cell);
+
+            if (field === "cargo_empleado") {
+                const emailCell = document.createElement("td");
+                emailCell.className = "employee-emails-cell";
+                emailCell.dataset.label = "Correos";
+                const emailsByCompany = new Map();
+                employeeEmailRows.forEach(email => {
+                    const companyId = String(email.empresa);
+                    const addresses = emailsByCompany.get(companyId) || [];
+                    addresses.push(String(email.correo_electronico ?? ""));
+                    emailsByCompany.set(companyId, addresses);
+                });
+
+                emailsByCompany.forEach((addresses, companyId) => {
+                    const companyName = getCompanyName(companyId);
+                    const companyLabel = document.createElement("span");
+                    const addressList = addresses.filter(Boolean).join("\n");
+                    companyLabel.className = "employee-company-email";
+                    companyLabel.textContent = companyName.trim().split(/\s+/)[0];
+                    companyLabel.title = addressList;
+                    companyLabel.setAttribute("aria-label", `${companyName}: ${addressList}`);
+                    companyLabel.tabIndex = 0;
+                    emailCell.appendChild(companyLabel);
+                });
+
+                if (!emailsByCompany.size) emailCell.textContent = "—";
+                row.appendChild(emailCell);
+            }
         });
 
         tableBody.appendChild(row);
@@ -85,23 +117,16 @@ function populateCompanyFilter() {
     ) ? selected : "";
 }
 
-function mapEmployeeCompanies() {
-    employeeCompanies = new Map();
-    equipmentRows.forEach(equipment => {
-        if (
-            equipment.responsable_equipo === null ||
-            equipment.responsable_equipo === undefined ||
-            equipment.empresa_equipo === null ||
-            equipment.empresa_equipo === undefined
-        ) {
-            return;
-        }
+function getCompanyName(id) {
+    return companies.find(company => String(company.id_empresa) === String(id))
+        ?.nombre_empresa || "Empresa sin nombre";
+}
 
-        const employeeId = String(equipment.responsable_equipo);
-        const companyIds = employeeCompanies.get(employeeId) || new Set();
-        companyIds.add(String(equipment.empresa_equipo));
-        employeeCompanies.set(employeeId, companyIds);
-    });
+function getEmployeeEmails(employee, companyId = "") {
+    return employeeEmails.filter(email =>
+        String(email.empleado) === String(employee.id_empleado) &&
+        (!companyId || String(email.empresa) === companyId)
+    );
 }
 
 async function loadEmployees() {
@@ -110,19 +135,18 @@ async function loadEmployees() {
     errorMessage.hidden = true;
 
     try {
-        const data = await loadEquipmentData();
+        const data = await loadEmployeeDirectoryData();
         employees = data.employees;
         companies = data.companies;
-        equipmentRows = data.equipment;
-        mapEmployeeCompanies();
+        employeeEmails = data.emails;
         populateCompanyFilter();
         renderEmployees();
         statusMessage.hidden = true;
     } catch (error) {
-        console.error("No se pudieron cargar empleados y empresas desde Supabase.", error);
+        console.error("No se pudieron cargar empleados, empresas y correos desde Supabase.", error);
         statusMessage.hidden = true;
         errorMessage.textContent = error instanceof TypeError
-            ? "No se pudo conectar con Supabase. Revisa la conexión y las políticas RLS de empleados, empresas y equipos."
+            ? "No se pudo conectar con Supabase. Revisa la conexión y las políticas RLS de empleados, empresas y correos."
             : error.message;
         errorMessage.hidden = false;
     }

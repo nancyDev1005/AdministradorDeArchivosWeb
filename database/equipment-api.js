@@ -80,6 +80,33 @@ export async function loadEquipmentData() {
     return { equipment, companies, employees };
 }
 
+export async function loadEmployeeDirectoryData() {
+    const [employees, companies, emails] = await Promise.all([
+        requestTable("empleados", {
+            select: "id_empleado,nombre_empleado,area_empleado,cargo_empleado,cuentaoffice_empleado,kaspersky",
+            order: "nombre_empleado.asc"
+        }),
+        requestTable("empresas", {
+            select: "id_empresa,nombre_empresa",
+            order: "nombre_empresa.asc"
+        }),
+        requestTable("correos", {
+            select: "id_correo,empleado,empresa,correo_electronico",
+            order: "id_correo.asc"
+        })
+    ]);
+
+    if (
+        !Array.isArray(employees) ||
+        !Array.isArray(companies) ||
+        !Array.isArray(emails)
+    ) {
+        throw new Error("Supabase devolvió datos del directorio con un formato inesperado.");
+    }
+
+    return { employees, companies, emails };
+}
+
 export async function updateEquipment(id, changes) {
     const rows = await requestTable(
         "equipos",

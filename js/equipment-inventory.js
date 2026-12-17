@@ -18,6 +18,7 @@ const equipmentLabels = [
     ["nobreak_equipo", "No Break"],
     ["windowsversion_equipo", "Versión de Windows"]
 ];
+const equipmentStatuses = ["En uso", "Libre", "Dañado", "Baja"];
 
 const tableBody = document.getElementById("employeesTableBody");
 const searchInput = document.getElementById("employeeSearch");
@@ -103,12 +104,36 @@ function getFilteredEquipment() {
             item.empresa_equipo,
             getResponsibleName(item.responsable_equipo),
             item.responsable_equipo,
+            item.estado_equipo,
             ...equipmentLabels.map(([field]) => item[field])
         ].map(value => displayValue(value)).join(" ").toLocaleLowerCase();
 
         return (!query || searchable.includes(query))
             && (!companyId || String(item.empresa_equipo) === companyId);
     });
+}
+
+async function saveEquipmentStatus(item, select) {
+    const previousStatus = item.estado_equipo ?? "";
+    select.disabled = true;
+
+    try {
+        const updated = await updateEquipment(item.id_equipo, {
+            estado_equipo: select.value
+        });
+        const index = equipmentRows.findIndex(
+            row => String(row.id_equipo) === String(item.id_equipo)
+        );
+        equipmentRows[index] = updated;
+        renderInventory();
+    } catch (error) {
+        console.error("No se pudo actualizar el estado del equipo en Supabase.", error);
+        select.value = previousStatus;
+        select.parentElement.dataset.status = previousStatus;
+        showPageMessage(`No se pudo guardar el estado: ${error.message}`, "danger");
+    } finally {
+        if (select.isConnected) select.disabled = false;
+    }
 }
 
 function renderInventory() {
@@ -122,13 +147,38 @@ function renderInventory() {
             ["Empresa", getCompanyName(item.empresa_equipo)],
             ["Etiqueta", item.etiqueta_equipo],
             ["Nombre del equipo", item.nombre_equipo],
-            ["Responsable", getResponsibleName(item.responsable_equipo)]
+            ["Responsable", getResponsibleName(item.responsable_equipo)],
+            ["Estado", item.estado_equipo]
         ];
 
         values.forEach(([label, value]) => {
             const cell = document.createElement("td");
             cell.dataset.label = label;
-            cell.textContent = displayValue(value);
+            if (label === "Estado") {
+                const statusControl = document.createElement("div");
+                statusControl.className = "equipment-status-control";
+                statusControl.dataset.status = value ?? "";
+
+                const select = document.createElement("select");
+                select.className = "equipment-status-select";
+                select.setAttribute(
+                    "aria-label",
+                    `Cambiar estado de ${displayValue(item.nombre_equipo)}`
+                );
+                select.add(new Option("Selecciona un estado", ""));
+                equipmentStatuses.forEach(status => {
+                    select.add(new Option(status, status));
+                });
+                select.value = value ?? "";
+                select.addEventListener("change", () => {
+                    statusControl.dataset.status = select.value;
+                    saveEquipmentStatus(item, select);
+                });
+                statusControl.appendChild(select);
+                cell.appendChild(statusControl);
+            } else {
+                cell.textContent = displayValue(value);
+            }
             row.appendChild(cell);
         });
 
@@ -189,6 +239,7 @@ function renderEquipmentDetails(item) {
     appendDetail("ID de empresa", item.empresa_equipo);
     appendDetail("Responsable", getResponsibleName(item.responsable_equipo));
     appendDetail("ID de responsable", item.responsable_equipo);
+    appendDetail("Estado", item.estado_equipo);
 
     equipmentLabels.forEach(([field, label]) => {
         appendDetail(label, item[field]);
@@ -292,6 +343,14 @@ function renderEquipmentEditor(item) {
         item.responsable_equipo,
         "Sin asignar"
     );
+    addSelectField(
+        form,
+        "Estado",
+        "estado_equipo",
+        equipmentStatuses.map(status => ({ label: status, value: status })),
+        item.estado_equipo,
+        "Selecciona un estado"
+    );
     equipmentLabels.forEach(([field, label]) => addTextField(form, item, field, label));
 
     cancelButton.addEventListener("click", () => {
@@ -315,6 +374,7 @@ function renderEquipmentEditor(item) {
         );
         changes.empresa_equipo = formData.get("empresa_equipo") || null;
         changes.responsable_equipo = formData.get("responsable_equipo") || null;
+        changes.estado_equipo = formData.get("estado_equipo") || null;
 
         try {
             const updated = await updateEquipment(item.id_equipo, changes);

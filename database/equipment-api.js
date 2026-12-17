@@ -20,7 +20,8 @@ const equipmentColumns = [
     "monitor2_equipo",
     "nobreak_equipo",
     "windowsversion_equipo",
-    "etiqueta_equipo"
+    "etiqueta_equipo",
+    "estado_equipo"
 ];
 
 async function requestTable(table, query, options = {}) {

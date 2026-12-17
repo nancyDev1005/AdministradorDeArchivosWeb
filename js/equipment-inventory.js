@@ -15,6 +15,8 @@ const equipmentLabels = [
     ["disco_equipo", "Disco"],
     ["monitor1_equipo", "Monitor 1"],
     ["monitor2_equipo", "Monitor 2"],
+    ["marca_teclado", "Marca del teclado"],
+    ["marca_mouse", "Marca del mouse"],
     ["nobreak_equipo", "No Break"],
     ["windowsversion_equipo", "Versión de Windows"]
 ];

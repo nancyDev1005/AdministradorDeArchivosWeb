@@ -18,6 +18,8 @@ const equipmentColumns = [
     "disco_equipo",
     "monitor1_equipo",
     "monitor2_equipo",
+    "marca_teclado",
+    "marca_mouse",
     "nobreak_equipo",
     "windowsversion_equipo",
     "etiqueta_equipo",
@@ -66,7 +68,7 @@ export async function loadEquipmentData() {
             order: "nombre_empresa.asc"
         }),
         requestTable("empleados", {
-            select: "id_empleado,nombre_empleado",
+            select: "id_empleado,nombre_empleado,area_empleado,cargo_empleado,cuentaoffice_empleado,kaspersky",
             order: "nombre_empleado.asc"
         })
     ]);

@@ -42,7 +42,7 @@ function normalizeText(value) {
         .toUpperCase();
 }
 
-function parseInvoiceNumber(text) {
+function parseInvoiceFolio(text) {
     const normalized = normalizeText(text);
     const patterns = [
         /(?:SERIE\s*(?:Y|&)\s*FOLIO|FOLIO\s*(?:DE\s*)?(?:FACTURA|COMPROBANTE)|(?:NO|NUMERO|NUM)\.?\s*(?:DE\s*)?(?:FACTURA|COMPROBANTE)|FACTURA\s*(?:NO|NUMERO|NUM|#))\s*[:#-]?\s*([A-Z0-9][A-Z0-9/-]*)/i,
@@ -53,7 +53,9 @@ function parseInvoiceNumber(text) {
         const match = normalized.match(pattern);
         if (match) return match[1];
     }
-    return "";
+    return normalized.match(
+        /FOLIO\s+FISCAL\s*[:#]?\s*([A-Z0-9][A-Z0-9-]{15,})/i
+    )?.[1] ?? "";
 }
 
 function toInputDate(value) {
@@ -107,18 +109,18 @@ function toInputDate(value) {
     ].join("-");
 }
 
-function parsePurchaseDate(text) {
+function parseIssueDate(text) {
     const normalized = normalizeText(text);
     const match = normalized.match(
-        /FECHA(?:\s+Y\s+HORA)?(?:\s+DE)?(?:\s+(?:EMISION|EXPEDICION|COMPRA|FACTURA|DOCUMENTO))?\s*[:#-]?\s*(\d{1,4}[/. -]\d{1,2}[/. -]\d{2,4}|\d{1,2}\s+DE\s+[A-Z]+\s+DE\s+\d{4})/i
+        /FECHA(?:\s+Y\s+HORA)?(?:\s+DE)?(?:\s+(?:EMISION|EXPEDICION|COMPRA|FACTURA|DOCUMENTO))?\s*[:#-]?\s*(?:\d{5}\s+)?(\d{1,4}[/. -]\d{1,2}[/. -]\d{2,4}|\d{1,2}\s+DE\s+[A-Z]+\s+DE\s+\d{4})/i
     );
     return match ? toInputDate(match[1]) : "";
 }
 
 export function parseInvoiceText(text) {
     return {
-        invoiceNumber: parseInvoiceNumber(text),
-        purchaseDate: parsePurchaseDate(text)
+        invoiceFolio: parseInvoiceFolio(text),
+        issueDate: parseIssueDate(text)
     };
 }
 
@@ -157,7 +159,7 @@ async function extractPdfText(file) {
 
     const text = pages.join("\n");
     const parsedText = parseInvoiceText(text);
-    if (parsedText.invoiceNumber && parsedText.purchaseDate) return text;
+    if (parsedText.invoiceFolio && parsedText.issueDate) return text;
 
     const worker = await createOcrWorker();
     try {
@@ -177,7 +179,7 @@ async function extractPdfText(file) {
             pages.push(result.data.text);
 
             const combined = parseInvoiceText(pages.join("\n"));
-            if (combined.invoiceNumber && combined.purchaseDate) break;
+            if (combined.invoiceFolio && combined.issueDate) break;
         }
     } finally {
         await worker.terminate();

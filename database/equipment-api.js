@@ -57,6 +57,25 @@ async function requestTable(table, query, options = {}) {
     return responseText ? JSON.parse(responseText) : null;
 }
 
+function addOfficeAccountNames(employees) {
+    return employees.map(employee => {
+        const accountId = employee.cuentaoffice_empleado == null
+            ? ""
+            : String(employee.cuentaoffice_empleado).trim();
+        const accountName = String(employee.office365?.cuenta ?? "");
+
+        return {
+            ...employee,
+            cuentaoffice: accountName,
+            cuentaofficeDisplay: accountName || (
+                accountId
+                    ? `No se encontró cuenta para el ID ${accountId}`
+                    : "Sin cuenta asignada"
+            )
+        };
+    });
+}
+
 export async function loadEquipmentData() {
     const [equipment, companies, employees] = await Promise.all([
         requestTable("equipos", {
@@ -68,22 +87,30 @@ export async function loadEquipmentData() {
             order: "nombre_empresa.asc"
         }),
         requestTable("empleados", {
-            select: "id_empleado,nombre_empleado,area_empleado,cargo_empleado,cuentaoffice_empleado,kaspersky",
+            select: "id_empleado,nombre_empleado,area_empleado,cargo_empleado,cuentaoffice_empleado,kaspersky,office365(cuenta)",
             order: "nombre_empleado.asc"
         })
     ]);
 
-    if (!Array.isArray(equipment) || !Array.isArray(companies) || !Array.isArray(employees)) {
+    if (
+        !Array.isArray(equipment) ||
+        !Array.isArray(companies) ||
+        !Array.isArray(employees)
+    ) {
         throw new Error("Supabase devolvió datos con un formato inesperado.");
     }
 
-    return { equipment, companies, employees };
+    return {
+        equipment,
+        companies,
+        employees: addOfficeAccountNames(employees)
+    };
 }
 
 export async function loadEmployeeDirectoryData() {
     const [employees, companies, emails] = await Promise.all([
         requestTable("empleados", {
-            select: "id_empleado,nombre_empleado,area_empleado,cargo_empleado,cuentaoffice_empleado,kaspersky",
+            select: "id_empleado,nombre_empleado,area_empleado,cargo_empleado,cuentaoffice_empleado,kaspersky,office365(cuenta)",
             order: "nombre_empleado.asc"
         }),
         requestTable("empresas", {
@@ -104,7 +131,11 @@ export async function loadEmployeeDirectoryData() {
         throw new Error("Supabase devolvió datos del directorio con un formato inesperado.");
     }
 
-    return { employees, companies, emails };
+    return {
+        employees: addOfficeAccountNames(employees),
+        companies,
+        emails
+    };
 }
 
 export async function updateEquipment(id, changes) {

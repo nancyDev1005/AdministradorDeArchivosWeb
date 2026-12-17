@@ -129,7 +129,7 @@
 
             <section class="report-card">
                 <h2>Factura de compra</h2>
-                <p class="form-hint">Sube un PDF o imagen para intentar extraer el folio y la fecha. De los PDF se revisan las primeras 10 páginas. El archivo se procesa en este navegador y no se conserva; revisa los datos antes de generar la carta.</p>
+                <p class="form-hint">Sube un PDF o imagen para intentar extraer el folio de la factura y la fecha de emisión. De los PDF se revisan las primeras 10 páginas. El archivo se procesa en este navegador y no se conserva; revisa los datos antes de generar la carta.</p>
                 <div class="form-grid">
                     <label class="form-grid-wide">
                         Archivo de la factura
@@ -137,12 +137,12 @@
                     </label>
                     <p id="invoiceStatus" class="invoice-status form-grid-wide" role="status" aria-live="polite"></p>
                     <label>
-                        N° de factura
-                        <input id="invoiceNumber" class="form-control" type="text" autocomplete="off">
+                        Folio de factura
+                        <input id="invoiceFolio" class="form-control" type="text" autocomplete="off">
                     </label>
                     <label>
-                        Fecha de compra
-                        <input id="invoicePurchaseDate" class="form-control" type="date">
+                        Fecha de emisión
+                        <input id="invoiceIssueDate" class="form-control" type="date">
                     </label>
                 </div>
             </section>

@@ -79,6 +79,15 @@ function hidePageMessage() {
     pageMessage.classList.add("d-none");
 }
 
+function showDialogMessage(text, tone = "success") {
+    const message = document.createElement("div");
+    message.className = `alert alert-${tone} employee-dialog-message mb-0`;
+    message.setAttribute("role", tone === "danger" ? "alert" : "status");
+    message.setAttribute("aria-live", tone === "danger" ? "assertive" : "polite");
+    message.textContent = text;
+    dialogContent.prepend(message);
+}
+
 function populateCompanies() {
     const selected = companyFilter.value;
     companyFilter.replaceChildren(new Option("Todas las empresas", ""));
@@ -388,7 +397,7 @@ function renderEquipmentEditor(item) {
             renderEquipmentDetails(updated);
             dialogName.textContent = displayValue(updated.nombre_equipo);
             editButton.hidden = false;
-            showPageMessage("Los cambios se guardaron en Supabase.", "success");
+            showDialogMessage("Los cambios se guardaron correctamente.");
         } catch (saveError) {
             console.error("No se pudo actualizar el equipo en Supabase.", saveError);
             error.textContent = saveError.message;

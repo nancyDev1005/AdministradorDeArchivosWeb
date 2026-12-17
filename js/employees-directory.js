@@ -5,7 +5,7 @@ const employeeFields = [
     ["nombre_empleado", "Nombre"],
     ["area_empleado", "Área"],
     ["cargo_empleado", "Cargo"],
-    ["cuentaoffice_empleado", "Cuenta Office"],
+    ["cuentaofficeDisplay", "Cuenta Office"],
     ["kaspersky", "Kaspersky"]
 ];
 

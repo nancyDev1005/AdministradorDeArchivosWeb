@@ -588,6 +588,10 @@
     overflow-y: auto;
 }
 
+.employee-dialog-message {
+    grid-column: 1 / -1;
+}
+
 .employee-editor-form {
     grid-column: 1 / -1;
 }

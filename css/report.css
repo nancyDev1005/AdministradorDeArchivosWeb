@@ -59,6 +59,12 @@
     font-size: 13px;
 }
 
+.invoice-status {
+    margin: -6px 0 0;
+    color: #687384;
+    font-size: 13px;
+}
+
 .form-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));

@@ -1,5 +1,6 @@
 import { loadEquipmentData } from "../database/equipment-api.js";
 import { showAlert } from "./dialogs.js";
+import { extractInvoiceData } from "./invoice-reader.js";
 
 const recordSelect = document.getElementById("inventoryRecord");
 const receivingCompanySelect = document.getElementById("reportReceivingCompany");
@@ -15,6 +16,10 @@ const monitorBrandsInput = document.getElementById("monitorBrands");
 const noBreakPresentInput = document.getElementById("noBreakPresent");
 const noBreakModelInput = document.getElementById("noBreakModel");
 const equipmentConditionInput = document.getElementById("equipmentCondition");
+const invoiceFileInput = document.getElementById("invoiceFile");
+const invoiceNumberInput = document.getElementById("invoiceNumber");
+const invoicePurchaseDateInput = document.getElementById("invoicePurchaseDate");
+const invoiceStatus = document.getElementById("invoiceStatus");
 const KASPERSKY_ACCOUNT = "kaspersky@hotmail.com";
 
 const equipmentFields = {
@@ -38,6 +43,8 @@ let equipmentRows = [];
 let companies = [];
 let employees = [];
 let kasperskyAccount = KASPERSKY_ACCOUNT;
+let isReadingInvoice = false;
+let invoiceReadId = 0;
 
 function addOption(select, value, label) {
     select.add(new Option(label, value));
@@ -114,6 +121,10 @@ function clearEquipmentFields() {
     monitorBrandsInput.value = "";
     noBreakPresentInput.value = "no";
     noBreakModelInput.value = "";
+    invoiceFileInput.value = "";
+    invoiceNumberInput.value = "";
+    invoicePurchaseDateInput.value = "";
+    invoiceStatus.textContent = "";
     kasperskyAccount = KASPERSKY_ACCOUNT;
 }
 
@@ -134,6 +145,10 @@ function getNoBreakData(value) {
 
 function updateEquipmentFields() {
     const item = getSelectedEquipment();
+    invoiceNumberInput.value = "";
+    invoicePurchaseDateInput.value = "";
+    invoiceFileInput.value = "";
+    invoiceStatus.textContent = "";
     if (!item) {
         clearEquipmentFields();
         return;
@@ -231,11 +246,16 @@ function createEquipmentList() {
         ],
         [
             ["Modelo del No Break", hasNoBreak ? getFormValue("noBreakModel") : "No aplica"],
-            ["N° de factura"]
+            ["N° de factura", getFormValue("invoiceNumber")]
         ],
         [
             ["Accesorios incluidos", getFormValue("equipmentAccessories")],
-            ["Fecha de compra"]
+            [
+                "Fecha de compra",
+                invoicePurchaseDateInput.value
+                    ? formatDate(invoicePurchaseDateInput.value)
+                    : "No especificada"
+            ]
         ],
         [
             ["Estado físico y funcional al recibir", getFormValue("equipmentCondition")]
@@ -467,13 +487,74 @@ document.getElementById("reportDate").value = [
 ].join("-");
 
 recordSelect.addEventListener("change", () => {
+    invoiceReadId += 1;
     updateEquipmentFields();
     invalidatePreview();
+});
+invoiceFileInput.addEventListener("change", async () => {
+    const [file] = invoiceFileInput.files;
+    if (!file) return;
+
+    const readId = ++invoiceReadId;
+    invoiceNumberInput.value = "";
+    invoicePurchaseDateInput.value = "";
+    invoiceStatus.textContent = "Leyendo la factura en este navegador…";
+    invalidatePreview();
+    isReadingInvoice = true;
+    invoiceFileInput.disabled = true;
+
+    try {
+        const invoiceData = await extractInvoiceData(file);
+        if (readId !== invoiceReadId) return;
+        if (invoiceData.invoiceNumber) {
+            invoiceNumberInput.value = invoiceData.invoiceNumber;
+        }
+        if (invoiceData.purchaseDate) {
+            invoicePurchaseDateInput.value = invoiceData.purchaseDate;
+        }
+
+        const extracted = [
+            invoiceData.invoiceNumber && "número de factura",
+            invoiceData.purchaseDate && "fecha de compra"
+        ].filter(Boolean);
+
+        if (!extracted.length) {
+            invoiceStatus.textContent = "No se detectaron los datos; puedes capturarlos manualmente.";
+            await showAlert(
+                "No se detectaron el número de factura ni la fecha. Captúralos manualmente y revisa que el archivo sea legible.",
+                { title: "No se encontraron datos" }
+            );
+            return;
+        }
+
+        const missing = [
+            !invoiceData.invoiceNumber && "el número de factura",
+            !invoiceData.purchaseDate && "la fecha de compra"
+        ].filter(Boolean);
+        invoiceStatus.textContent =
+            `Se extrajo ${extracted.join(" y ")}. Revisa los datos.${missing.length ? ` Falta ${missing.join(" y ")}.` : ""}`;
+    } catch (error) {
+        console.error("No se pudieron extraer los datos de la factura.", error);
+        invoiceStatus.textContent = "No se pudo leer el archivo; captura los datos manualmente.";
+        await showAlert(
+            error.message || "No se pudo leer la factura. Comprueba el archivo e inténtalo nuevamente.",
+            { title: "No se pudo leer la factura" }
+        );
+    } finally {
+        isReadingInvoice = false;
+        invoiceFileInput.disabled = false;
+    }
 });
 form.addEventListener("input", invalidatePreview);
 form.addEventListener("change", invalidatePreview);
 form.addEventListener("submit", async event => {
     event.preventDefault();
+    if (isReadingInvoice) {
+        await showAlert("Espera a que termine la lectura de la factura.", {
+            title: "Lectura en curso"
+        });
+        return;
+    }
     if (!recordSelect.value) {
         await showAlert("Selecciona un equipo del inventario de Supabase.", {
             title: "Falta seleccionar un equipo"

@@ -1,0 +1,189 @@
+/* estilos para la página de empleados */
+
+.employee-summary {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+    margin-bottom: 20px;
+}
+
+.employee-summary article {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 82px;
+    padding: 16px 18px;
+    border: 1px solid var(--employee-line);
+    border-radius: 14px;
+    background: #fff;
+}
+
+.summary-icon {
+    width: 44px;
+    height: 44px;
+    flex: 0 0 44px;
+    display: grid;
+    place-items: center;
+    border-radius: 11px;
+    color: var(--employee-primary);
+    background: #edf5ff;
+    font-size: 18px;
+}
+
+.employee-summary strong,
+.employee-summary small {
+    display: block;
+}
+
+.employee-summary strong {
+    color: var(--employee-ink);
+    font-size: 23px;
+    line-height: 1.1;
+}
+
+.employee-summary small {
+    margin-top: 4px;
+    color: var(--employee-muted);
+}
+
+.employee-history-section {
+    margin-top: 20px;
+}
+
+.employee-history-section .employees-table {
+    min-width: 900px;
+}
+
+.employee-directory-table {
+    min-width: 900px;
+}
+
+.employee-emails-cell {
+    min-width: 110px;
+}
+
+.employee-company-email {
+    display: inline-block;
+    margin: 0 6px 4px 0;
+    padding: 3px 8px;
+    border-radius: 6px;
+    color: var(--employee-primary);
+    background: #edf5ff;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: underline dotted;
+}
+
+.employee-company-email:hover,
+.employee-company-email:focus {
+    background: #dcecff;
+}
+
+.employee-person {
+    display: block;
+    min-width: 180px;
+}
+
+.employee-person strong,
+.employee-person small,
+.employee-area strong,
+.employee-area small {
+    display: block;
+}
+
+.employee-person small,
+.employee-area small {
+    margin-top: 3px;
+    color: var(--employee-muted);
+    font-size: 12px;
+}
+
+.employee-area {
+    min-width: 150px;
+}
+
+.employee-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 9px;
+    border-radius: 999px;
+    background: #edf8f1;
+    color: #247844;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.employee-status::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #32a05a;
+}
+
+.employee-status[data-status="Vacaciones"] {
+    background: #fff7df;
+    color: #92701f;
+}
+
+.employee-status[data-status="Vacaciones"]::before {
+    background: #daa520;
+}
+
+.employee-status[data-status="Baja"] {
+    background: #fff0ef;
+    color: #ad3a32;
+}
+
+.employee-status[data-status="Baja"]::before {
+    background: #d55249;
+}
+
+.employee-status[data-status="Libre"] {
+    background: #eef4fb;
+    color: #426786;
+}
+
+.employee-status[data-status="Libre"]::before {
+    background: #6a9bc5;
+}
+
+.employee-status[data-status="Dañado"] {
+    background: #fff0ef;
+    color: #ad3a32;
+}
+
+.employee-status[data-status="Dañado"]::before {
+    background: #d55249;
+}
+
+.restore-employee-button {
+    min-height: 36px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding: 0 11px;
+    border: 1px solid #c9dfd0;
+    border-radius: 9px;
+    color: #247844;
+    background: #f3faf5;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background 150ms ease, border-color 150ms ease;
+}
+
+.restore-employee-button:hover {
+    border-color: #9dc9aa;
+    background: #e8f5ec;
+}
+
+@media (max-width: 767.98px) {
+    .employee-summary {
+        grid-template-columns: 1fr;
+    }
+}

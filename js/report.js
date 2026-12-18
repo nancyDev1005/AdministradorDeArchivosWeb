@@ -21,6 +21,14 @@ const invoiceFolioInput = document.getElementById("invoiceFolio");
 const invoiceIssueDateInput = document.getElementById("invoiceIssueDate");
 const invoiceStatus = document.getElementById("invoiceStatus");
 const KASPERSKY_ACCOUNT = "kaspersky@hotmail.com";
+const companyLogos = new Map([
+    ["abjmanzanillo", "logoABJ.jpg"],
+    ["abjguadalajara", "logoABJ.jpg"],
+    ["afn", "logoAFN.jpg"],
+    ["alvezfreight", "ALVEZ FREIGHT.jpg"],
+    ["grupoalvez", "logoGRUPOALVEZ.jpg"],
+    ["ralvez", "logoRALVEZ.jpg"]
+]);
 
 const equipmentFields = {
     number: document.getElementById("inventoryNumber"),
@@ -35,8 +43,7 @@ const equipmentFields = {
     mouseBrand: document.getElementById("mouseBrand"),
     windows: document.getElementById("windowsVersion"),
     officeAccount: document.getElementById("officeAccount"),
-    specs: document.getElementById("equipmentSpecs"),
-    accessories: document.getElementById("equipmentAccessories")
+    specs: document.getElementById("equipmentSpecs")
 };
 
 let equipmentRows = [];
@@ -62,6 +69,20 @@ function normalizeValue(value) {
         .replace(/[\u0300-\u036f]/g, "")
         .trim()
         .toLowerCase();
+}
+
+function getDeliveringCompanyLogo() {
+    const company = companies.find(
+        item => String(item.id_empresa) === deliveringCompanySelect.value
+    );
+    const companyName = company?.nombre_empresa || "";
+    const normalizedCompanyName = normalizeValue(companyName)
+        .replace(/[^a-z0-9]/g, "");
+
+    return {
+        file: companyLogos.get(normalizedCompanyName) || "logoABJ.jpg",
+        alt: companyName ? `Logotipo de ${companyName}` : "Logotipo de ABJ"
+    };
 }
 
 function getSelectedEquipment() {
@@ -176,7 +197,6 @@ function updateEquipmentFields() {
     equipmentFields.windows.value = item.windowsversion_equipo ?? "";
     equipmentFields.officeAccount.value = employee?.cuentaoffice ?? "";
     equipmentFields.specs.value = "";
-    equipmentFields.accessories.value = "";
     employeeNameInput.value = employee?.nombre_empleado ?? "";
     employeePositionInput.value = employee?.cargo_empleado ?? "";
     employeeAreaInput.value = employee?.area_empleado ?? "";
@@ -249,7 +269,6 @@ function createEquipmentList() {
             ["Folio de factura", getFormValue("invoiceFolio")]
         ],
         [
-            ["Accesorios incluidos", getFormValue("equipmentAccessories")],
             [
                 "Fecha de emisión",
                 invoiceIssueDateInput.value
@@ -394,9 +413,10 @@ function renderPreview() {
     documentHeader.appendChild(heading);
 
     const logo = document.createElement("img");
+    const companyLogo = getDeliveringCompanyLogo();
     logo.className = "report-document-logo";
-    logo.src = "assets/img/logoABJ.jpg";
-    logo.alt = "Logotipo de ABJ";
+    logo.src = `assets/img/${encodeURIComponent(companyLogo.file)}`;
+    logo.alt = companyLogo.alt;
     documentHeader.appendChild(logo);
     preview.appendChild(documentHeader);
 
@@ -432,7 +452,7 @@ function renderPreview() {
             signer: getFormValue("hrContact")
         },
         {
-            label: `Recibe (Cargo: ${cargo} | Área: ${area})`,
+            label: `Recibe (${cargo} de ${area})`,
             signer: name
         }
     ].forEach(signature => {

@@ -263,7 +263,7 @@
 
 @page {
     size: letter portrait;
-    margin: 20mm 15mm 5mm;
+    margin: 0;
 }
 
 @media print {
@@ -289,9 +289,9 @@
     .report-layout > .report-preview {
         display: flex !important;
         flex-direction: column;
-        min-height: 254mm;
+        min-height: 279mm;
         margin: 0;
-        padding: 0;
+        padding: 20mm 15mm 5mm;
         border: 0;
         border-radius: 0;
         box-shadow: none;

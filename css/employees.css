@@ -12,6 +12,10 @@
     align-items: center;
 }
 
+.employees-toolbar.equipment-toolbar {
+    grid-template-columns: minmax(260px, 1fr) repeat(2, 190px);
+}
+
 .employees-search {
     max-width: none;
 }
@@ -98,6 +102,12 @@
     align-items: center;
     justify-content: space-between;
     margin-bottom: 14px;
+}
+
+.employee-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
 }
 
 .employees-table-wrapper {
@@ -705,6 +715,10 @@
         grid-template-columns: minmax(220px, 1fr) 170px;
     }
 
+    .employees-toolbar.equipment-toolbar {
+        grid-template-columns: minmax(220px, 1fr) repeat(2, 170px);
+    }
+
     .employee-dialog-content {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
@@ -729,6 +743,10 @@
     }
 
     .employees-toolbar {
+        grid-template-columns: 1fr;
+    }
+
+    .employees-toolbar.equipment-toolbar {
         grid-template-columns: 1fr;
     }
 

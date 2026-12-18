@@ -1,4 +1,5 @@
 import {
+    createEquipment,
     loadEquipmentData,
     updateEquipment
 } from "../database/equipment-api.js";
@@ -12,19 +13,37 @@ const equipmentLabels = [
     ["serie_equipo", "Número de serie"],
     ["tarjetamadre_equipo", "Tarjeta madre"],
     ["ram_equipo", "Memoria RAM"],
-    ["disco_equipo", "Disco"],
+    ["disco_equipo", "Disco Duro"],
     ["monitor1_equipo", "Monitor 1"],
     ["monitor2_equipo", "Monitor 2"],
     ["marca_teclado", "Marca del teclado"],
     ["marca_mouse", "Marca del mouse"],
     ["nobreak_equipo", "No Break"],
-    ["windowsversion_equipo", "Versión de Windows"]
+    ["windowsversion_equipo", "Versión de Windows"],
+    ["licenciaWindows_equipo", "Licencia de Windows"]
 ];
 const equipmentStatuses = ["En uso", "Libre", "Dañado", "Baja"];
+const requiredEquipmentFields = new Set([
+    "empresa_equipo",
+    "tipo_equipo",
+    "marca_equipo",
+    "modelo_equipo",
+    "serie_equipo",
+    "tarjetamadre_equipo",
+    "ram_equipo",
+    "disco_equipo",
+    "monitor1_equipo",
+    "marca_teclado",
+    "marca_mouse",
+    "nobreak_equipo",
+    "windowsversion_equipo",
+    "licenciaWindows_equipo"
+]);
 
 const tableBody = document.getElementById("employeesTableBody");
 const searchInput = document.getElementById("employeeSearch");
 const companyFilter = document.getElementById("companyFilter");
+const stateFilter = document.getElementById("stateFilter");
 const employeeCount = document.getElementById("employeeCount");
 const emptyState = document.getElementById("employeesEmpty");
 const emptyTitle = emptyState.querySelector("h5");
@@ -34,6 +53,7 @@ const pageMessage = document.getElementById("equipmentMessage");
 const reloadButton = document.getElementById("reloadEquipment");
 const dialog = document.getElementById("equipmentDialog");
 const dialogName = document.getElementById("dialogEquipmentName");
+const dialogEyebrow = document.getElementById("equipmentDialogEyebrow");
 const dialogContent = document.getElementById("equipmentDialogContent");
 const editButton = document.getElementById("editEquipmentButton");
 const qrDialog = document.getElementById("equipmentQrDialog");
@@ -54,6 +74,36 @@ function displayValue(value, fallback = "—") {
         : String(value);
 }
 
+function getDiskUnit(value) {
+    const size = Number(String(value).trim());
+    return Number.isFinite(size) && size >= 1000 ? "T" : "GB";
+}
+
+function getEquipmentDisplayValue(field, value) {
+    if (value === null || value === undefined || value === "") return value;
+    if (field === "ram_equipo") return `${value} GB`;
+    if (field === "disco_equipo") {
+        const size = Number(value);
+        if (Number.isFinite(size) && size >= 1000) {
+            const terabytes = Number((size / 1000).toFixed(3));
+            return `${terabytes} T`;
+        }
+        return `${value} GB`;
+    }
+    return value;
+}
+
+function openNewEquipmentDialog() {
+    selectedEquipmentId = null;
+    renderEquipmentEditor();
+
+    if (typeof dialog.showModal === "function") {
+        dialog.showModal();
+    } else {
+        dialog.setAttribute("open", "");
+    }
+}
+
 function getCompanyName(id) {
     const company = companies.find(item => String(item.id_empresa) === String(id));
     return company?.nombre_empresa || displayValue(id, "Sin empresa");
@@ -67,6 +117,21 @@ function getResponsibleName(id) {
 
 function getEquipment(id) {
     return equipmentRows.find(item => String(item.id_equipo) === String(id));
+}
+
+function findDuplicateEquipmentIdentifier(changes, excludedId = null) {
+    const identifiers = [
+        ["etiqueta_equipo", "La etiqueta"],
+        ["serie_equipo", "El número de serie"]
+    ];
+
+    return identifiers.find(([field]) => {
+        const value = String(changes[field] ?? "").trim().toLocaleLowerCase();
+        return value && equipmentRows.some(item =>
+            (excludedId === null || String(item.id_equipo) !== String(excludedId)) &&
+            String(item[field] ?? "").trim().toLocaleLowerCase() === value
+        );
+    });
 }
 
 function showPageMessage(text, tone = "info") {
@@ -104,9 +169,21 @@ function populateCompanies() {
     ) ? selected : "";
 }
 
+function populateStatuses() {
+    const selected = stateFilter.value;
+    stateFilter.replaceChildren(new Option("Todos los estados", ""));
+
+    equipmentStatuses.forEach(status => {
+        stateFilter.add(new Option(status, status));
+    });
+
+    stateFilter.value = equipmentStatuses.includes(selected) ? selected : "";
+}
+
 function getFilteredEquipment() {
     const query = searchInput.value.trim().toLocaleLowerCase();
     const companyId = companyFilter.value;
+    const status = stateFilter.value;
 
     return equipmentRows.filter(item => {
         const searchable = [
@@ -120,7 +197,8 @@ function getFilteredEquipment() {
         ].map(value => displayValue(value)).join(" ").toLocaleLowerCase();
 
         return (!query || searchable.includes(query))
-            && (!companyId || String(item.empresa_equipo) === companyId);
+            && (!companyId || String(item.empresa_equipo) === companyId)
+            && (!status || item.estado_equipo === status);
     });
 }
 
@@ -223,7 +301,7 @@ function renderInventory() {
         ? "No se encontraron equipos"
         : "No hay equipos registrados";
     emptyDescription.textContent = equipmentRows.length
-        ? "Prueba con otro nombre o cambia el filtro de empresa."
+        ? "Prueba con otro nombre o cambia los filtros de empresa y estado."
         : "Cuando agregues registros a la tabla equipos, aparecerán aquí.";
     emptyState.classList.toggle("d-none", items.length > 0);
     table.classList.toggle("d-none", items.length === 0);
@@ -243,29 +321,37 @@ function appendDetail(label, value) {
 }
 
 function renderEquipmentDetails(item) {
+    dialogEyebrow.textContent = "Detalle del equipo";
     dialogContent.replaceChildren();
     dialogContent.classList.remove("is-editing");
     appendDetail("ID del equipo", item.id_equipo);
     appendDetail("Empresa", getCompanyName(item.empresa_equipo));
-    appendDetail("ID de empresa", item.empresa_equipo);
     appendDetail("Responsable", getResponsibleName(item.responsable_equipo));
-    appendDetail("ID de responsable", item.responsable_equipo);
     appendDetail("Estado", item.estado_equipo);
 
     equipmentLabels.forEach(([field, label]) => {
-        appendDetail(label, item[field]);
+        appendDetail(label, getEquipmentDisplayValue(field, item[field]));
     });
 }
 
-function addSelectField(form, labelText, name, options, currentValue, emptyLabel) {
+function addSelectField(
+    form,
+    labelText,
+    name,
+    options,
+    currentValue,
+    emptyLabel,
+    required = false
+) {
     const label = document.createElement("label");
     label.className = "employee-editor-field";
 
     const caption = document.createElement("span");
-    caption.textContent = labelText;
+    caption.textContent = required ? `${labelText} (obligatorio)` : labelText;
     const select = document.createElement("select");
     select.className = "form-select";
     select.name = name;
+    select.required = required;
 
     if (emptyLabel) select.add(new Option(emptyLabel, ""));
     options.forEach(option => {
@@ -283,21 +369,44 @@ function addSelectField(form, labelText, name, options, currentValue, emptyLabel
     form.querySelector(".employee-editor-grid").appendChild(label);
 }
 
-function addTextField(form, item, field, labelText) {
+function addTextField(form, item, field, labelText, required = false) {
     const label = document.createElement("label");
     label.className = "employee-editor-field";
 
     const caption = document.createElement("span");
-    caption.textContent = labelText;
+    caption.textContent = required ? `${labelText} (obligatorio)` : labelText;
     const input = document.createElement("input");
     input.name = field;
     input.value = item[field] ?? "";
-    label.append(caption, input);
+    input.required = required;
+    if (field === "ram_equipo" || field === "disco_equipo") {
+        const inputGroup = document.createElement("div");
+        inputGroup.className = "employee-editor-input-group";
+
+        const unit = document.createElement("span");
+        unit.className = "employee-editor-input-unit";
+        unit.id = `${field}-unit`;
+        unit.setAttribute("aria-live", "polite");
+        unit.textContent = field === "ram_equipo" ? "GB" : getDiskUnit(input.value);
+        input.setAttribute("aria-describedby", unit.id);
+
+
+        inputGroup.append(input, unit);
+        label.append(caption, inputGroup);
+    } else {
+        label.append(caption, input);
+    }
     form.querySelector(".employee-editor-grid").appendChild(label);
 }
 
-function renderEquipmentEditor(item) {
-    dialogName.textContent = `Editar: ${displayValue(item.nombre_equipo)}`;
+function renderEquipmentEditor(item = null) {
+    const isNewEquipment = item === null;
+    const equipment = item ?? {};
+    dialogEyebrow.textContent = isNewEquipment ? "Nuevo equipo" : "Editar equipo";
+    dialogName.textContent = isNewEquipment
+        ? "Agregar equipo"
+        : `Editar: ${displayValue(item.nombre_equipo)}`;
+    editButton.hidden = isNewEquipment;
     dialogContent.replaceChildren();
 
     const form = document.createElement("form");
@@ -325,7 +434,7 @@ function renderEquipmentEditor(item) {
     const saveButton = document.createElement("button");
     saveButton.type = "submit";
     saveButton.className = "employee-editor-save";
-    saveButton.textContent = "Guardar cambios";
+    saveButton.textContent = isNewEquipment ? "Agregar equipo" : "Guardar cambios";
     actions.append(cancelButton, saveButton);
 
     form.append(section, error, actions);
@@ -340,8 +449,9 @@ function renderEquipmentEditor(item) {
             label: company.nombre_empresa,
             value: String(company.id_empresa)
         })),
-        item.empresa_equipo,
-        "Selecciona una empresa"
+        equipment.empresa_equipo,
+        "Selecciona una empresa",
+        true
     );
     addSelectField(
         form,
@@ -351,7 +461,7 @@ function renderEquipmentEditor(item) {
             label: employee.nombre_empleado,
             value: String(employee.id_empleado)
         })),
-        item.responsable_equipo,
+        equipment.responsable_equipo,
         "Sin asignar"
     );
     addSelectField(
@@ -359,13 +469,24 @@ function renderEquipmentEditor(item) {
         "Estado",
         "estado_equipo",
         equipmentStatuses.map(status => ({ label: status, value: status })),
-        item.estado_equipo,
+        equipment.estado_equipo,
         "Selecciona un estado"
     );
-    equipmentLabels.forEach(([field, label]) => addTextField(form, item, field, label));
+    equipmentLabels.forEach(([field, label]) => addTextField(
+        form,
+        equipment,
+        field,
+        label,
+        isNewEquipment && requiredEquipmentFields.has(field)
+    ));
 
     cancelButton.addEventListener("click", () => {
+        if (isNewEquipment) {
+            dialog.close();
+            return;
+        }
         dialogName.textContent = displayValue(item.nombre_equipo);
+        dialogEyebrow.textContent = "Detalle del equipo";
         dialogContent.classList.remove("is-editing");
         editButton.hidden = false;
         renderEquipmentDetails(item);
@@ -373,33 +494,68 @@ function renderEquipmentEditor(item) {
 
     form.addEventListener("submit", async event => {
         event.preventDefault();
-        saveButton.disabled = true;
         error.hidden = true;
 
         const formData = new FormData(form);
         const changes = Object.fromEntries(
-            equipmentLabels.map(([field]) => [
-                field,
-                String(formData.get(field) || "").trim()
-            ])
+            equipmentLabels.map(([field]) => {
+                const value = String(formData.get(field) || "").trim();
+                return [field, isNewEquipment && !value ? null : value];
+            })
         );
         changes.empresa_equipo = formData.get("empresa_equipo") || null;
         changes.responsable_equipo = formData.get("responsable_equipo") || null;
         changes.estado_equipo = formData.get("estado_equipo") || null;
 
+        if (
+            isNewEquipment &&
+            Array.from(requiredEquipmentFields).some(field => !changes[field])
+        ) {
+            error.textContent = "Completa los campos obligatorios antes de guardar.";
+            error.hidden = false;
+            return;
+        }
+
+        const duplicateIdentifier = findDuplicateEquipmentIdentifier(
+            changes,
+            isNewEquipment ? null : item.id_equipo
+        );
+        if (duplicateIdentifier) {
+            error.textContent = `${duplicateIdentifier[1]} ya existe en otro equipo y no puede repetirse.`;
+            error.hidden = false;
+            form.elements.namedItem(duplicateIdentifier[0]).focus();
+            return;
+        }
+
+        saveButton.disabled = true;
         try {
-            const updated = await updateEquipment(item.id_equipo, changes);
-            const index = equipmentRows.findIndex(
-                row => String(row.id_equipo) === String(item.id_equipo)
-            );
-            equipmentRows[index] = updated;
+            const savedEquipment = isNewEquipment
+                ? await createEquipment(changes)
+                : await updateEquipment(item.id_equipo, changes);
+            if (isNewEquipment) {
+                equipmentRows.push(savedEquipment);
+            } else {
+                const index = equipmentRows.findIndex(
+                    row => String(row.id_equipo) === String(item.id_equipo)
+                );
+                equipmentRows[index] = savedEquipment;
+            }
             renderInventory();
-            renderEquipmentDetails(updated);
-            dialogName.textContent = displayValue(updated.nombre_equipo);
+            selectedEquipmentId = String(savedEquipment.id_equipo);
+            renderEquipmentDetails(savedEquipment);
+            dialogName.textContent = displayValue(savedEquipment.nombre_equipo);
+            dialogEyebrow.textContent = "Detalle del equipo";
             editButton.hidden = false;
-            showDialogMessage("Los cambios se guardaron correctamente.");
+            showDialogMessage(isNewEquipment
+                ? "El equipo se agregó correctamente."
+                : "Los cambios se guardaron correctamente.");
         } catch (saveError) {
-            console.error("No se pudo actualizar el equipo en Supabase.", saveError);
+            console.error(
+                isNewEquipment
+                    ? "No se pudo agregar el equipo en Supabase."
+                    : "No se pudo actualizar el equipo en Supabase.",
+                saveError
+            );
             error.textContent = saveError.message;
             error.hidden = false;
         } finally {
@@ -468,6 +624,7 @@ async function loadInventory() {
         companies = data.companies;
         employees = data.employees;
         populateCompanies();
+        populateStatuses();
         renderInventory();
         hidePageMessage();
 
@@ -493,6 +650,8 @@ async function loadInventory() {
 
 searchInput.addEventListener("input", renderInventory);
 companyFilter.addEventListener("change", renderInventory);
+stateFilter.addEventListener("change", renderInventory);
+document.getElementById("addEquipment").addEventListener("click", openNewEquipmentDialog);
 reloadButton.addEventListener("click", loadInventory);
 editButton.addEventListener("click", () => {
     const item = getEquipment(selectedEquipmentId);

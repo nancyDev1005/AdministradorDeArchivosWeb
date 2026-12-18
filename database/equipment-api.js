@@ -22,6 +22,7 @@ const equipmentColumns = [
     "marca_mouse",
     "nobreak_equipo",
     "windowsversion_equipo",
+    "licenciaWindows_equipo",
     "etiqueta_equipo",
     "estado_equipo"
 ];
@@ -173,6 +174,26 @@ export async function updateEquipment(id, changes) {
     if (!Array.isArray(rows) || rows.length !== 1) {
         throw new Error(
             "No se actualizó el equipo. Revisa que exista y que RLS permita actualizarlo."
+        );
+    }
+
+    return rows[0];
+}
+
+export async function createEquipment(equipment) {
+    const rows = await requestTable(
+        "equipos",
+        {},
+        {
+            method: "POST",
+            headers: { Prefer: "return=representation" },
+            body: JSON.stringify(equipment)
+        }
+    );
+
+    if (!Array.isArray(rows) || rows.length !== 1) {
+        throw new Error(
+            "No se creó el equipo. Revisa que Supabase permita insertar registros y que el ID se genere automáticamente."
         );
     }
 

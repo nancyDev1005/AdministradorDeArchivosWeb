@@ -53,7 +53,7 @@
 
         <!-- búsqueda y filtro -->
         <section class="mb-4">
-            <div class="employees-toolbar">
+            <div class="employees-toolbar equipment-toolbar">
                 <div class="search-container employees-search">
                     <i class="bi bi-search"></i>
                     <input
@@ -67,6 +67,9 @@
                 <select id="companyFilter" class="form-select employees-filter" aria-label="Filtrar por empresa">
                     <option value="">Todas las empresas</option>
                 </select>
+                <select id="stateFilter" class="form-select employees-filter" aria-label="Filtrar por estado">
+                    <option value="">Todos los estados</option>
+                </select>
             </div>
         </section>
 
@@ -76,10 +79,16 @@
             <div class="employees-list-header">
                 <h5 class="fw-semibold mb-0">Inventario de equipos</h5>
                 <span id="employeeCount" class="text-muted small">0 equipos</span>
-                <button type="button" id="reloadEquipment" class="btn btn-outline-primary btn-sm">
-                    <i class="bi bi-arrow-clockwise me-1"></i>
-                    Actualizar
-                </button>
+                <div class="employee-header-actions">
+                    <button type="button" id="addEquipment" class="btn btn-primary btn-sm">
+                        <i class="bi bi-plus-lg me-1"></i>
+                        Agregar equipo
+                    </button>
+                    <button type="button" id="reloadEquipment" class="btn btn-outline-primary btn-sm">
+                        <i class="bi bi-arrow-clockwise me-1"></i>
+                        Actualizar
+                    </button>
+                </div>
             </div>
 
             <div class="employees-table-wrapper">
@@ -110,7 +119,7 @@
         <dialog id="equipmentDialog" class="employee-dialog">
             <div class="employee-dialog-header">
                 <div>
-                    <span class="employee-dialog-eyebrow">Detalle del equipo</span>
+                    <span id="equipmentDialogEyebrow" class="employee-dialog-eyebrow">Detalle del equipo</span>
                     <h3 id="dialogEquipmentName"></h3>
                 </div>
                 <div class="employee-dialog-actions">

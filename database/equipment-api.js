@@ -57,12 +57,41 @@ async function requestTable(table, query, options = {}) {
     return responseText ? JSON.parse(responseText) : null;
 }
 
-function addOfficeAccountNames(employees) {
+async function loadEmployeesWithOfficeAccounts() {
+    const employees = await requestTable("empleados", {
+        select: "id_empleado,nombre_empleado,area_empleado,cargo_empleado,cuentaoffice_empleado,kaspersky",
+        order: "nombre_empleado.asc"
+    });
+
+    if (!Array.isArray(employees)) {
+        throw new Error("Supabase devolvió empleados con un formato inesperado.");
+    }
+
+    const accountIds = [...new Set(employees
+        .map(employee => employee.cuentaoffice_empleado)
+        .filter(id => id !== null && id !== undefined && String(id).trim() !== "")
+        .map(id => String(id).trim()))];
+    const accounts = accountIds.length
+        ? await requestTable("office365", {
+            select: "id_cuenta,cuenta",
+            id_cuenta: `in.(${accountIds.join(",")})`
+        })
+        : [];
+
+    if (!Array.isArray(accounts)) {
+        throw new Error("Supabase devolvió cuentas de Office 365 con un formato inesperado.");
+    }
+
+    const accountsById = new Map(accounts.map(account => [
+        String(account.id_cuenta).trim(),
+        account.cuenta
+    ]));
+
     return employees.map(employee => {
         const accountId = employee.cuentaoffice_empleado == null
             ? ""
             : String(employee.cuentaoffice_empleado).trim();
-        const accountName = String(employee.office365?.cuenta ?? "");
+        const accountName = String(accountsById.get(accountId) ?? "").trim();
 
         return {
             ...employee,
@@ -86,16 +115,12 @@ export async function loadEquipmentData() {
             select: "id_empresa,nombre_empresa",
             order: "nombre_empresa.asc"
         }),
-        requestTable("empleados", {
-            select: "id_empleado,nombre_empleado,area_empleado,cargo_empleado,cuentaoffice_empleado,kaspersky,office365(cuenta)",
-            order: "nombre_empleado.asc"
-        })
+        loadEmployeesWithOfficeAccounts()
     ]);
 
     if (
         !Array.isArray(equipment) ||
-        !Array.isArray(companies) ||
-        !Array.isArray(employees)
+        !Array.isArray(companies)
     ) {
         throw new Error("Supabase devolvió datos con un formato inesperado.");
     }
@@ -103,16 +128,13 @@ export async function loadEquipmentData() {
     return {
         equipment,
         companies,
-        employees: addOfficeAccountNames(employees)
+        employees
     };
 }
 
 export async function loadEmployeeDirectoryData() {
     const [employees, companies, emails] = await Promise.all([
-        requestTable("empleados", {
-            select: "id_empleado,nombre_empleado,area_empleado,cargo_empleado,cuentaoffice_empleado,kaspersky,office365(cuenta)",
-            order: "nombre_empleado.asc"
-        }),
+        loadEmployeesWithOfficeAccounts(),
         requestTable("empresas", {
             select: "id_empresa,nombre_empresa",
             order: "nombre_empresa.asc"
@@ -124,7 +146,6 @@ export async function loadEmployeeDirectoryData() {
     ]);
 
     if (
-        !Array.isArray(employees) ||
         !Array.isArray(companies) ||
         !Array.isArray(emails)
     ) {
@@ -132,7 +153,7 @@ export async function loadEmployeeDirectoryData() {
     }
 
     return {
-        employees: addOfficeAccountNames(employees),
+        employees,
         companies,
         emails
     };

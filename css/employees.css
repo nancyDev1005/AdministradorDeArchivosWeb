@@ -648,6 +648,34 @@
     outline: 3px solid rgba(23, 105, 194, 0.12);
 }
 
+.employee-editor-input-group {
+    display: flex;
+    align-items: stretch;
+}
+
+.employee-editor-input-group input {
+    min-width: 0;
+    border-radius: 8px 0 0 8px;
+}
+
+.employee-editor-input-unit {
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+    min-width: 48px;
+    margin-bottom: 0 !important;
+    padding: 8px 10px;
+    border: 1px solid var(--employee-line);
+    border-left: 0;
+    border-radius: 0 8px 8px 0;
+    color: var(--employee-muted);
+    background: #f7f9fc;
+}
+
+.employee-editor-input-group:focus-within .employee-editor-input-unit {
+    border-color: var(--employee-primary);
+}
+
 .employee-editor-actions {
     display: flex;
     justify-content: flex-end;

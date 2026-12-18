@@ -13,7 +13,7 @@ const equipmentLabels = [
     ["serie_equipo", "Número de serie"],
     ["tarjetamadre_equipo", "Tarjeta madre"],
     ["ram_equipo", "Memoria RAM"],
-    ["disco_equipo", "Disco"],
+    ["disco_equipo", "Disco Duro"],
     ["monitor1_equipo", "Monitor 1"],
     ["monitor2_equipo", "Monitor 2"],
     ["marca_teclado", "Marca del teclado"],
@@ -25,10 +25,6 @@ const equipmentLabels = [
 const equipmentStatuses = ["En uso", "Libre", "Dañado", "Baja"];
 const requiredEquipmentFields = new Set([
     "empresa_equipo",
-    "responsable_equipo",
-    "estado_equipo",
-    "etiqueta_equipo",
-    "nombre_equipo",
     "tipo_equipo",
     "marca_equipo",
     "modelo_equipo",
@@ -37,7 +33,6 @@ const requiredEquipmentFields = new Set([
     "ram_equipo",
     "disco_equipo",
     "monitor1_equipo",
-    "monitor2_equipo",
     "marca_teclado",
     "marca_mouse",
     "nobreak_equipo",
@@ -79,6 +74,25 @@ function displayValue(value, fallback = "—") {
         : String(value);
 }
 
+function getDiskUnit(value) {
+    const size = Number(String(value).trim());
+    return Number.isFinite(size) && size >= 1000 ? "T" : "GB";
+}
+
+function getEquipmentDisplayValue(field, value) {
+    if (value === null || value === undefined || value === "") return value;
+    if (field === "ram_equipo") return `${value} GB`;
+    if (field === "disco_equipo") {
+        const size = Number(value);
+        if (Number.isFinite(size) && size >= 1000) {
+            const terabytes = Number((size / 1000).toFixed(3));
+            return `${terabytes} T`;
+        }
+        return `${value} GB`;
+    }
+    return value;
+}
+
 function openNewEquipmentDialog() {
     selectedEquipmentId = null;
     renderEquipmentEditor();
@@ -103,6 +117,21 @@ function getResponsibleName(id) {
 
 function getEquipment(id) {
     return equipmentRows.find(item => String(item.id_equipo) === String(id));
+}
+
+function findDuplicateEquipmentIdentifier(changes, excludedId = null) {
+    const identifiers = [
+        ["etiqueta_equipo", "La etiqueta"],
+        ["serie_equipo", "El número de serie"]
+    ];
+
+    return identifiers.find(([field]) => {
+        const value = String(changes[field] ?? "").trim().toLocaleLowerCase();
+        return value && equipmentRows.some(item =>
+            (excludedId === null || String(item.id_equipo) !== String(excludedId)) &&
+            String(item[field] ?? "").trim().toLocaleLowerCase() === value
+        );
+    });
 }
 
 function showPageMessage(text, tone = "info") {
@@ -301,7 +330,7 @@ function renderEquipmentDetails(item) {
     appendDetail("Estado", item.estado_equipo);
 
     equipmentLabels.forEach(([field, label]) => {
-        appendDetail(label, item[field]);
+        appendDetail(label, getEquipmentDisplayValue(field, item[field]));
     });
 }
 
@@ -350,7 +379,23 @@ function addTextField(form, item, field, labelText, required = false) {
     input.name = field;
     input.value = item[field] ?? "";
     input.required = required;
-    label.append(caption, input);
+    if (field === "ram_equipo" || field === "disco_equipo") {
+        const inputGroup = document.createElement("div");
+        inputGroup.className = "employee-editor-input-group";
+
+        const unit = document.createElement("span");
+        unit.className = "employee-editor-input-unit";
+        unit.id = `${field}-unit`;
+        unit.setAttribute("aria-live", "polite");
+        unit.textContent = field === "ram_equipo" ? "GB" : getDiskUnit(input.value);
+        input.setAttribute("aria-describedby", unit.id);
+
+
+        inputGroup.append(input, unit);
+        label.append(caption, inputGroup);
+    } else {
+        label.append(caption, input);
+    }
     form.querySelector(".employee-editor-grid").appendChild(label);
 }
 
@@ -417,8 +462,7 @@ function renderEquipmentEditor(item = null) {
             value: String(employee.id_empleado)
         })),
         equipment.responsable_equipo,
-        "Selecciona un responsable",
-        true
+        "Sin asignar"
     );
     addSelectField(
         form,
@@ -426,8 +470,7 @@ function renderEquipmentEditor(item = null) {
         "estado_equipo",
         equipmentStatuses.map(status => ({ label: status, value: status })),
         equipment.estado_equipo,
-        "Selecciona un estado",
-        true
+        "Selecciona un estado"
     );
     equipmentLabels.forEach(([field, label]) => addTextField(
         form,
@@ -470,6 +513,17 @@ function renderEquipmentEditor(item = null) {
         ) {
             error.textContent = "Completa los campos obligatorios antes de guardar.";
             error.hidden = false;
+            return;
+        }
+
+        const duplicateIdentifier = findDuplicateEquipmentIdentifier(
+            changes,
+            isNewEquipment ? null : item.id_equipo
+        );
+        if (duplicateIdentifier) {
+            error.textContent = `${duplicateIdentifier[1]} ya existe en otro equipo y no puede repetirse.`;
+            error.hidden = false;
+            form.elements.namedItem(duplicateIdentifier[0]).focus();
             return;
         }
 

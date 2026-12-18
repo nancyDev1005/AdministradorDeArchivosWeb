@@ -1,0 +1,72 @@
+/* estilos para la página de archivos */
+
+.file-card {
+    height: 100%;
+    padding: 20px;
+    border: 1px solid #e6e8eb;
+    border-radius: 12px;
+    background: #fff;
+    transition: 0.2s;
+}
+
+.file-card:hover {
+    border-color: #861616;
+    box-shadow: 0 5px 18px rgba(0, 0, 0, 0.06);
+    transform: translateY(-2px);
+}
+
+.file-icon {
+    width: 45px;
+    height: 45px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 9px;
+    color: #c20808;
+    background: #f5e7e7;
+    font-size: 23px;
+}
+
+.file-name {
+    margin-top: 17px;
+    margin-bottom: 6px;
+    overflow-wrap: anywhere;
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.file-date {
+    color: #858b93;
+    font-size: 12px;
+}
+
+.file-actions {
+    display: flex;
+    gap: 8px;
+}
+
+.file-actions button {
+    width: 32px;
+    height: 32px;
+    border: 0;
+    border-radius: 6px;
+    color: #60656c;
+    background: #f5f6f7;
+}
+
+.file-actions button:hover {
+    color: #0870ca;
+    background: #e7eef5;
+}
+
+.empty-message {
+    padding: 70px 20px;
+    color: #888;
+    text-align: center;
+}
+
+.empty-message i {
+    display: block;
+    margin-bottom: 15px;
+    font-size: 48px;
+}

@@ -35,8 +35,7 @@ const equipmentFields = {
     mouseBrand: document.getElementById("mouseBrand"),
     windows: document.getElementById("windowsVersion"),
     officeAccount: document.getElementById("officeAccount"),
-    specs: document.getElementById("equipmentSpecs"),
-    accessories: document.getElementById("equipmentAccessories")
+    specs: document.getElementById("equipmentSpecs")
 };
 
 let equipmentRows = [];
@@ -176,7 +175,6 @@ function updateEquipmentFields() {
     equipmentFields.windows.value = item.windowsversion_equipo ?? "";
     equipmentFields.officeAccount.value = employee?.cuentaoffice ?? "";
     equipmentFields.specs.value = "";
-    equipmentFields.accessories.value = "";
     employeeNameInput.value = employee?.nombre_empleado ?? "";
     employeePositionInput.value = employee?.cargo_empleado ?? "";
     employeeAreaInput.value = employee?.area_empleado ?? "";
@@ -249,7 +247,6 @@ function createEquipmentList() {
             ["Folio de factura", getFormValue("invoiceFolio")]
         ],
         [
-            ["Accesorios incluidos", getFormValue("equipmentAccessories")],
             [
                 "Fecha de emisión",
                 invoiceIssueDateInput.value
@@ -432,7 +429,7 @@ function renderPreview() {
             signer: getFormValue("hrContact")
         },
         {
-            label: `Recibe (Cargo: ${cargo} | Área: ${area})`,
+            label: `Recibe (${cargo} de ${area})`,
             signer: name
         }
     ].forEach(signature => {

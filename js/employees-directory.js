@@ -1,12 +1,14 @@
-import { loadEmployeeDirectoryData } from "../database/equipment-api.js";
+import {
+    loadEmployeeDirectoryData,
+    updateEmployee
+} from "../database/equipment-api.js";
 
 const employeeFields = [
     ["id_empleado", "ID"],
     ["nombre_empleado", "Nombre"],
     ["area_empleado", "Área"],
     ["cargo_empleado", "Cargo"],
-    ["cuentaofficeDisplay", "Cuenta Office"],
-    ["kaspersky", "Kaspersky"]
+    ["cuentaofficeDisplay", "Cuenta Office"]
 ];
 
 const tableBody = document.getElementById("employeesTableBody");
@@ -17,9 +19,17 @@ const searchInput = document.getElementById("employeeSearch");
 const companyFilter = document.getElementById("companyFilter");
 const emptyTitle = document.querySelector("#employeesEmpty h5");
 const emptyDescription = document.querySelector("#employeesEmpty p");
+const employeeDialog = document.getElementById("employeeDialog");
+const dialogName = document.getElementById("dialogEmployeeName");
+const dialogEyebrow = document.getElementById("employeeDialogEyebrow");
+const dialogContent = document.getElementById("employeeDialogContent");
+const editButton = document.getElementById("editEmployeeButton");
 let employees = [];
 let companies = [];
 let employeeEmails = [];
+let officeAccounts = [];
+let equipment = [];
+let selectedEmployeeId = null;
 
 function displayValue(value) {
     return value === null || value === undefined || value === ""
@@ -84,6 +94,20 @@ function renderEmployees(search = searchInput.value) {
             }
         });
 
+        const actions = document.createElement("td");
+        actions.dataset.label = "";
+        const detailButton = document.createElement("button");
+        detailButton.type = "button";
+        detailButton.className = "detail-button";
+        detailButton.setAttribute(
+            "aria-label",
+            `Ver detalles de ${displayValue(employee.nombre_empleado)}`
+        );
+        detailButton.innerHTML = '<i class="bi bi-eye"></i>';
+        detailButton.addEventListener("click", () => openEmployeeDialog(employee));
+        actions.appendChild(detailButton);
+        row.appendChild(actions);
+
         tableBody.appendChild(row);
     });
 
@@ -129,6 +153,206 @@ function getEmployeeEmails(employee, companyId = "") {
     );
 }
 
+function getEmployeeEquipment(employee) {
+    return equipment.filter(item =>
+        String(item.responsable_equipo) === String(employee.id_empleado)
+    );
+}
+
+function appendDetail(label, value, wide = false) {
+    const detail = document.createElement("article");
+    detail.className = `employee-detail${wide ? " employee-detail-wide" : ""}`;
+    const caption = document.createElement("span");
+    caption.textContent = label;
+    const content = document.createElement("strong");
+    content.textContent = displayValue(value);
+    detail.append(caption, content);
+    dialogContent.appendChild(detail);
+}
+
+function renderEmployeeDetails(employee) {
+    dialogEyebrow.textContent = "Detalle del empleado";
+    dialogContent.replaceChildren();
+    dialogContent.classList.remove("is-editing");
+    appendDetail("ID", employee.id_empleado);
+    appendDetail("Nombre", employee.nombre_empleado);
+    appendDetail("Área", employee.area_empleado);
+    appendDetail("Cargo", employee.cargo_empleado);
+    appendDetail("Cuenta de Office", employee.cuentaofficeDisplay);
+
+    const assignedEquipment = getEmployeeEquipment(employee);
+    appendDetail(
+        "ID del equipo asignado",
+        assignedEquipment.length
+            ? assignedEquipment.map(item =>
+                `${item.id_equipo}${item.nombre_equipo ? ` · ${item.nombre_equipo}` : ""}`
+            ).join(", ")
+            : "Sin equipo asignado",
+        true
+    );
+
+    const emailDetails = getEmployeeEmails(employee).map(email =>
+        `${getCompanyName(email.empresa)}: ${email.correo_electronico}`
+    );
+    appendDetail("Correos", emailDetails.join(" · "), true);
+}
+
+function openEmployeeDialog(employee) {
+    selectedEmployeeId = String(employee.id_empleado);
+    editButton.hidden = false;
+    renderEmployeeDetails(employee);
+    dialogName.textContent = displayValue(employee.nombre_empleado);
+    if (typeof employeeDialog.showModal === "function") {
+        employeeDialog.showModal();
+    } else {
+        employeeDialog.setAttribute("open", "");
+    }
+}
+
+function addEmployeeEditorField(form, field, labelText, value) {
+    const label = document.createElement("label");
+    label.className = "employee-editor-field";
+    const caption = document.createElement("span");
+    caption.textContent = labelText;
+    const input = document.createElement("input");
+    input.className = "form-control";
+    input.name = field;
+    input.value = value ?? "";
+    input.required = field === "nombre_empleado";
+    label.append(caption, input);
+    form.querySelector(".employee-editor-grid").appendChild(label);
+}
+
+function renderEmployeeEditor(employee) {
+    dialogEyebrow.textContent = "Editar empleado";
+    dialogContent.replaceChildren();
+    const form = document.createElement("form");
+    form.className = "employee-editor-form";
+
+    const section = document.createElement("section");
+    section.className = "employee-editor-section";
+    const heading = document.createElement("h4");
+    heading.textContent = "Datos del empleado";
+    const grid = document.createElement("div");
+    grid.className = "employee-editor-grid";
+    section.append(heading, grid);
+    form.appendChild(section);
+
+    addEmployeeEditorField(form, "nombre_empleado", "Nombre", employee.nombre_empleado);
+    addEmployeeEditorField(form, "area_empleado", "Área", employee.area_empleado);
+    addEmployeeEditorField(form, "cargo_empleado", "Cargo", employee.cargo_empleado);
+
+    const accountLabel = document.createElement("label");
+    accountLabel.className = "employee-editor-field";
+    const accountCaption = document.createElement("span");
+    accountCaption.textContent = "Cuenta de Office";
+    const accountSelect = document.createElement("select");
+    accountSelect.className = "form-select";
+    accountSelect.name = "cuentaoffice_empleado";
+    accountSelect.add(new Option("Sin cuenta asignada", ""));
+    officeAccounts.forEach(account => {
+        accountSelect.add(new Option(
+            displayValue(account.cuenta, `ID ${account.id_cuenta}`),
+            String(account.id_cuenta)
+        ));
+    });
+    const currentAccountId = employee.cuentaoffice_empleado == null
+        ? ""
+        : String(employee.cuentaoffice_empleado);
+    if (
+        currentAccountId &&
+        !Array.from(accountSelect.options).some(option => option.value === currentAccountId)
+    ) {
+        accountSelect.add(new Option(
+            `Cuenta no encontrada (ID ${currentAccountId})`,
+            currentAccountId
+        ));
+    }
+    accountSelect.value = currentAccountId;
+    accountLabel.append(accountCaption, accountSelect);
+    grid.appendChild(accountLabel);
+
+    const error = document.createElement("p");
+    error.className = "text-danger employee-editor-error";
+    error.setAttribute("role", "alert");
+    error.hidden = true;
+
+    const actions = document.createElement("div");
+    actions.className = "employee-editor-actions";
+    const cancelButton = document.createElement("button");
+    cancelButton.type = "button";
+    cancelButton.className = "employee-editor-cancel";
+    cancelButton.textContent = "Cancelar";
+    const saveButton = document.createElement("button");
+    saveButton.type = "submit";
+    saveButton.className = "employee-editor-save";
+    saveButton.textContent = "Guardar cambios";
+    actions.append(cancelButton, saveButton);
+    form.append(error, actions);
+    dialogContent.appendChild(form);
+    dialogContent.classList.add("is-editing");
+
+    cancelButton.addEventListener("click", () => {
+        dialogName.textContent = displayValue(employee.nombre_empleado);
+        renderEmployeeDetails(employee);
+    });
+
+    form.addEventListener("submit", async event => {
+        event.preventDefault();
+        error.hidden = true;
+        saveButton.disabled = true;
+        const formData = new FormData(form);
+        const changes = {
+            nombre_empleado: String(formData.get("nombre_empleado") || "").trim(),
+            area_empleado: String(formData.get("area_empleado") || "").trim() || null,
+            cargo_empleado: String(formData.get("cargo_empleado") || "").trim() || null,
+            cuentaoffice_empleado: formData.get("cuentaoffice_empleado") || null
+        };
+
+        try {
+            const updated = await updateEmployee(employee.id_empleado, changes);
+            const account = officeAccounts.find(item =>
+                String(item.id_cuenta) === String(updated.cuentaoffice_empleado)
+            );
+            const updatedEmployee = {
+                ...employee,
+                ...updated,
+                cuentaoffice: account?.cuenta || "",
+                cuentaofficeDisplay: account?.cuenta || (
+                    updated.cuentaoffice_empleado !== null &&
+                    updated.cuentaoffice_empleado !== undefined &&
+                    String(updated.cuentaoffice_empleado).trim() !== ""
+                        ? `No se encontró cuenta para el ID ${updated.cuentaoffice_empleado}`
+                        : "Sin cuenta asignada"
+                )
+            };
+            const index = employees.findIndex(item =>
+                String(item.id_empleado) === String(employee.id_empleado)
+            );
+            employees[index] = updatedEmployee;
+            renderEmployees();
+            dialogName.textContent = displayValue(updatedEmployee.nombre_empleado);
+            renderEmployeeDetails(updatedEmployee);
+            showEmployeeDialogMessage("Los cambios se guardaron correctamente.");
+        } catch (saveError) {
+            console.error("No se pudo actualizar el empleado en Supabase.", saveError);
+            error.textContent = saveError.message;
+            error.hidden = false;
+        } finally {
+            saveButton.disabled = false;
+        }
+    });
+}
+
+function showEmployeeDialogMessage(text) {
+    const message = document.createElement("div");
+    message.className = "alert alert-success employee-dialog-message mb-0";
+    message.setAttribute("role", "status");
+    message.setAttribute("aria-live", "polite");
+    message.textContent = text;
+    dialogContent.prepend(message);
+}
+
 async function loadEmployees() {
     statusMessage.hidden = false;
     statusMessage.textContent = "Cargando empleados…";
@@ -139,6 +363,8 @@ async function loadEmployees() {
         employees = data.employees;
         companies = data.companies;
         employeeEmails = data.emails;
+        officeAccounts = data.officeAccounts;
+        equipment = data.equipment;
         populateCompanyFilter();
         renderEmployees();
         statusMessage.hidden = true;
@@ -161,5 +387,17 @@ companyFilter.addEventListener("change", () => {
 });
 
 document.getElementById("reloadEmployees").addEventListener("click", loadEmployees);
+editButton.addEventListener("click", () => {
+    const employee = employees.find(item =>
+        String(item.id_empleado) === selectedEmployeeId
+    );
+    if (employee) renderEmployeeEditor(employee);
+});
+document.getElementById("closeEmployeeDialog").addEventListener("click", () => {
+    employeeDialog.close();
+});
+employeeDialog.addEventListener("click", event => {
+    if (event.target === employeeDialog) employeeDialog.close();
+});
 
 loadEmployees();

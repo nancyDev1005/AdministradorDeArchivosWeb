@@ -55,11 +55,192 @@
 }
 
 .employee-directory-table {
-    min-width: 900px;
+    min-width: 920px;
+}
+
+.employee-directory-dialog {
+    width: calc(100vw - 48px);
+    max-width: 900px;
+    max-height: calc(100vh - 48px);
+    margin: auto;
+    padding: 0;
+    border: 0;
+    border-radius: 18px;
+    color: var(--employee-ink);
+    box-shadow: 0 24px 70px rgba(13, 30, 52, 0.24);
+}
+
+.employee-directory-dialog::backdrop {
+    background: rgba(18, 26, 38, 0.48);
+    backdrop-filter: blur(4px);
+}
+
+.employee-directory-dialog .employee-dialog-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 22px 24px;
+    border-bottom: 1px solid var(--employee-line);
+}
+
+.employee-directory-dialog .employee-dialog-eyebrow {
+    color: var(--employee-primary);
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+}
+
+.employee-directory-dialog .employee-dialog-header h3 {
+    margin: 4px 0 0;
+    font-size: 22px;
+}
+
+.employee-directory-dialog .employee-dialog-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.employee-directory-dialog .employee-action-button,
+.employee-directory-dialog .dialog-close,
+.employee-directory-dialog .detail-button {
+    min-height: 38px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding: 0 12px;
+    border: 1px solid var(--employee-line);
+    border-radius: 9px;
+    color: var(--employee-primary);
+    background: #fff;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.employee-directory-dialog .dialog-close,
+.employee-directory-dialog .detail-button {
+    width: 38px;
+    padding: 0;
+    color: #596778;
+}
+
+.employee-directory-dialog .employee-dialog-content {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    padding: 24px;
+    max-height: calc(100vh - 150px);
+    overflow-y: auto;
+}
+
+.employee-directory-dialog .employee-detail {
+    min-width: 0;
+    padding: 13px 15px;
+    border: 1px solid var(--employee-line);
+    border-radius: 11px;
+    background: #fbfcfe;
+}
+
+.employee-directory-dialog .employee-detail span,
+.employee-directory-dialog .employee-detail strong {
+    display: block;
+}
+
+.employee-directory-dialog .employee-detail span {
+    margin-bottom: 6px;
+    color: var(--employee-muted);
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+}
+
+.employee-directory-dialog .employee-detail strong {
+    overflow-wrap: anywhere;
+    color: var(--employee-ink);
+    font-size: 14px;
+}
+
+.employee-directory-dialog .employee-detail-wide,
+.employee-directory-dialog .employee-editor-form,
+.employee-directory-dialog .employee-dialog-message {
+    grid-column: 1 / -1;
+}
+
+.employee-directory-dialog .employee-editor-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.employee-directory-dialog .employee-editor-field span {
+    display: block;
+    margin-bottom: 6px;
+    color: var(--employee-muted);
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.employee-directory-dialog .employee-editor-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 20px;
+}
+
+.employee-directory-dialog .employee-editor-actions button {
+    min-height: 40px;
+    padding: 0 15px;
+    border: 1px solid var(--employee-line);
+    border-radius: 9px;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.employee-directory-dialog .employee-editor-cancel {
+    color: var(--employee-muted);
+    background: #fff;
+}
+
+.employee-directory-dialog .employee-editor-save {
+    border-color: var(--employee-primary) !important;
+    color: #fff;
+    background: var(--employee-primary);
+}
+
+.employee-directory-dialog [hidden] {
+    display: none;
 }
 
 .employee-emails-cell {
     min-width: 110px;
+}
+
+.employee-directory-table .detail-button {
+    width: 38px;
+    height: 38px;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 1px solid var(--employee-line);
+    border-radius: 9px;
+    color: #596778;
+    background: #fff;
+    cursor: pointer;
+}
+
+.employee-directory-table .detail-button:hover,
+.employee-directory-table .detail-button:focus-visible,
+.employee-directory-dialog .dialog-close:hover,
+.employee-directory-dialog .dialog-close:focus-visible,
+.employee-directory-dialog .employee-action-button:hover {
+    border-color: #bfd0e2;
+    color: var(--employee-primary);
+    background: #f5f9fd;
 }
 
 .employee-company-email {
@@ -185,5 +366,39 @@
 @media (max-width: 767.98px) {
     .employee-summary {
         grid-template-columns: 1fr;
+    }
+
+    .employee-directory-dialog {
+        width: calc(100vw - 24px);
+        max-height: calc(100vh - 24px);
+    }
+
+    .employee-directory-dialog .employee-dialog-header {
+        align-items: flex-start;
+        gap: 12px;
+        padding: 18px;
+    }
+
+    .employee-directory-dialog .employee-dialog-content {
+        grid-template-columns: 1fr;
+        padding: 18px;
+    }
+
+    .employee-directory-dialog .employee-editor-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .employee-directory-dialog .employee-action-button {
+        width: 38px;
+        padding: 0;
+    }
+
+    .employee-directory-dialog .employee-action-button span {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
     }
 }

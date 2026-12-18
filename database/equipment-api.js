@@ -58,6 +58,30 @@ async function requestTable(table, query, options = {}) {
     return responseText ? JSON.parse(responseText) : null;
 }
 
+function addOfficeAccountDetails(employees, accounts) {
+    const accountsById = new Map(accounts.map(account => [
+        String(account.id_cuenta).trim(),
+        account.cuenta
+    ]));
+
+    return employees.map(employee => {
+        const accountId = employee.cuentaoffice_empleado == null
+            ? ""
+            : String(employee.cuentaoffice_empleado).trim();
+        const accountName = String(accountsById.get(accountId) ?? "").trim();
+
+        return {
+            ...employee,
+            cuentaoffice: accountName,
+            cuentaofficeDisplay: accountName || (
+                accountId
+                    ? `No se encontró cuenta para el ID ${accountId}`
+                    : "Sin cuenta asignada"
+            )
+        };
+    });
+}
+
 async function loadEmployeesWithOfficeAccounts() {
     const employees = await requestTable("empleados", {
         select: "id_empleado,nombre_empleado,area_empleado,cargo_empleado,cuentaoffice_empleado,kaspersky",
@@ -83,27 +107,7 @@ async function loadEmployeesWithOfficeAccounts() {
         throw new Error("Supabase devolvió cuentas de Office 365 con un formato inesperado.");
     }
 
-    const accountsById = new Map(accounts.map(account => [
-        String(account.id_cuenta).trim(),
-        account.cuenta
-    ]));
-
-    return employees.map(employee => {
-        const accountId = employee.cuentaoffice_empleado == null
-            ? ""
-            : String(employee.cuentaoffice_empleado).trim();
-        const accountName = String(accountsById.get(accountId) ?? "").trim();
-
-        return {
-            ...employee,
-            cuentaoffice: accountName,
-            cuentaofficeDisplay: accountName || (
-                accountId
-                    ? `No se encontró cuenta para el ID ${accountId}`
-                    : "Sin cuenta asignada"
-            )
-        };
-    });
+    return addOfficeAccountDetails(employees, accounts);
 }
 
 export async function loadEquipmentData() {
@@ -134,8 +138,11 @@ export async function loadEquipmentData() {
 }
 
 export async function loadEmployeeDirectoryData() {
-    const [employees, companies, emails] = await Promise.all([
-        loadEmployeesWithOfficeAccounts(),
+    const [employees, companies, emails, officeAccounts, equipment] = await Promise.all([
+        requestTable("empleados", {
+            select: "id_empleado,nombre_empleado,area_empleado,cargo_empleado,cuentaoffice_empleado",
+            order: "nombre_empleado.asc"
+        }),
         requestTable("empresas", {
             select: "id_empresa,nombre_empresa",
             order: "nombre_empresa.asc"
@@ -143,21 +150,54 @@ export async function loadEmployeeDirectoryData() {
         requestTable("correos", {
             select: "id_correo,empleado,empresa,correo_electronico",
             order: "id_correo.asc"
+        }),
+        requestTable("office365", {
+            select: "id_cuenta,cuenta",
+            order: "id_cuenta.asc"
+        }),
+        requestTable("equipos", {
+            select: "id_equipo,nombre_equipo,responsable_equipo",
+            order: "id_equipo.asc"
         })
     ]);
 
     if (
+        !Array.isArray(employees) ||
         !Array.isArray(companies) ||
-        !Array.isArray(emails)
+        !Array.isArray(emails) ||
+        !Array.isArray(officeAccounts) ||
+        !Array.isArray(equipment)
     ) {
         throw new Error("Supabase devolvió datos del directorio con un formato inesperado.");
     }
 
     return {
-        employees,
+        employees: addOfficeAccountDetails(employees, officeAccounts),
         companies,
-        emails
+        emails,
+        officeAccounts,
+        equipment
     };
+}
+
+export async function updateEmployee(id, changes) {
+    const rows = await requestTable(
+        "empleados",
+        { id_empleado: `eq.${id}` },
+        {
+            method: "PATCH",
+            headers: { Prefer: "return=representation" },
+            body: JSON.stringify(changes)
+        }
+    );
+
+    if (!Array.isArray(rows) || rows.length !== 1) {
+        throw new Error(
+            "No se actualizó el empleado. Revisa que exista y que RLS permita actualizarlo."
+        );
+    }
+
+    return rows[0];
 }
 
 export async function updateEquipment(id, changes) {

@@ -84,7 +84,7 @@
                                 <th>Cargo</th>
                                 <th>Correos</th>
                                 <th>Cuenta Office</th>
-                                <th>Kaspersky</th>
+                                <th><span class="visually-hidden">Acciones</span></th>
                             </tr>
                         </thead>
                         <tbody id="employeesTableBody"></tbody>
@@ -101,6 +101,25 @@
                 </div>
             </section>
         </main>
+
+        <dialog id="employeeDialog" class="employee-dialog employee-directory-dialog">
+            <div class="employee-dialog-header">
+                <div>
+                    <span id="employeeDialogEyebrow" class="employee-dialog-eyebrow">Detalle del empleado</span>
+                    <h3 id="dialogEmployeeName"></h3>
+                </div>
+                <div class="employee-dialog-actions">
+                    <button type="button" id="editEmployeeButton" class="employee-action-button employee-edit-button">
+                        <i class="bi bi-pencil"></i>
+                        <span>Editar</span>
+                    </button>
+                    <button type="button" id="closeEmployeeDialog" class="dialog-close" aria-label="Cerrar">
+                        <i class="bi bi-x-lg"></i>
+                    </button>
+                </div>
+            </div>
+            <div id="employeeDialogContent" class="employee-dialog-content"></div>
+        </dialog>
 
         <script type="module" src="js/employees-directory.js"></script>
     </body>

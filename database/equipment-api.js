@@ -58,9 +58,42 @@ async function requestTable(table, query, options = {}) {
     return responseText ? JSON.parse(responseText) : null;
 }
 
+function addOfficeAccountDetails(employees, accounts) {
+    const accountsById = new Map(accounts.map(account => [
+        String(account.id_cuenta).trim(),
+        account.cuenta
+    ]));
+
+    return employees.map(employee => {
+        const accountId = employee.cuentaoffice_empleado == null
+            ? ""
+            : String(employee.cuentaoffice_empleado).trim();
+        const accountName = String(accountsById.get(accountId) ?? "").trim();
+        const kasperskyAccount = String(employee.kaspersky?.cuenta_kas ?? "").trim();
+        const kasperskyLicense = String(employee.kaspersky?.licencia_kas ?? "").trim();
+
+        return {
+            ...employee,
+            cuentaoffice: accountName,
+            cuentaofficeDisplay: accountName || (
+                accountId
+                    ? `No se encontró cuenta para el ID ${accountId}`
+                    : "Sin cuenta asignada"
+            ),
+            kasperskyDisplay: `${kasperskyAccount || "Sin cuenta asignada"} · Licencia: ${
+                kasperskyLicense || "Sin licencia asignada"
+            }`
+        };
+    });
+}
+
 async function loadEmployeesWithOfficeAccounts() {
     const employees = await requestTable("empleados", {
-        select: "id_empleado,nombre_empleado,area_empleado,cargo_empleado,cuentaoffice_empleado,kaspersky",
+        select: [
+            "id_empleado,nombre_empleado,area_empleado,cargo_empleado",
+            "cuentaoffice_empleado,kaspersky_empleado",
+            "kaspersky(id_kas,cuenta_kas,licencia_kas,vencimiento_kas)"
+        ].join(","),
         order: "nombre_empleado.asc"
     });
 
@@ -83,27 +116,7 @@ async function loadEmployeesWithOfficeAccounts() {
         throw new Error("Supabase devolvió cuentas de Office 365 con un formato inesperado.");
     }
 
-    const accountsById = new Map(accounts.map(account => [
-        String(account.id_cuenta).trim(),
-        account.cuenta
-    ]));
-
-    return employees.map(employee => {
-        const accountId = employee.cuentaoffice_empleado == null
-            ? ""
-            : String(employee.cuentaoffice_empleado).trim();
-        const accountName = String(accountsById.get(accountId) ?? "").trim();
-
-        return {
-            ...employee,
-            cuentaoffice: accountName,
-            cuentaofficeDisplay: accountName || (
-                accountId
-                    ? `No se encontró cuenta para el ID ${accountId}`
-                    : "Sin cuenta asignada"
-            )
-        };
-    });
+    return addOfficeAccountDetails(employees, accounts);
 }
 
 export async function loadEquipmentData() {
@@ -134,8 +147,15 @@ export async function loadEquipmentData() {
 }
 
 export async function loadEmployeeDirectoryData() {
-    const [employees, companies, emails] = await Promise.all([
-        loadEmployeesWithOfficeAccounts(),
+    const [employees, companies, emails, officeAccounts, kasperskyAccounts, equipment] = await Promise.all([
+        requestTable("empleados", {
+            select: [
+                "id_empleado,nombre_empleado,area_empleado,cargo_empleado",
+                "cuentaoffice_empleado,kaspersky_empleado",
+                "kaspersky(id_kas,cuenta_kas,licencia_kas,vencimiento_kas)"
+            ].join(","),
+            order: "nombre_empleado.asc"
+        }),
         requestTable("empresas", {
             select: "id_empresa,nombre_empresa",
             order: "nombre_empresa.asc"
@@ -143,21 +163,80 @@ export async function loadEmployeeDirectoryData() {
         requestTable("correos", {
             select: "id_correo,empleado,empresa,correo_electronico",
             order: "id_correo.asc"
+        }),
+        requestTable("office365", {
+            select: "id_cuenta,cuenta",
+            order: "id_cuenta.asc"
+        }),
+        requestTable("kaspersky", {
+            select: "id_kas,cuenta_kas,licencia_kas,vencimiento_kas",
+            order: "cuenta_kas.asc"
+        }),
+        requestTable("equipos", {
+            select: "id_equipo,nombre_equipo,responsable_equipo",
+            order: "id_equipo.asc"
         })
     ]);
 
     if (
+        !Array.isArray(employees) ||
         !Array.isArray(companies) ||
-        !Array.isArray(emails)
+        !Array.isArray(emails) ||
+        !Array.isArray(officeAccounts) ||
+        !Array.isArray(kasperskyAccounts) ||
+        !Array.isArray(equipment)
     ) {
         throw new Error("Supabase devolvió datos del directorio con un formato inesperado.");
     }
 
     return {
-        employees,
+        employees: addOfficeAccountDetails(employees, officeAccounts),
         companies,
-        emails
+        emails,
+        officeAccounts,
+        kasperskyAccounts,
+        equipment
     };
+}
+
+export async function updateEmployee(id, changes) {
+    const rows = await requestTable(
+        "empleados",
+        { id_empleado: `eq.${id}` },
+        {
+            method: "PATCH",
+            headers: { Prefer: "return=representation" },
+            body: JSON.stringify(changes)
+        }
+    );
+
+    if (!Array.isArray(rows) || rows.length !== 1) {
+        throw new Error(
+            "No se actualizó el empleado. Revisa que exista y que RLS permita actualizarlo."
+        );
+    }
+
+    return rows[0];
+}
+
+export async function createEmployee(employee) {
+    const rows = await requestTable(
+        "empleados",
+        {},
+        {
+            method: "POST",
+            headers: { Prefer: "return=representation" },
+            body: JSON.stringify(employee)
+        }
+    );
+
+    if (!Array.isArray(rows) || rows.length !== 1) {
+        throw new Error(
+            "No se creó el empleado. Revisa que Supabase permita insertar registros y que el ID se genere automáticamente."
+        );
+    }
+
+    return rows[0];
 }
 
 export async function updateEquipment(id, changes) {

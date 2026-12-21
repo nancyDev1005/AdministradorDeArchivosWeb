@@ -43,6 +43,7 @@ const equipmentFields = {
     mouseBrand: document.getElementById("mouseBrand"),
     windows: document.getElementById("windowsVersion"),
     officeAccount: document.getElementById("officeAccount"),
+    kasperskyAccount: document.getElementById("kasperskyAccount"),
     specs: document.getElementById("equipmentSpecs")
 };
 
@@ -196,6 +197,7 @@ function updateEquipmentFields() {
     equipmentFields.mouseBrand.value = item.marca_mouse ?? "";
     equipmentFields.windows.value = item.windowsversion_equipo ?? "";
     equipmentFields.officeAccount.value = employee?.cuentaoffice ?? "";
+    equipmentFields.kasperskyAccount.value = employee?.kaspersky?.cuenta_kas || KASPERSKY_ACCOUNT;
     equipmentFields.specs.value = "";
     employeeNameInput.value = employee?.nombre_empleado ?? "";
     employeePositionInput.value = employee?.cargo_empleado ?? "";
@@ -212,7 +214,7 @@ function updateEquipmentFields() {
     }
     monitorCountInput.value = monitorCount;
     monitorBrandsInput.value = monitors.join(", ");
-    kasperskyAccount = employee?.kaspersky || KASPERSKY_ACCOUNT;
+    kasperskyAccount = employee?.kaspersky?.cuenta_kas || KASPERSKY_ACCOUNT;
 }
 
 function getFormValue(id, fallback = "No especificado") {
@@ -262,7 +264,7 @@ function createEquipmentList() {
         ],
         [
             ["No Break", hasNoBreak ? "Sí" : "No"],
-            ["Kaspersky", kasperskyAccount]
+            ["Kaspersky", getFormValue("kasperskyAccount", "No especificada")]
         ],
         [
             ["Modelo del No Break", hasNoBreak ? getFormValue("noBreakModel") : "No aplica"],

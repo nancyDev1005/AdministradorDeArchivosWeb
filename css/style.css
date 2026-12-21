@@ -10,6 +10,10 @@ body {
     color: #202124;
 }
 
+main.container {
+    max-width: 90%;
+}
+
 html.auth-pending body {
     visibility: hidden;
 }

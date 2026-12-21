@@ -578,9 +578,7 @@ function openEquipmentDialog(item) {
 }
 
 function openQrDialog(item) {
-    const url = new URL(window.location.href);
-    url.search = "";
-    url.hash = "";
+    const url = new URL("equipos.html", "https://controlti.netlify.app/");
     url.searchParams.set("equipo", item.id_equipo);
 
     const responsible = getResponsibleName(item.responsable_equipo);

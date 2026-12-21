@@ -203,7 +203,7 @@ export async function loadActivitiesData() {
     const employeeIds = [6, 17];
     const [activities, companies, employees] = await Promise.all([
         requestTable("actividades", {
-            select: "id_actividad,empresa,actividad,responsable,nota_actividad,status,urgente",
+            select: "id_actividad,empresa,actividad,responsable,nota_actividad,status,urgente,fecha_finalizacion,oculta_historial",
             order: "id_actividad.asc"
         }),
         requestTable("empresas", {
@@ -326,6 +326,29 @@ export async function createActivity(activity) {
     }
 
     return rows[0];
+}
+
+export async function hideFinalizedActivities(ids) {
+    if (!Array.isArray(ids) || !ids.length) return [];
+
+    const rows = await requestTable(
+        "actividades",
+        {
+            id_actividad: `in.(${ids.join(",")})`,
+            status: "eq.Finalizado"
+        },
+        {
+            method: "PATCH",
+            headers: { Prefer: "return=representation" },
+            body: JSON.stringify({ oculta_historial: true })
+        }
+    );
+
+    if (!Array.isArray(rows)) {
+        throw new Error("Supabase devolvió un resultado inválido al ocultar el historial.");
+    }
+
+    return rows;
 }
 
 export async function createEquipment(equipment) {

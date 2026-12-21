@@ -18,7 +18,7 @@ async function requestTable(table, query, options = {}, accessToken = null) {
         const details = await response.text();
         if (response.status === 401 || response.status === 403) {
             throw new Error(
-                `Supabase denegó el acceso a ${table}. Revisa los permisos y las políticas RLS.`
+                `Supabase denegó el acceso a ${table}. Revisa los permisos y las políticas RLS. ${details}`
             );
         }
         throw new Error(
@@ -65,7 +65,7 @@ export async function createTicket(ticket) {
 export async function loadTickets() {
     const [tickets, employees, emails] = await Promise.all([
         requestAuthenticatedTable("tickets", {
-            select: "id,tema_ayuda,detalle,estado,creado_en,cerrado_en,comentario_cierre,nombre_empleadoT,correo_empleadoT",
+            select: "id,tema_ayuda,detalle,estado,creado_en,cerrado_en,comentario_cierre,cerrado_por_id,cerrado_por_nombre,nombre_empleadoT,correo_empleadoT",
             order: "creado_en.desc"
         }),
         requestAuthenticatedTable("empleados", {

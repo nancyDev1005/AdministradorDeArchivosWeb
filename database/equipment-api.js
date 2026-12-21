@@ -308,6 +308,26 @@ export async function updateActivity(id, changes) {
     return rows[0];
 }
 
+export async function createActivity(activity) {
+    const rows = await requestTable(
+        "actividades",
+        {},
+        {
+            method: "POST",
+            headers: { Prefer: "return=representation" },
+            body: JSON.stringify(activity)
+        }
+    );
+
+    if (!Array.isArray(rows) || rows.length !== 1) {
+        throw new Error(
+            "No se creó la actividad. Revisa los datos y que RLS permita insertar registros."
+        );
+    }
+
+    return rows[0];
+}
+
 export async function createEquipment(equipment) {
     const rows = await requestTable(
         "equipos",

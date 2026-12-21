@@ -35,6 +35,23 @@
     white-space: nowrap;
 }
 
+.activity-company-name {
+    display: inline-flex;
+    max-width: 100%;
+    padding: 6px 9px;
+    border-radius: 8px;
+    background-color: hsl(var(--company-hue), 65%, 90%);
+    color: hsl(var(--company-hue), 45%, 28%);
+    font-weight: 600;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+}
+
+.activity-company-name.activity-company-abj-manzanillo {
+    background-color: #e0f2fe;
+    color: #0369a1;
+}
+
 .activity-status-control {
     position: relative;
     display: inline-flex;
@@ -176,13 +193,15 @@
 .activity-notes-editor {
     display: grid;
     min-width: 220px;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
     gap: 6px;
 }
 
 .activity-notes-input {
     width: 100%;
-    min-height: 58px;
-    padding: 8px 10px;
+    min-height: 60px;
+    padding: 6px 8px;
     border: 1px solid var(--employee-line);
     border-radius: 8px;
     color: var(--employee-ink);
@@ -199,7 +218,62 @@
 }
 
 .activity-notes-save {
-    justify-self: end;
+    white-space: nowrap;
+}
+
+.activities-table td {
+    padding: 9px 10px;
+}
+
+.activity-create-form {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.activity-create-field {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 6px;
+    color: var(--employee-ink);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.activity-create-field .form-control,
+.activity-create-field .form-select {
+    min-height: 42px;
+    font-weight: 400;
+}
+
+.activity-create-field textarea.form-control {
+    min-height: 76px;
+    resize: vertical;
+}
+
+.activity-create-wide {
+    grid-column: 1 / -1;
+}
+
+.activity-create-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.activity-urgent-option {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--employee-ink);
+    font-size: 14px;
+}
+
+.activity-urgent-option input {
+    width: 16px;
+    height: 16px;
 }
 
 @media (max-width: 767.98px) {
@@ -207,7 +281,7 @@
         min-width: 0;
     }
 
-    .activities-table td:nth-child(4) {
+    .activities-table td:nth-child(5) {
         overflow-wrap: anywhere;
     }
 
@@ -215,5 +289,13 @@
         position: static;
         width: 100%;
         padding: 8px 0;
+    }
+
+    .activity-create-form {
+        grid-template-columns: 1fr;
+    }
+
+    .activity-create-wide {
+        grid-column: auto;
     }
 }

@@ -95,6 +95,101 @@
                     <p>Si la tabla tiene registros, revisa el permiso SELECT de RLS y la conexión a Supabase.</p>
                 </div>
             </section>
+
+            <section class="employees-list-section activity-create-section mt-4">
+                <div class="employees-list-header">
+                    <h5 class="fw-semibold mb-0">Agregar nueva actividad</h5>
+                </div>
+
+                <form id="newActivityForm" class="activity-create-form">
+                    <label class="activity-create-field">
+                        <span>Empresa</span>
+                        <select
+                            id="newActivityCompany"
+                            name="empresa"
+                            class="form-select"
+                            required
+                        >
+                            <option value="">Cargando empresas...</option>
+                        </select>
+                    </label>
+
+                    <label class="activity-create-field">
+                        <span>Nombre de la actividad</span>
+                        <input
+                            type="text"
+                            name="actividad"
+                            class="form-control"
+                            required
+                        >
+                    </label>
+
+                    <label class="activity-create-field">
+                        <span>Responsable</span>
+                        <select
+                            id="newActivityResponsible"
+                            name="responsable"
+                            class="form-select"
+                            required
+                        >
+                            <option value="">Cargando responsables...</option>
+                        </select>
+                    </label>
+
+                    <label class="activity-create-field">
+                        <span>Status</span>
+                        <select
+                            id="newActivityStatus"
+                            name="status"
+                            class="form-select"
+                            required
+                        >
+                            <option value="">Selecciona un status</option>
+                            <option value="Programado">Programado</option>
+                            <option value="En proceso">En proceso</option>
+                            <option value="En espera de autorización">En espera de autorización</option>
+                            <option value="Finalizado">Finalizado</option>
+                            <option value="__otro__">Otro...</option>
+                        </select>
+                        <input
+                            type="text"
+                            id="newActivityCustomStatus"
+                            class="form-control"
+                            placeholder="Escribe el status"
+                            aria-label="Escribir otro status"
+                            hidden
+                        >
+                    </label>
+
+                    <label class="activity-create-field activity-create-wide">
+                        <span>Notas</span>
+                        <textarea
+                            name="nota_actividad"
+                            class="form-control"
+                            rows="2"
+                        ></textarea>
+                    </label>
+
+                    <div class="activity-create-actions activity-create-wide">
+                        <label class="activity-urgent-option">
+                            <input type="checkbox" name="urgente" value="true">
+                            <span>Marcar como urgente</span>
+                        </label>
+                        <button type="submit" class="btn btn-primary px-4">
+                            <i class="bi bi-plus-lg me-2"></i>
+                            Agregar actividad
+                        </button>
+                    </div>
+
+                    <div
+                        id="newActivityFeedback"
+                        class="alert alert-success mb-0 activity-create-wide"
+                        role="status"
+                        aria-live="polite"
+                        hidden
+                    ></div>
+                </form>
+            </section>
         </main>
 
         <script type="module" src="js/activities.js"></script>

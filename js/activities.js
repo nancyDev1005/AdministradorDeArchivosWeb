@@ -1,4 +1,5 @@
 import {
+    createActivity,
     loadActivitiesData,
     updateActivity
 } from "../database/equipment-api.js";
@@ -18,10 +19,17 @@ const searchInput = document.getElementById("employeeSearch");
 const companyFilter = document.getElementById("companyFilter");
 const emptyTitle = document.querySelector("#activitiesEmpty h5");
 const emptyDescription = document.querySelector("#activitiesEmpty p");
+const newActivityForm = document.getElementById("newActivityForm");
+const newActivityCompany = document.getElementById("newActivityCompany");
+const newActivityResponsible = document.getElementById("newActivityResponsible");
+const newActivityStatus = document.getElementById("newActivityStatus");
+const newActivityCustomStatus = document.getElementById("newActivityCustomStatus");
+const newActivityFeedback = document.getElementById("newActivityFeedback");
 
 let activities = [];
 let companies = [];
 let employees = [];
+let newActivityFeedbackTimeout = null;
 
 function displayValue(value) {
     return value === null || value === undefined || String(value).trim() === ""
@@ -29,9 +37,33 @@ function displayValue(value) {
         : String(value);
 }
 
+function showNewActivityFeedback(message, isError = false) {
+    clearTimeout(newActivityFeedbackTimeout);
+    newActivityFeedback.className = `alert alert-${isError ? "danger" : "success"} mb-0`;
+    newActivityFeedback.setAttribute("role", isError ? "alert" : "status");
+    newActivityFeedback.textContent = message;
+    newActivityFeedback.hidden = false;
+
+    if (!isError) {
+        newActivityFeedbackTimeout = window.setTimeout(() => {
+            newActivityFeedback.hidden = true;
+            newActivityFeedbackTimeout = null;
+        }, 4000);
+    }
+}
+
 function getCompanyName(id) {
     return companies.find(company => String(company.id_empresa) === String(id))
         ?.nombre_empresa || "Empresa sin nombre";
+}
+
+function getCompanyColorHue(id) {
+    const companyIndex = companies.findIndex(
+        company => String(company.id_empresa) === String(id)
+    );
+    return companyIndex < 0 || !companies.length
+        ? 210
+        : Math.round(companyIndex * 360 / companies.length);
 }
 
 function getEmployeeName(id) {
@@ -199,7 +231,7 @@ function createActivityNotesEditor(activity) {
 
     const input = document.createElement("textarea");
     input.className = "activity-notes-input";
-    input.rows = 2;
+    input.rows = 1;
     input.setAttribute(
         "aria-label",
         `Notas de ${displayValue(activity.actividad)}`
@@ -240,7 +272,18 @@ function createActivityNotesEditor(activity) {
 function renderActivities() {
     const query = searchInput.value.trim().toLocaleLowerCase();
     const companyId = companyFilter.value;
-    const filteredActivities = activities.filter(activity => {
+    const sortedActivities = [...activities].sort((first, second) =>
+        getCompanyName(first.empresa).localeCompare(
+            getCompanyName(second.empresa),
+            "es",
+            { sensitivity: "base" }
+        ) || String(first.id_actividad).localeCompare(
+            String(second.id_actividad),
+            "es",
+            { numeric: true }
+        )
+    );
+    const filteredActivities = sortedActivities.filter(activity => {
         const companyName = getCompanyName(activity.empresa);
         const employeeName = getEmployeeName(activity.responsable);
         const matchesCompany = !companyId || String(activity.empresa) === companyId;
@@ -276,6 +319,19 @@ function renderActivities() {
             cell.dataset.label = label;
             if (index === 0) {
                 cell.appendChild(createUrgencyButton(activity));
+            } else if (index === 1) {
+                const companyBadge = document.createElement("span");
+                companyBadge.className = "activity-company-name";
+                const companyName = getCompanyName(activity.empresa);
+                if (companyName.trim().toLocaleUpperCase() === "ABJ MANZANILLO") {
+                    companyBadge.classList.add("activity-company-abj-manzanillo");
+                }
+                companyBadge.style.setProperty(
+                    "--company-hue",
+                    String(getCompanyColorHue(activity.empresa))
+                );
+                companyBadge.textContent = companyName;
+                cell.appendChild(companyBadge);
             } else if (index === 5) {
                 cell.appendChild(createActivityStatusControl(activity));
             } else if (index === 4) {
@@ -316,6 +372,75 @@ function populateCompanyFilter() {
     ) ? selected : "";
 }
 
+function populateNewActivityForm() {
+    newActivityCompany.replaceChildren(new Option("Selecciona una empresa", ""));
+    companies.forEach(company => {
+        newActivityCompany.add(new Option(
+            company.nombre_empresa,
+            String(company.id_empresa)
+        ));
+    });
+
+    newActivityResponsible.replaceChildren(new Option("Selecciona un responsable", ""));
+    employees.forEach(employee => {
+        newActivityResponsible.add(new Option(
+            employee.nombre_empleado,
+            String(employee.id_empleado)
+        ));
+    });
+}
+
+function updateCustomStatusVisibility() {
+    const isCustomStatus = newActivityStatus.value === otherStatusValue;
+    newActivityCustomStatus.hidden = !isCustomStatus;
+    newActivityCustomStatus.required = isCustomStatus;
+    if (!isCustomStatus) newActivityCustomStatus.value = "";
+}
+
+async function submitNewActivity(event) {
+    event.preventDefault();
+    clearTimeout(newActivityFeedbackTimeout);
+    newActivityFeedbackTimeout = null;
+    newActivityFeedback.hidden = true;
+
+    const formData = new FormData(newActivityForm);
+    const status = newActivityStatus.value === otherStatusValue
+        ? newActivityCustomStatus.value.trim()
+        : newActivityStatus.value;
+    if (!status) {
+        newActivityCustomStatus.setCustomValidity("Escribe un status.");
+        newActivityCustomStatus.reportValidity();
+        return;
+    }
+    newActivityCustomStatus.setCustomValidity("");
+
+    const submitButton = newActivityForm.querySelector('[type="submit"]');
+    submitButton.disabled = true;
+
+    try {
+        const activity = await createActivity({
+            empresa: Number(formData.get("empresa")),
+            actividad: String(formData.get("actividad") || "").trim(),
+            responsable: Number(formData.get("responsable")),
+            nota_actividad: String(formData.get("nota_actividad") || ""),
+            status,
+            urgente: formData.has("urgente")
+        });
+        activities.push(activity);
+        searchInput.value = "";
+        companyFilter.value = "";
+        newActivityForm.reset();
+        updateCustomStatusVisibility();
+        renderActivities();
+        showNewActivityFeedback("La actividad se agregó correctamente.");
+    } catch (error) {
+        console.error("No se pudo crear la actividad en Supabase.", error);
+        showNewActivityFeedback(error.message, true);
+    } finally {
+        submitButton.disabled = false;
+    }
+}
+
 async function loadActivities() {
     statusMessage.hidden = false;
     statusMessage.textContent = "Cargando actividades…";
@@ -327,6 +452,7 @@ async function loadActivities() {
         companies = data.companies;
         employees = data.employees;
         populateCompanyFilter();
+        populateNewActivityForm();
         renderActivities();
         statusMessage.hidden = true;
     } catch (error) {
@@ -341,6 +467,11 @@ async function loadActivities() {
 
 searchInput.addEventListener("input", renderActivities);
 companyFilter.addEventListener("change", renderActivities);
+newActivityStatus.addEventListener("change", updateCustomStatusVisibility);
+newActivityCustomStatus.addEventListener("input", () =>
+    newActivityCustomStatus.setCustomValidity("")
+);
+newActivityForm.addEventListener("submit", submitNewActivity);
 document.getElementById("reloadActivities").addEventListener("click", loadActivities);
 
 loadActivities();

@@ -199,6 +199,35 @@ export async function loadEmployeeDirectoryData() {
     };
 }
 
+export async function loadActivitiesData() {
+    const employeeIds = [6, 17];
+    const [activities, companies, employees] = await Promise.all([
+        requestTable("actividades", {
+            select: "id_actividad,empresa,actividad,responsable,nota_actividad,status,urgente",
+            order: "id_actividad.asc"
+        }),
+        requestTable("empresas", {
+            select: "id_empresa,nombre_empresa",
+            order: "nombre_empresa.asc"
+        }),
+        requestTable("empleados", {
+            select: "id_empleado,nombre_empleado",
+            id_empleado: `in.(${employeeIds.join(",")})`,
+            order: "nombre_empleado.asc"
+        })
+    ]);
+
+    if (
+        !Array.isArray(activities) ||
+        !Array.isArray(companies) ||
+        !Array.isArray(employees)
+    ) {
+        throw new Error("Supabase devolvió datos de actividades con un formato inesperado.");
+    }
+
+    return { activities, companies, employees };
+}
+
 export async function updateEmployee(id, changes) {
     const rows = await requestTable(
         "empleados",
@@ -253,6 +282,26 @@ export async function updateEquipment(id, changes) {
     if (!Array.isArray(rows) || rows.length !== 1) {
         throw new Error(
             "No se actualizó el equipo. Revisa que exista y que RLS permita actualizarlo."
+        );
+    }
+
+    return rows[0];
+}
+
+export async function updateActivity(id, changes) {
+    const rows = await requestTable(
+        "actividades",
+        { id_actividad: `eq.${id}` },
+        {
+            method: "PATCH",
+            headers: { Prefer: "return=representation" },
+            body: JSON.stringify(changes)
+        }
+    );
+
+    if (!Array.isArray(rows) || rows.length !== 1) {
+        throw new Error(
+            "No se actualizó la actividad. Revisa que exista y que RLS permita actualizarla."
         );
     }
 

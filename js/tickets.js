@@ -1,4 +1,5 @@
 import { loadTickets, updateTicket } from "../database/ticket-api.js";
+import { getCurrentUser } from "../database/auth.js";
 
 const tableBody = document.getElementById("ticketsTableBody");
 const countLabel = document.getElementById("ticketsCount");
@@ -49,6 +50,20 @@ function addCell(row, label, value) {
     cell.textContent = value;
     row.appendChild(cell);
     return cell;
+}
+
+function addClosedCell(row, ticket) {
+    const cell = addCell(row, "Cerrado", "");
+    const closedDate = document.createElement("span");
+    closedDate.textContent = formatDate(ticket.cerrado_en);
+    cell.appendChild(closedDate);
+
+    if (ticket.cerrado_por_nombre) {
+        const closerName = document.createElement("small");
+        closerName.className = "ticket-closed-by";
+        closerName.textContent = ticket.cerrado_por_nombre;
+        cell.appendChild(closerName);
+    }
 }
 
 function showTicketError(message) {
@@ -165,10 +180,21 @@ async function closeTicket(event) {
     errorMessage.hidden = true;
 
     try {
+        const currentUser = getCurrentUser();
+        const closerId = currentUser?.id;
+        const closerName = currentUser?.user_metadata?.full_name ||
+            currentUser?.user_metadata?.name ||
+            currentUser?.email?.split("@")[0];
+        if (!closerId || !closerName) {
+            throw new Error("No se pudo obtener el usuario de la sesión para cerrar el ticket.");
+        }
+
         const updated = await updateTicket(ticketToClose.id, {
             estado: "cerrado",
             comentario_cierre: comment,
-            cerrado_en: new Date().toISOString()
+            cerrado_en: new Date().toISOString(),
+            cerrado_por_id: closerId,
+            cerrado_por_nombre: closerName
         });
         replaceTicket(updated);
         dismissCloseTicketDialog();
@@ -225,6 +251,7 @@ function renderTickets() {
             ticket.tema_ayuda,
             ticket.detalle,
             ticket.estado,
+            ticket.cerrado_por_nombre,
             employee,
             email
         ].map(value => displayValue(value)).join(" ").toLocaleLowerCase();
@@ -262,7 +289,7 @@ function renderTickets() {
         const statusCell = addCell(row, "Estado", "");
         showTicketStatus(ticket, statusCell);
         addCell(row, "Fecha", formatDate(ticket.creado_en));
-        addCell(row, "Cerrado el", formatDate(ticket.cerrado_en));
+        addClosedCell(row, ticket);
         addCell(row, "Comentario de cierre", displayValue(ticket.comentario_cierre));
         tableBody.appendChild(row);
     });

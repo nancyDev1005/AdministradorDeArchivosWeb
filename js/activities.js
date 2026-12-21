@@ -1,5 +1,6 @@
 import {
     createActivity,
+    hideFinalizedActivities,
     loadActivitiesData,
     updateActivity
 } from "../database/equipment-api.js";
@@ -7,9 +8,9 @@ import {
 const activityStatuses = [
     "Programado",
     "En proceso",
-    "En espera de autorización",
-    "Finalizado"
+    "En espera de autorización"
 ];
+const finalizedStatus = "Finalizado";
 const otherStatusValue = "__otro__";
 const tableBody = document.getElementById("activitiesTableBody");
 const statusMessage = document.getElementById("activitiesStatus");
@@ -17,8 +18,18 @@ const errorMessage = document.getElementById("activitiesError");
 const activityCount = document.getElementById("activityCount");
 const searchInput = document.getElementById("employeeSearch");
 const companyFilter = document.getElementById("companyFilter");
+const historyButton = document.getElementById("toggleActivityHistory");
 const emptyTitle = document.querySelector("#activitiesEmpty h5");
 const emptyDescription = document.querySelector("#activitiesEmpty p");
+const historyDialog = document.getElementById("activitiesHistoryDialog");
+const historyTableBody = document.getElementById("finalizedActivitiesTableBody");
+const historyCount = document.getElementById("finalizedActivityCount");
+const historyEmpty = document.getElementById("finalizedActivitiesEmpty");
+const historyFeedback = document.getElementById("activityHistoryFeedback");
+const clearHistoryButton = document.getElementById("clearFinalizedActivities");
+const clearHistoryConfirmDialog = document.getElementById("clearHistoryConfirmDialog");
+const clearHistoryConfirmMessage = document.getElementById("clearHistoryConfirmMessage");
+const confirmClearHistoryButton = document.getElementById("confirmClearHistory");
 const newActivityForm = document.getElementById("newActivityForm");
 const newActivityCompany = document.getElementById("newActivityCompany");
 const newActivityResponsible = document.getElementById("newActivityResponsible");
@@ -57,6 +68,11 @@ function getCompanyName(id) {
         ?.nombre_empresa || "Empresa sin nombre";
 }
 
+function isActivityFinalized(activity) {
+    return String(activity.status ?? "").trim().toLocaleLowerCase() ===
+        finalizedStatus.toLocaleLowerCase();
+}
+
 function getCompanyColorHue(id) {
     const companyIndex = companies.findIndex(
         company => String(company.id_empresa) === String(id)
@@ -71,33 +87,107 @@ function getEmployeeName(id) {
         ?.nombre_empleado || (id == null ? "—" : `Empleado #${id}`);
 }
 
+function getSortedActivities(items) {
+    return [...items].sort((first, second) =>
+        getCompanyName(first.empresa).localeCompare(
+            getCompanyName(second.empresa),
+            "es",
+            { sensitivity: "base" }
+        ) || String(first.id_actividad).localeCompare(
+            String(second.id_actividad),
+            "es",
+            { numeric: true }
+        )
+    );
+}
+
+function createCompanyBadge(activity) {
+    const companyBadge = document.createElement("span");
+    const companyName = getCompanyName(activity.empresa);
+    companyBadge.className = "activity-company-name";
+    if (companyName.trim().toLocaleUpperCase() === "ABJ MANZANILLO") {
+        companyBadge.classList.add("activity-company-abj-manzanillo");
+    }
+    companyBadge.style.setProperty(
+        "--company-hue",
+        String(getCompanyColorHue(activity.empresa))
+    );
+    companyBadge.textContent = companyName;
+    return companyBadge;
+}
+
+function getLocalDateTimeValue(value) {
+    if (!value) return "";
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return "";
+    return new Date(date.getTime() - date.getTimezoneOffset() * 60000)
+        .toISOString()
+        .slice(0, 16);
+}
+
 function showActivityError(message) {
     errorMessage.textContent = message;
     errorMessage.hidden = false;
 }
 
-async function saveActivityStatus(activity, status, control, select, saveButton) {
+async function saveActivityStatus(
+    activity,
+    status,
+    control,
+    select,
+    saveButton,
+    options = {}
+) {
     const previousStatus = activity.status ?? "";
     if (select) select.disabled = true;
     if (saveButton) saveButton.disabled = true;
 
     try {
-        const updatedActivity = await updateActivity(activity.id_actividad, { status });
+        const changes = { status };
+        if (isActivityFinalized({ status })) {
+            changes.urgente = false;
+            changes.fecha_finalizacion = new Date().toISOString();
+        } else if (isActivityFinalized(activity) || options.clearFinalizationDate) {
+            changes.fecha_finalizacion = null;
+        }
+        if (options.clearUrgency) {
+            changes.urgente = false;
+        }
+        const updatedActivity = await updateActivity(activity.id_actividad, changes);
         const index = activities.findIndex(item =>
             String(item.id_actividad) === String(activity.id_actividad)
         );
-        activities[index] = { ...activity, ...updatedActivity };
+        activities[index] = {
+            ...activity,
+            ...updatedActivity,
+            ...(changes.urgente === false
+                ? { urgente: updatedActivity.urgente ?? false }
+                : {}),
+            ...(Object.prototype.hasOwnProperty.call(changes, "fecha_finalizacion")
+                ? {
+                    fecha_finalizacion:
+                        updatedActivity.fecha_finalizacion ?? changes.fecha_finalizacion
+                }
+                : {})
+        };
         errorMessage.hidden = true;
         renderActivities();
+        if (historyDialog.open) renderFinalizedHistory();
+        if (options.onSuccess) options.onSuccess();
     } catch (error) {
         console.error("No se pudo actualizar el status de la actividad en Supabase.", error);
-        control.dataset.status = previousStatus;
+        if (control) control.dataset.status = previousStatus;
         if (select) {
             select.value = previousStatus;
             select.disabled = false;
         }
         if (saveButton) saveButton.disabled = false;
-        showActivityError(`No se pudo guardar el status: ${error.message}`);
+        const message = `No se pudo guardar el status: ${error.message}`;
+        if (options.onError) {
+            options.onError(message);
+        } else {
+            showActivityError(message);
+        }
     }
 }
 
@@ -119,6 +209,7 @@ async function toggleActivityUrgency(activity, button) {
         };
         errorMessage.hidden = true;
         renderActivities();
+        if (historyDialog.open) renderFinalizedHistory();
     } catch (error) {
         console.error("No se pudo actualizar la urgencia de la actividad en Supabase.", error);
         button.disabled = false;
@@ -127,22 +218,87 @@ async function toggleActivityUrgency(activity, button) {
 }
 
 function createUrgencyButton(activity) {
+    const isFinalized = isActivityFinalized(activity);
     const isUrgent = activity.urgente === true;
     const button = document.createElement("button");
     button.type = "button";
-    button.className = isUrgent
-        ? "btn btn-sm btn-warning activity-urgent-button"
-        : "btn btn-sm btn-outline-warning activity-urgent-button";
+    button.className = isFinalized && !isUrgent
+        ? "btn btn-sm btn-outline-secondary activity-urgent-button"
+        : isUrgent
+            ? "btn btn-sm btn-warning activity-urgent-button"
+            : "btn btn-sm btn-outline-warning activity-urgent-button";
+    button.disabled = isFinalized && !isUrgent;
     button.setAttribute("aria-pressed", String(isUrgent));
     button.setAttribute(
         "aria-label",
-        `${isUrgent ? "Quitar marca de urgente" : "Marcar urgente"}: ${displayValue(activity.actividad)}`
+        `${isFinalized && !isUrgent
+            ? "Actividad finalizada sin urgencia"
+            : isUrgent
+                ? "Quitar marca de urgente"
+                : "Marcar urgente"}: ${displayValue(activity.actividad)}`
     );
-    button.innerHTML = isUrgent
-        ? '<i class="bi bi-exclamation-triangle-fill me-1" aria-hidden="true"></i>Urgente'
-        : '<i class="bi bi-exclamation-triangle me-1" aria-hidden="true"></i>Marcar urgente';
-    button.addEventListener("click", () => toggleActivityUrgency(activity, button));
+    button.innerHTML = isFinalized && !isUrgent
+        ? '<i class="bi bi-check2 me-1" aria-hidden="true"></i>Sin urgencia'
+        : isUrgent
+            ? '<i class="bi bi-exclamation-triangle-fill me-1" aria-hidden="true"></i>Urgente'
+            : '<i class="bi bi-exclamation-triangle me-1" aria-hidden="true"></i>Marcar urgente';
+    if (!button.disabled) {
+        button.addEventListener("click", () => toggleActivityUrgency(activity, button));
+    }
     return button;
+}
+
+function createFinalizeButton(activity) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "btn btn-sm btn-outline-success activity-finalize-button";
+    button.setAttribute(
+        "aria-label",
+        `Finalizar actividad: ${displayValue(activity.actividad)}`
+    );
+    button.innerHTML = '<i class="bi bi-check2-circle me-1" aria-hidden="true"></i>Finalizar';
+    button.addEventListener("click", () =>
+        saveActivityStatus(activity, finalizedStatus, null, null, button)
+    );
+    return button;
+}
+
+function createRestoreActivityButton(activity) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "btn btn-sm btn-outline-primary activity-restore-button";
+    button.setAttribute(
+        "aria-label",
+        `Volver al registro como Programado: ${displayValue(activity.actividad)}`
+    );
+    button.innerHTML = '<i class="bi bi-arrow-counterclockwise me-1" aria-hidden="true"></i>Volver al registro';
+    button.addEventListener("click", () =>
+        saveActivityStatus(
+            activity,
+            "Programado",
+            null,
+            null,
+            button,
+            {
+                clearUrgency: true,
+                clearFinalizationDate: true,
+                onError: message => showHistoryFeedback(message, true),
+                onSuccess: () =>
+                    showHistoryFeedback("La actividad volvió al registro con status Programado.")
+            }
+        )
+    );
+    return button;
+}
+
+function createActivityActionButtons(activity) {
+    const actions = document.createElement("div");
+    actions.className = "activity-row-actions";
+    actions.appendChild(createUrgencyButton(activity));
+    if (!isActivityFinalized(activity)) {
+        actions.appendChild(createFinalizeButton(activity));
+    }
+    return actions;
 }
 
 function createCustomStatusEditor(activity, control, select) {
@@ -157,7 +313,8 @@ function createCustomStatusEditor(activity, control, select) {
     input.setAttribute("aria-label", "Escribir otro status");
     input.placeholder = "Escribe el status";
     input.required = true;
-    input.value = activityStatuses.includes(activity.status)
+    input.value = activityStatuses.includes(activity.status) ||
+        isActivityFinalized(activity)
         ? ""
         : activity.status ?? "";
 
@@ -208,7 +365,11 @@ function createActivityStatusControl(activity) {
     activityStatuses.forEach(status => select.add(new Option(status, status)));
 
     const hasCustomStatus = currentStatus && !activityStatuses.includes(currentStatus);
-    if (hasCustomStatus) select.add(new Option(currentStatus, currentStatus));
+    if (hasCustomStatus) {
+        const currentStatusOption = new Option(currentStatus, currentStatus);
+        currentStatusOption.disabled = isActivityFinalized(activity);
+        select.add(currentStatusOption);
+    }
     select.add(new Option("Otro...", otherStatusValue));
     select.value = currentStatus;
     select.addEventListener("change", () => {
@@ -272,18 +433,9 @@ function createActivityNotesEditor(activity) {
 function renderActivities() {
     const query = searchInput.value.trim().toLocaleLowerCase();
     const companyId = companyFilter.value;
-    const sortedActivities = [...activities].sort((first, second) =>
-        getCompanyName(first.empresa).localeCompare(
-            getCompanyName(second.empresa),
-            "es",
-            { sensitivity: "base" }
-        ) || String(first.id_actividad).localeCompare(
-            String(second.id_actividad),
-            "es",
-            { numeric: true }
-        )
-    );
-    const filteredActivities = sortedActivities.filter(activity => {
+    const filteredActivities = getSortedActivities(activities).filter(activity => {
+        const matchesActiveList =
+            !isActivityFinalized(activity) && activity.oculta_historial !== true;
         const companyName = getCompanyName(activity.empresa);
         const employeeName = getEmployeeName(activity.responsable);
         const matchesCompany = !companyId || String(activity.empresa) === companyId;
@@ -298,7 +450,7 @@ function renderActivities() {
         const matchesSearch = searchableValues.some(value =>
             displayValue(value).toLocaleLowerCase().includes(query)
         );
-        return matchesCompany && matchesSearch;
+        return matchesActiveList && matchesCompany && matchesSearch;
     });
 
     tableBody.replaceChildren();
@@ -318,20 +470,9 @@ function renderActivities() {
             const cell = document.createElement("td");
             cell.dataset.label = label;
             if (index === 0) {
-                cell.appendChild(createUrgencyButton(activity));
+                cell.appendChild(createActivityActionButtons(activity));
             } else if (index === 1) {
-                const companyBadge = document.createElement("span");
-                companyBadge.className = "activity-company-name";
-                const companyName = getCompanyName(activity.empresa);
-                if (companyName.trim().toLocaleUpperCase() === "ABJ MANZANILLO") {
-                    companyBadge.classList.add("activity-company-abj-manzanillo");
-                }
-                companyBadge.style.setProperty(
-                    "--company-hue",
-                    String(getCompanyColorHue(activity.empresa))
-                );
-                companyBadge.textContent = companyName;
-                cell.appendChild(companyBadge);
+                cell.appendChild(createCompanyBadge(activity));
             } else if (index === 5) {
                 cell.appendChild(createActivityStatusControl(activity));
             } else if (index === 4) {
@@ -348,14 +489,189 @@ function renderActivities() {
         `${filteredActivities.length} ${filteredActivities.length === 1 ? "actividad" : "actividades"}`;
     emptyTitle.textContent = query || companyId
         ? "No hay coincidencias"
-        : "No hay actividades visibles";
+        : "No hay actividades activas";
     emptyDescription.textContent = query || companyId
         ? "Prueba con otro término o selecciona otra empresa."
-        : "Si la tabla tiene registros, revisa el permiso SELECT de RLS y la conexión a Supabase.";
+        : "Las actividades finalizadas se conservan en el historial.";
     document.getElementById("activitiesEmpty").classList.toggle(
         "d-none",
         filteredActivities.length > 0
     );
+}
+
+function createFinalizationDateEditor(activity) {
+    const form = document.createElement("form");
+    form.className = "activity-finalized-date-editor";
+
+    const input = document.createElement("input");
+    input.type = "datetime-local";
+    input.className = "form-control form-control-sm";
+    input.setAttribute(
+        "aria-label",
+        `Fecha y hora de finalización para ${displayValue(activity.actividad)}`
+    );
+    input.value = getLocalDateTimeValue(activity.fecha_finalizacion);
+    input.required = true;
+
+    const saveButton = document.createElement("button");
+    saveButton.type = "submit";
+    saveButton.className = "btn btn-sm btn-outline-primary";
+    saveButton.setAttribute(
+        "aria-label",
+        `Guardar fecha de finalización para ${displayValue(activity.actividad)}`
+    );
+    saveButton.innerHTML = '<i class="bi bi-check-lg" aria-hidden="true"></i>';
+
+    form.append(input, saveButton);
+    form.addEventListener("submit", async event => {
+        event.preventDefault();
+        const date = new Date(input.value);
+        if (Number.isNaN(date.getTime())) {
+            input.setCustomValidity("Ingresa una fecha y hora válida.");
+            input.reportValidity();
+            return;
+        }
+        input.setCustomValidity("");
+        input.disabled = true;
+        saveButton.disabled = true;
+
+        try {
+            const fechaFinalizacion = date.toISOString();
+            const updatedActivity = await updateActivity(activity.id_actividad, {
+                fecha_finalizacion: fechaFinalizacion
+            });
+            const index = activities.findIndex(item =>
+                String(item.id_actividad) === String(activity.id_actividad)
+            );
+            activities[index] = {
+                ...activities[index],
+                ...updatedActivity,
+                fecha_finalizacion:
+                    updatedActivity.fecha_finalizacion ?? fechaFinalizacion
+            };
+            renderFinalizedHistory();
+            showHistoryFeedback("La fecha de finalización se actualizó correctamente.");
+        } catch (error) {
+            console.error("No se pudo actualizar la fecha de finalización.", error);
+            input.disabled = false;
+            saveButton.disabled = false;
+            showHistoryFeedback(
+                `No se pudo guardar la fecha: ${error.message}`,
+                true
+            );
+        }
+    });
+    input.addEventListener("input", () => input.setCustomValidity(""));
+
+    return form;
+}
+
+function renderFinalizedHistory() {
+    const finalizedActivities = getSortedActivities(
+        activities.filter(activity =>
+            isActivityFinalized(activity) && activity.oculta_historial !== true
+        )
+    );
+    historyTableBody.replaceChildren();
+
+    finalizedActivities.forEach(activity => {
+        const row = document.createElement("tr");
+        const values = [
+            ["Empresa", createCompanyBadge(activity)],
+            ["Actividad", displayValue(activity.actividad)],
+            ["Responsable", displayValue(getEmployeeName(activity.responsable))],
+            ["Notas", displayValue(activity.nota_actividad)],
+            ["Fecha de finalización", createFinalizationDateEditor(activity)],
+            ["Status", displayValue(activity.status)],
+            ["Acciones", ""]
+        ];
+
+        values.forEach(([label, value], index) => {
+            const cell = document.createElement("td");
+            cell.dataset.label = label;
+            if (index === 0) {
+                cell.appendChild(value);
+            } else if (index === 4) {
+                cell.appendChild(value);
+            } else if (index === 6) {
+                cell.appendChild(createRestoreActivityButton(activity));
+            } else {
+                cell.textContent = value;
+            }
+            row.appendChild(cell);
+        });
+        historyTableBody.appendChild(row);
+    });
+
+    historyCount.textContent =
+        `${finalizedActivities.length} ${finalizedActivities.length === 1 ? "actividad finalizada" : "actividades finalizadas"}`;
+    historyEmpty.classList.toggle("d-none", finalizedActivities.length > 0);
+    clearHistoryButton.disabled = finalizedActivities.length === 0;
+    historyFeedback.hidden = true;
+}
+
+function showHistoryFeedback(message, isError = false) {
+    historyFeedback.className = `alert alert-${isError ? "danger" : "success"} mb-3`;
+    historyFeedback.setAttribute("role", isError ? "alert" : "status");
+    historyFeedback.textContent = message;
+    historyFeedback.hidden = false;
+}
+
+function openClearHistoryConfirmation() {
+    const finalizedActivities = activities.filter(activity =>
+        isActivityFinalized(activity) && activity.oculta_historial !== true
+    );
+    if (!finalizedActivities.length) return;
+
+    clearHistoryConfirmMessage.textContent =
+        `Se ocultarán ${finalizedActivities.length} ${
+            finalizedActivities.length === 1 ? "actividad finalizada" : "actividades finalizadas"
+        } del historial. Los registros quedaran guardados en la base de datos`;
+    if (typeof clearHistoryConfirmDialog.showModal === "function") {
+        clearHistoryConfirmDialog.showModal();
+    } else {
+        clearHistoryConfirmDialog.setAttribute("open", "");
+    }
+}
+
+async function clearFinalizedHistory() {
+    const finalizedActivities = activities.filter(activity =>
+        isActivityFinalized(activity) && activity.oculta_historial !== true
+    );
+    if (!finalizedActivities.length) return;
+
+    clearHistoryButton.disabled = true;
+    historyFeedback.hidden = true;
+    try {
+        const hiddenActivities = await hideFinalizedActivities(
+            finalizedActivities.map(activity => activity.id_actividad)
+        );
+        const hiddenIds = new Set(hiddenActivities.map(activity =>
+            String(activity.id_actividad)
+        ));
+        activities = activities.map(activity =>
+            hiddenIds.has(String(activity.id_actividad))
+                ? { ...activity, oculta_historial: true }
+                : activity
+        );
+        renderActivities();
+        renderFinalizedHistory();
+
+        if (hiddenActivities.length === finalizedActivities.length) {
+            showHistoryFeedback(
+                "El historial se limpió. Las actividades siguen guardadas en Supabase."
+            );
+        } else {
+            showHistoryFeedback(
+                `Se ocultaron ${hiddenActivities.length} de ${finalizedActivities.length} actividades. Verifica los permisos UPDATE de Supabase.`,
+                true
+            );
+        }
+    } catch (error) {
+        console.error("No se pudieron ocultar las actividades finalizadas.", error);
+        showHistoryFeedback(error.message, true);
+        clearHistoryButton.disabled = false;
+    }
 }
 
 function populateCompanyFilter() {
@@ -467,6 +783,33 @@ async function loadActivities() {
 
 searchInput.addEventListener("input", renderActivities);
 companyFilter.addEventListener("change", renderActivities);
+historyButton.addEventListener("click", () => {
+    renderFinalizedHistory();
+    if (typeof historyDialog.showModal === "function") {
+        historyDialog.showModal();
+    } else {
+        historyDialog.setAttribute("open", "");
+    }
+});
+clearHistoryButton.addEventListener("click", openClearHistoryConfirmation);
+confirmClearHistoryButton.addEventListener("click", () => {
+    clearHistoryConfirmDialog.close();
+    clearFinalizedHistory();
+});
+document.getElementById("cancelClearHistory").addEventListener("click", () => {
+    clearHistoryConfirmDialog.close();
+});
+clearHistoryConfirmDialog.addEventListener("click", event => {
+    if (event.target === clearHistoryConfirmDialog) {
+        clearHistoryConfirmDialog.close();
+    }
+});
+document.getElementById("closeActivityHistory").addEventListener("click", () => {
+    historyDialog.close();
+});
+historyDialog.addEventListener("click", event => {
+    if (event.target === historyDialog) historyDialog.close();
+});
 newActivityStatus.addEventListener("change", updateCustomStatusVisibility);
 newActivityCustomStatus.addEventListener("input", () =>
     newActivityCustomStatus.setCustomValidity("")

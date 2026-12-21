@@ -38,10 +38,21 @@
                         <p class="text-muted mb-0">Actividades registradas en Supabase.</p>
                     </div>
                 </div>
-                <button type="button" id="reloadActivities" class="btn btn-outline-primary px-4">
-                    <i class="bi bi-arrow-clockwise me-2"></i>
-                    Actualizar
-                </button>
+                <div class="d-flex flex-wrap justify-content-end align-items-center gap-2">
+                    <button
+                        type="button"
+                        id="toggleActivityHistory"
+                        class="btn btn-outline-secondary px-4"
+                        aria-pressed="false"
+                    >
+                        <i class="bi bi-clock-history me-2"></i>
+                        Historial de finalizadas
+                    </button>
+                    <button type="button" id="reloadActivities" class="btn btn-outline-primary px-4">
+                        <i class="bi bi-arrow-clockwise me-2"></i>
+                        Actualizar
+                    </button>
+                </div>
             </section>
 
             <section class="mb-4">
@@ -69,7 +80,7 @@
 
             <section class="employees-list-section">
                 <div class="employees-list-header">
-                    <h5 class="fw-semibold mb-0">Registro de actividades</h5>
+                    <h5 id="activitiesListTitle" class="fw-semibold mb-0">Registro de actividades</h5>
                     <span id="activityCount" class="text-muted small">0 actividades</span>
                 </div>
 
@@ -148,7 +159,6 @@
                             <option value="Programado">Programado</option>
                             <option value="En proceso">En proceso</option>
                             <option value="En espera de autorización">En espera de autorización</option>
-                            <option value="Finalizado">Finalizado</option>
                             <option value="__otro__">Otro...</option>
                         </select>
                         <input
@@ -191,6 +201,96 @@
                 </form>
             </section>
         </main>
+
+        <dialog
+            id="activitiesHistoryDialog"
+            class="activity-history-dialog"
+            aria-labelledby="activityHistoryTitle"
+        >
+            <header class="activity-history-header">
+                <div>
+                    <span class="activity-history-eyebrow">Historial</span>
+                    <h2 id="activityHistoryTitle">Actividades finalizadas</h2>
+                </div>
+                <div class="activity-history-actions">
+                    <button
+                        type="button"
+                        id="clearFinalizedActivities"
+                        class="btn btn-outline-danger"
+                        disabled
+                    >
+                        <i class="bi bi-trash3 me-2"></i>
+                        Limpiar
+                    </button>
+                    <button
+                        type="button"
+                        id="closeActivityHistory"
+                        class="btn-close"
+                        aria-label="Cerrar historial"
+                    ></button>
+                </div>
+            </header>
+
+            <div
+                id="activityHistoryFeedback"
+                class="alert mb-3"
+                role="status"
+                aria-live="polite"
+                hidden
+            ></div>
+
+            <div class="activity-history-count text-muted small mb-3">
+                <span id="finalizedActivityCount">0 actividades finalizadas</span>
+            </div>
+
+            <div class="employees-table-wrapper">
+                <table class="employees-table employee-directory-table activities-table activity-history-table">
+                    <thead>
+                        <tr>
+                            <th>Empresa</th>
+                            <th>Actividad</th>
+                            <th>Responsable</th>
+                            <th>Notas</th>
+                            <th>Fecha de finalización</th>
+                            <th>Status</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody id="finalizedActivitiesTableBody"></tbody>
+                </table>
+            </div>
+
+            <div id="finalizedActivitiesEmpty" class="employees-empty d-none">
+                <i class="bi bi-archive"></i>
+                <h5>No hay actividades finalizadas</h5>
+                <p>Las actividades que finalices aparecerán aquí.</p>
+            </div>
+        </dialog>
+
+        <dialog
+            id="clearHistoryConfirmDialog"
+            class="activity-confirm-dialog"
+            aria-labelledby="clearHistoryConfirmTitle"
+        >
+            <div class="activity-confirm-content">
+                <span class="activity-confirm-icon" aria-hidden="true">
+                    <i class="bi bi-archive"></i>
+                </span>
+                <div>
+                    <h2 id="clearHistoryConfirmTitle">Limpiar historial</h2>
+                    <p id="clearHistoryConfirmMessage" class="mb-0"></p>
+                </div>
+            </div>
+            <div class="activity-confirm-actions">
+                <button type="button" id="cancelClearHistory" class="btn btn-light">
+                    Cancelar
+                </button>
+                <button type="button" id="confirmClearHistory" class="btn btn-danger">
+                    <i class="bi bi-trash3 me-2" aria-hidden="true"></i>
+                    Limpiar historial
+                </button>
+            </div>
+        </dialog>
 
         <script type="module" src="js/activities.js"></script>
     </body>

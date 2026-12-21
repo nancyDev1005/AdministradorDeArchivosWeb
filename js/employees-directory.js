@@ -1,4 +1,5 @@
 import {
+    createEmployee,
     loadEmployeeDirectoryData,
     updateEmployee
 } from "../database/equipment-api.js";
@@ -16,6 +17,7 @@ const statusMessage = document.getElementById("employeesStatus");
 const errorMessage = document.getElementById("employeesError");
 const employeeCount = document.getElementById("employeeCount");
 const searchInput = document.getElementById("employeeSearch");
+const sortSelect = document.getElementById("employeeSort");
 const companyFilter = document.getElementById("companyFilter");
 const emptyTitle = document.querySelector("#employeesEmpty h5");
 const emptyDescription = document.querySelector("#employeesEmpty p");
@@ -28,6 +30,7 @@ let employees = [];
 let companies = [];
 let employeeEmails = [];
 let officeAccounts = [];
+let kasperskyAccounts = [];
 let equipment = [];
 let selectedEmployeeId = null;
 
@@ -37,9 +40,37 @@ function displayValue(value) {
         : String(value);
 }
 
+function addEmployeeDisplayValues(employee) {
+    const account = officeAccounts.find(item =>
+        String(item.id_cuenta) === String(employee.cuentaoffice_empleado)
+    );
+    const kaspersky = employee.kaspersky || kasperskyAccounts.find(item =>
+        String(item.id_kas) === String(employee.kaspersky_empleado)
+    );
+    const accountId = employee.cuentaoffice_empleado;
+    const accountName = String(account?.cuenta ?? "").trim();
+    const kasperskyAccount = String(kaspersky?.cuenta_kas ?? "").trim();
+    const kasperskyLicense = String(kaspersky?.licencia_kas ?? "").trim();
+
+    return {
+        ...employee,
+        kaspersky: kaspersky ?? null,
+        cuentaoffice: accountName,
+        cuentaofficeDisplay: accountName || (
+            accountId !== null && accountId !== undefined && String(accountId).trim()
+                ? `No se encontró cuenta para el ID ${accountId}`
+                : "Sin cuenta asignada"
+        ),
+        kasperskyDisplay: `${kasperskyAccount || "Sin cuenta asignada"} · Licencia: ${
+            kasperskyLicense || "Sin licencia asignada"
+        }`
+    };
+}
+
 function renderEmployees(search = searchInput.value) {
     const query = search.trim().toLocaleLowerCase();
     const companyId = companyFilter.value;
+    const sortField = sortSelect.value === "id" ? "id_empleado" : "nombre_empleado";
     const filteredEmployees = employees.filter(employee => {
         const matchingEmails = getEmployeeEmails(employee, companyId);
         const matchesSearch = employeeFields.some(([field]) =>
@@ -51,7 +82,13 @@ function renderEmployees(search = searchInput.value) {
         );
         const matchesCompany = !companyId || matchingEmails.length > 0;
         return matchesSearch && matchesCompany;
-    });
+    }).sort((first, second) =>
+        String(first[sortField] ?? "").localeCompare(
+            String(second[sortField] ?? ""),
+            "es",
+            { numeric: sortField === "id_empleado", sensitivity: "base" }
+        )
+    );
 
     tableBody.replaceChildren();
 
@@ -179,6 +216,7 @@ function renderEmployeeDetails(employee) {
     appendDetail("Área", employee.area_empleado);
     appendDetail("Cargo", employee.cargo_empleado);
     appendDetail("Cuenta de Office", employee.cuentaofficeDisplay);
+    appendDetail("Cuenta de Kaspersky", employee.kasperskyDisplay);
 
     const assignedEquipment = getEmployeeEquipment(employee);
     appendDetail(
@@ -223,8 +261,9 @@ function addEmployeeEditorField(form, field, labelText, value) {
     form.querySelector(".employee-editor-grid").appendChild(label);
 }
 
-function renderEmployeeEditor(employee) {
-    dialogEyebrow.textContent = "Editar empleado";
+function renderEmployeeEditor(employee, isNew = false) {
+    const currentEmployee = employee ?? {};
+    dialogEyebrow.textContent = isNew ? "Nuevo empleado" : "Editar empleado";
     dialogContent.replaceChildren();
     const form = document.createElement("form");
     form.className = "employee-editor-form";
@@ -238,9 +277,9 @@ function renderEmployeeEditor(employee) {
     section.append(heading, grid);
     form.appendChild(section);
 
-    addEmployeeEditorField(form, "nombre_empleado", "Nombre", employee.nombre_empleado);
-    addEmployeeEditorField(form, "area_empleado", "Área", employee.area_empleado);
-    addEmployeeEditorField(form, "cargo_empleado", "Cargo", employee.cargo_empleado);
+    addEmployeeEditorField(form, "nombre_empleado", "Nombre", currentEmployee.nombre_empleado);
+    addEmployeeEditorField(form, "area_empleado", "Área", currentEmployee.area_empleado);
+    addEmployeeEditorField(form, "cargo_empleado", "Cargo", currentEmployee.cargo_empleado);
 
     const accountLabel = document.createElement("label");
     accountLabel.className = "employee-editor-field";
@@ -256,9 +295,9 @@ function renderEmployeeEditor(employee) {
             String(account.id_cuenta)
         ));
     });
-    const currentAccountId = employee.cuentaoffice_empleado == null
+    const currentAccountId = currentEmployee.cuentaoffice_empleado == null
         ? ""
-        : String(employee.cuentaoffice_empleado);
+        : String(currentEmployee.cuentaoffice_empleado);
     if (
         currentAccountId &&
         !Array.from(accountSelect.options).some(option => option.value === currentAccountId)
@@ -271,6 +310,27 @@ function renderEmployeeEditor(employee) {
     accountSelect.value = currentAccountId;
     accountLabel.append(accountCaption, accountSelect);
     grid.appendChild(accountLabel);
+
+    if (isNew) {
+        const kasperskyLabel = document.createElement("label");
+        kasperskyLabel.className = "employee-editor-field";
+        const kasperskyCaption = document.createElement("span");
+        kasperskyCaption.textContent = "Cuenta de Kaspersky";
+        const kasperskySelect = document.createElement("select");
+        kasperskySelect.className = "form-select";
+        kasperskySelect.name = "kaspersky_empleado";
+        kasperskySelect.add(new Option("Sin cuenta asignada", ""));
+        kasperskyAccounts.forEach(account => {
+            const accountName = displayValue(account.cuenta_kas, `ID ${account.id_kas}`);
+            const license = String(account.licencia_kas ?? "").trim();
+            kasperskySelect.add(new Option(
+                license ? `${accountName} · Licencia: ${license}` : accountName,
+                String(account.id_kas)
+            ));
+        });
+        kasperskyLabel.append(kasperskyCaption, kasperskySelect);
+        grid.appendChild(kasperskyLabel);
+    }
 
     const error = document.createElement("p");
     error.className = "text-danger employee-editor-error";
@@ -286,15 +346,19 @@ function renderEmployeeEditor(employee) {
     const saveButton = document.createElement("button");
     saveButton.type = "submit";
     saveButton.className = "employee-editor-save";
-    saveButton.textContent = "Guardar cambios";
+    saveButton.textContent = isNew ? "Añadir empleado" : "Guardar cambios";
     actions.append(cancelButton, saveButton);
     form.append(error, actions);
     dialogContent.appendChild(form);
     dialogContent.classList.add("is-editing");
 
     cancelButton.addEventListener("click", () => {
-        dialogName.textContent = displayValue(employee.nombre_empleado);
-        renderEmployeeDetails(employee);
+        if (isNew) {
+            employeeDialog.close();
+            return;
+        }
+        dialogName.textContent = displayValue(currentEmployee.nombre_empleado);
+        renderEmployeeDetails(currentEmployee);
     });
 
     form.addEventListener("submit", async event => {
@@ -306,36 +370,45 @@ function renderEmployeeEditor(employee) {
             nombre_empleado: String(formData.get("nombre_empleado") || "").trim(),
             area_empleado: String(formData.get("area_empleado") || "").trim() || null,
             cargo_empleado: String(formData.get("cargo_empleado") || "").trim() || null,
-            cuentaoffice_empleado: formData.get("cuentaoffice_empleado") || null
+            cuentaoffice_empleado: formData.get("cuentaoffice_empleado") || null,
+            ...(isNew
+                ? { kaspersky_empleado: formData.get("kaspersky_empleado") || null }
+                : {})
         };
 
         try {
-            const updated = await updateEmployee(employee.id_empleado, changes);
-            const account = officeAccounts.find(item =>
-                String(item.id_cuenta) === String(updated.cuentaoffice_empleado)
-            );
-            const updatedEmployee = {
-                ...employee,
-                ...updated,
-                cuentaoffice: account?.cuenta || "",
-                cuentaofficeDisplay: account?.cuenta || (
-                    updated.cuentaoffice_empleado !== null &&
-                    updated.cuentaoffice_empleado !== undefined &&
-                    String(updated.cuentaoffice_empleado).trim() !== ""
-                        ? `No se encontró cuenta para el ID ${updated.cuentaoffice_empleado}`
-                        : "Sin cuenta asignada"
-                )
-            };
-            const index = employees.findIndex(item =>
-                String(item.id_empleado) === String(employee.id_empleado)
-            );
-            employees[index] = updatedEmployee;
+            const savedEmployee = isNew
+                ? await createEmployee(changes)
+                : {
+                    ...currentEmployee,
+                    ...await updateEmployee(currentEmployee.id_empleado, changes)
+                };
+            const updatedEmployee = addEmployeeDisplayValues(savedEmployee);
+            if (isNew) {
+                employees.push(updatedEmployee);
+                searchInput.value = "";
+                companyFilter.value = "";
+            } else {
+                const index = employees.findIndex(item =>
+                    String(item.id_empleado) === String(currentEmployee.id_empleado)
+                );
+                employees[index] = updatedEmployee;
+            }
             renderEmployees();
+            selectedEmployeeId = String(updatedEmployee.id_empleado);
+            editButton.hidden = false;
             dialogName.textContent = displayValue(updatedEmployee.nombre_empleado);
             renderEmployeeDetails(updatedEmployee);
-            showEmployeeDialogMessage("Los cambios se guardaron correctamente.");
+            showEmployeeDialogMessage(isNew
+                ? "El empleado se agregó correctamente."
+                : "Los cambios se guardaron correctamente.");
         } catch (saveError) {
-            console.error("No se pudo actualizar el empleado en Supabase.", saveError);
+            console.error(
+                isNew
+                    ? "No se pudo crear el empleado en Supabase."
+                    : "No se pudo actualizar el empleado en Supabase.",
+                saveError
+            );
             error.textContent = saveError.message;
             error.hidden = false;
         } finally {
@@ -364,6 +437,7 @@ async function loadEmployees() {
         companies = data.companies;
         employeeEmails = data.emails;
         officeAccounts = data.officeAccounts;
+        kasperskyAccounts = data.kasperskyAccounts;
         equipment = data.equipment;
         populateCompanyFilter();
         renderEmployees();
@@ -382,11 +456,26 @@ searchInput.addEventListener("input", () => {
     renderEmployees(searchInput.value);
 });
 
+sortSelect.addEventListener("change", () => {
+    renderEmployees();
+});
+
 companyFilter.addEventListener("change", () => {
     renderEmployees();
 });
 
 document.getElementById("reloadEmployees").addEventListener("click", loadEmployees);
+document.getElementById("addEmployeeButton").addEventListener("click", () => {
+    selectedEmployeeId = null;
+    editButton.hidden = true;
+    dialogName.textContent = "Nuevo empleado";
+    renderEmployeeEditor(null, true);
+    if (typeof employeeDialog.showModal === "function") {
+        employeeDialog.showModal();
+    } else {
+        employeeDialog.setAttribute("open", "");
+    }
+});
 editButton.addEventListener("click", () => {
     const employee = employees.find(item =>
         String(item.id_empleado) === selectedEmployeeId

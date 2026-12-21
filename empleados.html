@@ -38,14 +38,20 @@
                         <p class="text-muted mb-0">Datos consultados desde Supabase.</p>
                     </div>
                 </div>
-                <button type="button" id="reloadEmployees" class="btn btn-outline-primary px-4">
-                    <i class="bi bi-arrow-clockwise me-2"></i>
-                    Actualizar
-                </button>
+                <div class="d-flex flex-wrap justify-content-end align-items-center gap-2">
+                    <button type="button" id="addEmployeeButton" class="btn btn-primary px-4">
+                        <i class="bi bi-person-plus me-2"></i>
+                        Añadir empleado
+                    </button>
+                    <button type="button" id="reloadEmployees" class="btn btn-outline-primary px-4">
+                        <i class="bi bi-arrow-clockwise me-2"></i>
+                        Actualizar
+                    </button>
+                </div>
             </section>
 
             <section class="mb-4">
-                <div class="employees-toolbar">
+                <div class="employees-toolbar employee-directory-toolbar">
                     <div class="search-container employees-search">
                         <i class="bi bi-search"></i>
                         <input
@@ -55,6 +61,11 @@
                             placeholder="Buscar por nombre, área, cargo, cuenta o correo..."
                         >
                     </div>
+
+                    <select id="employeeSort" class="form-select employees-filter" aria-label="Ordenar empleados">
+                        <option value="name">Ordenar por nombre</option>
+                        <option value="id">Ordenar por ID</option>
+                    </select>
 
                     <select id="companyFilter" class="form-select employees-filter" aria-label="Filtrar por empresa">
                         <option value="">Todas las empresas</option>

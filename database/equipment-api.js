@@ -69,6 +69,8 @@ function addOfficeAccountDetails(employees, accounts) {
             ? ""
             : String(employee.cuentaoffice_empleado).trim();
         const accountName = String(accountsById.get(accountId) ?? "").trim();
+        const kasperskyAccount = String(employee.kaspersky?.cuenta_kas ?? "").trim();
+        const kasperskyLicense = String(employee.kaspersky?.licencia_kas ?? "").trim();
 
         return {
             ...employee,
@@ -77,14 +79,21 @@ function addOfficeAccountDetails(employees, accounts) {
                 accountId
                     ? `No se encontró cuenta para el ID ${accountId}`
                     : "Sin cuenta asignada"
-            )
+            ),
+            kasperskyDisplay: `${kasperskyAccount || "Sin cuenta asignada"} · Licencia: ${
+                kasperskyLicense || "Sin licencia asignada"
+            }`
         };
     });
 }
 
 async function loadEmployeesWithOfficeAccounts() {
     const employees = await requestTable("empleados", {
-        select: "id_empleado,nombre_empleado,area_empleado,cargo_empleado,cuentaoffice_empleado,kaspersky",
+        select: [
+            "id_empleado,nombre_empleado,area_empleado,cargo_empleado",
+            "cuentaoffice_empleado,kaspersky_empleado",
+            "kaspersky(id_kas,cuenta_kas,licencia_kas,vencimiento_kas)"
+        ].join(","),
         order: "nombre_empleado.asc"
     });
 
@@ -138,9 +147,13 @@ export async function loadEquipmentData() {
 }
 
 export async function loadEmployeeDirectoryData() {
-    const [employees, companies, emails, officeAccounts, equipment] = await Promise.all([
+    const [employees, companies, emails, officeAccounts, kasperskyAccounts, equipment] = await Promise.all([
         requestTable("empleados", {
-            select: "id_empleado,nombre_empleado,area_empleado,cargo_empleado,cuentaoffice_empleado",
+            select: [
+                "id_empleado,nombre_empleado,area_empleado,cargo_empleado",
+                "cuentaoffice_empleado,kaspersky_empleado",
+                "kaspersky(id_kas,cuenta_kas,licencia_kas,vencimiento_kas)"
+            ].join(","),
             order: "nombre_empleado.asc"
         }),
         requestTable("empresas", {
@@ -155,6 +168,10 @@ export async function loadEmployeeDirectoryData() {
             select: "id_cuenta,cuenta",
             order: "id_cuenta.asc"
         }),
+        requestTable("kaspersky", {
+            select: "id_kas,cuenta_kas,licencia_kas,vencimiento_kas",
+            order: "cuenta_kas.asc"
+        }),
         requestTable("equipos", {
             select: "id_equipo,nombre_equipo,responsable_equipo",
             order: "id_equipo.asc"
@@ -166,6 +183,7 @@ export async function loadEmployeeDirectoryData() {
         !Array.isArray(companies) ||
         !Array.isArray(emails) ||
         !Array.isArray(officeAccounts) ||
+        !Array.isArray(kasperskyAccounts) ||
         !Array.isArray(equipment)
     ) {
         throw new Error("Supabase devolvió datos del directorio con un formato inesperado.");
@@ -176,6 +194,7 @@ export async function loadEmployeeDirectoryData() {
         companies,
         emails,
         officeAccounts,
+        kasperskyAccounts,
         equipment
     };
 }
@@ -194,6 +213,26 @@ export async function updateEmployee(id, changes) {
     if (!Array.isArray(rows) || rows.length !== 1) {
         throw new Error(
             "No se actualizó el empleado. Revisa que exista y que RLS permita actualizarlo."
+        );
+    }
+
+    return rows[0];
+}
+
+export async function createEmployee(employee) {
+    const rows = await requestTable(
+        "empleados",
+        {},
+        {
+            method: "POST",
+            headers: { Prefer: "return=representation" },
+            body: JSON.stringify(employee)
+        }
+    );
+
+    if (!Array.isArray(rows) || rows.length !== 1) {
+        throw new Error(
+            "No se creó el empleado. Revisa que Supabase permita insertar registros y que el ID se genere automáticamente."
         );
     }
 

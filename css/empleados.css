@@ -58,6 +58,10 @@
     min-width: 920px;
 }
 
+.employees-toolbar.employee-directory-toolbar {
+    grid-template-columns: minmax(260px, 1fr) repeat(2, 190px);
+}
+
 .employee-directory-dialog {
     width: calc(100vw - 48px);
     max-width: 900px;
@@ -364,6 +368,10 @@
 }
 
 @media (max-width: 767.98px) {
+    .employees-toolbar.employee-directory-toolbar {
+        grid-template-columns: 1fr;
+    }
+
     .employee-summary {
         grid-template-columns: 1fr;
     }
@@ -400,5 +408,11 @@
         overflow: hidden;
         clip: rect(0, 0, 0, 0);
         white-space: nowrap;
+    }
+}
+
+@media (min-width: 768px) and (max-width: 991.98px) {
+    .employees-toolbar.employee-directory-toolbar {
+        grid-template-columns: minmax(220px, 1fr) repeat(2, 170px);
     }
 }

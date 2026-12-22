@@ -153,7 +153,7 @@ export async function loadEquipmentMaintenanceData() {
             order: "id_equipo.asc"
         }),
         requestTable("empleados", {
-            select: "id_empleado,nombre_empleado,area_empleado",
+            select: "id_empleado,nombre_empleado,cargo_empleado,area_empleado",
             order: "nombre_empleado.asc"
         })
     ]);

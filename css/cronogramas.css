@@ -69,6 +69,48 @@
     border-radius:10px;
 }
 
+.cr-maintenance-log-form {
+    display:grid;
+    grid-template-columns:repeat(4,minmax(130px,1fr));
+    align-items:end;
+    gap:12px;
+    padding:16px;
+    background:#f6f8fb;
+    border:1px solid #dde3ec;
+    border-radius:10px;
+}
+
+.cr-maintenance-log-form .form-label {
+    margin-bottom:0;
+    font-weight:600;
+}
+
+.cr-maintenance-log-form .form-control,
+.cr-maintenance-log-form .form-select {
+    margin-top:6px;
+    font-weight:400;
+}
+
+.cr-maintenance-log-form .cr-log-observations-input {
+    grid-column:span 2;
+}
+
+.cr-maintenance-log-table {
+    min-width:1750px;
+}
+
+.cr-maintenance-log-table th:not(:nth-child(-n+6)),
+.cr-maintenance-log-table td:not(:nth-child(-n+6)) {
+    text-align:center;
+}
+
+.cr-maintenance-log-table .cr-log-observations {
+    min-width:220px;
+    max-width:360px;
+    text-align:left !important;
+    white-space:normal;
+}
+
 .cr-printer-form .form-label {
     margin-bottom:0;
     font-weight:600;
@@ -322,7 +364,12 @@
 @media (max-width: 767.98px) {
     .cr-backup-form,
     .cr-printer-form,
+    .cr-maintenance-log-form,
     .cr-activity-form {
         grid-template-columns:1fr;
+    }
+
+    .cr-maintenance-log-form .cr-log-observations-input {
+        grid-column:auto;
     }
 }

@@ -116,7 +116,7 @@ function addPriorityCell(row, ticket) {
 
     const select = document.createElement("select");
     select.className = "ticket-priority-select";
-    select.setAttribute("aria-label", `Cambiar prioridad del ticket ${ticket.id}`);
+    select.setAttribute("aria-label", `Cambiar prioridad del ticket ${ticket.folio}`);
     ["alto", "medio", "bajo"].forEach(priority => {
         const label = priority.charAt(0).toLocaleUpperCase() + priority.slice(1);
         select.add(new Option(label, priority));
@@ -166,7 +166,7 @@ function showTicketStatus(ticket, cell) {
     if (ticketStatuses.includes(status)) {
         const select = document.createElement("select");
         select.className = "ticket-status-select";
-        select.setAttribute("aria-label", `Cambiar estado del ticket ${ticket.id}`);
+        select.setAttribute("aria-label", `Cambiar estado del ticket ${ticket.folio}`);
         ticketStatuses.forEach(value => {
             select.add(new Option(value === "en revisión" ? "En revisión" : "Nuevo", value));
         });
@@ -185,7 +185,7 @@ function showTicketStatus(ticket, cell) {
     closeButton.type = "button";
     closeButton.className = "btn btn-sm btn-outline-success ticket-close-button";
     closeButton.textContent = "Cerrar";
-    closeButton.setAttribute("aria-label", `Cerrar ticket ${ticket.id}`);
+    closeButton.setAttribute("aria-label", `Cerrar ticket ${ticket.folio}`);
     closeButton.addEventListener("click", () => openCloseTicketDialog(ticket));
     actions.appendChild(closeButton);
     cell.appendChild(actions);
@@ -198,7 +198,7 @@ async function saveTicketStatus(ticket, select, statusControl) {
     errorMessage.hidden = true;
 
     try {
-        const updated = await updateTicket(ticket.id, { estado: select.value });
+        const updated = await updateTicket(ticket.folio, { estado: select.value });
         replaceTicket(updated);
         populateStatusFilter();
         renderTickets();
@@ -221,7 +221,7 @@ async function saveTicketPriority(ticket, select, priorityControl) {
     errorMessage.hidden = true;
 
     try {
-        const updated = await updateTicket(ticket.id, { prioridad: select.value });
+        const updated = await updateTicket(ticket.folio, { prioridad: select.value });
         replaceTicket(updated);
         renderTickets();
     } catch (error) {
@@ -235,7 +235,7 @@ async function saveTicketPriority(ticket, select, priorityControl) {
 }
 
 function replaceTicket(updatedTicket) {
-    const index = tickets.findIndex(ticket => String(ticket.id) === String(updatedTicket.id));
+    const index = tickets.findIndex(ticket => String(ticket.folio) === String(updatedTicket.folio));
     if (index !== -1) tickets[index] = { ...tickets[index], ...updatedTicket };
 }
 
@@ -332,7 +332,7 @@ function populateStatusFilter() {
 
 function createTicketRow(ticket) {
     const row = document.createElement("tr");
-    addCell(row, "Ticket", displayValue(ticket.id));
+    addCell(row, "Ticket", displayValue(ticket.folio));
     addCell(row, "Tema de ayuda", displayValue(ticket.tema_ayuda));
     addPriorityCell(row, ticket);
     addCell(row, "Detalle", displayValue(ticket.detalle));
@@ -399,7 +399,7 @@ function renderTickets() {
             "correo_electronico"
         );
         const searchable = [
-            ticket.id,
+            ticket.folio,
             ticket.tema_ayuda,
             ticket.prioridad,
             ticket.detalle,

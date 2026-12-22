@@ -15,14 +15,41 @@
     grid-template-columns: minmax(260px, 1fr) 220px;
 }
 
-.tickets-table td:nth-child(3) {
+.ticket-history-toolbar {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(200px, 240px));
+    align-items: end;
+    gap: 12px;
+    padding: 16px 20px;
+}
+
+.ticket-history-filter-label {
+    display: grid;
+    gap: 6px;
+    color: #202a36;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.ticket-history-filter-label[hidden] {
+    display: none;
+}
+
+.ticket-history-filter-label .form-select,
+.ticket-history-filter-label .form-control {
+    min-height: 42px;
+    border-color: #dce3eb;
+    border-radius: 10px;
+}
+
+.tickets-table td:nth-child(4) {
     min-width: 240px;
     max-width: 520px;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
 }
 
-.tickets-table td:nth-child(9) {
+.tickets-table td:nth-child(10) {
     min-width: 220px;
     max-width: 420px;
     white-space: pre-wrap;
@@ -33,6 +60,59 @@
     display: block;
     margin-top: 3px;
     color: #69778a;
+}
+
+.ticket-priority-control {
+    position: relative;
+    display: inline-flex;
+    border-radius: 999px;
+}
+
+.ticket-priority-control::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    right: 10px;
+    width: 6px;
+    height: 6px;
+    border-right: 1.5px solid currentColor;
+    border-bottom: 1.5px solid currentColor;
+    transform: translateY(-70%) rotate(45deg);
+    pointer-events: none;
+}
+
+.ticket-priority-select {
+    min-width: 90px;
+    appearance: none;
+    padding: 5px 25px 5px 10px;
+    border: 0;
+    border-radius: 999px;
+    color: inherit;
+    background: transparent;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.ticket-priority-control[data-priority="alto"] {
+    color: #a33535;
+    background: #fdecec;
+}
+
+.ticket-priority-control[data-priority="medio"] {
+    color: #926516;
+    background: #fff7e6;
+}
+
+.ticket-priority-control[data-priority="bajo"] {
+    color: #428653;
+    background: #eef7f0;
+}
+
+.ticket-priority-control:focus-within {
+    outline: 2px solid rgba(23, 105, 194, 0.3);
+    outline-offset: 2px;
 }
 
 .ticket-status-actions {
@@ -253,6 +333,10 @@
     }
 
     .ticket-toolbar {
+        grid-template-columns: 1fr;
+    }
+
+    .ticket-history-toolbar {
         grid-template-columns: 1fr;
     }
 

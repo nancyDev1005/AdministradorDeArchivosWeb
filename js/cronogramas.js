@@ -280,6 +280,7 @@ function renderizarPanelRespaldos() {
             </div>
             <span class="badge text-bg-primary">12 respaldos al año por equipo</span>
         </div>
+        <div id="cronogramaStatus" class="alert alert-info mb-3" role="status" aria-live="polite" hidden></div>
         <form id="backupDeviceForm" class="cr-backup-form mb-4">
             <label class="form-label">
                 ID
@@ -343,6 +344,7 @@ function renderizarPanelImpresoras() {
             <span class="badge text-bg-success">12 mantenimientos al año por impresora</span>
         </div>
         <div class="alert alert-warning" role="note">Esta programación puede variar por petición de la misma área por fallas en el equipo, realizando el inmediato mantenimiento de los mismos.</div>
+        <div id="cronogramaStatus" class="alert alert-info mb-3" role="status" aria-live="polite" hidden></div>
         <form id="printerForm" class="cr-printer-form mb-4">
             <label class="form-label">
                 ID
@@ -431,6 +433,7 @@ function renderizarPanelComputadoras() {
             <span class="badge text-bg-warning">P = programado · A = aplicado</span>
         </div>
         <div class="alert alert-warning" role="note">Esta programación puede variar por petición de la misma área por fallas en el equipo, realizando el inmediato mantenimiento de los mismos.</div>
+        <div id="cronogramaStatus" class="alert alert-info mb-3" role="status" aria-live="polite" hidden></div>
         <div class="table-responsive cr-backup-table-wrap">
             <table class="table table-bordered table-hover align-middle mb-0 cr-backup-table">
                 <thead>
@@ -451,8 +454,8 @@ async function cargarRespaldos() {
     const requestId = ++solicitudRespaldo;
     cargandoRespaldos = true;
     mesesCompletados = new Set();
-    mostrarMensaje("Cargando equipos y respaldos…");
     renderizarPanelRespaldos();
+    mostrarMensaje("Cargando equipos y respaldos…");
 
     try {
         const result = await loadBackupSchedule(anio);
@@ -462,15 +465,15 @@ async function cargarRespaldos() {
             `${item.equipo_id}:${item.mes}`
         ));
         cargandoRespaldos = false;
-        mostrarMensaje("");
         renderizarPanelRespaldos();
+        mostrarMensaje("");
         return true;
     } catch (error) {
         if (requestId !== solicitudRespaldo) return;
         console.error("No se pudo cargar el cronograma de respaldos.", error);
         cargandoRespaldos = false;
-        mostrarMensaje(`${error.message} Ejecuta database/backup-schedule.sql en Supabase y revisa sus políticas RLS.`, "danger");
         renderizarPanelRespaldos();
+        mostrarMensaje(`${error.message} Ejecuta database/backup-schedule.sql en Supabase y revisa sus políticas RLS.`, "danger");
         return false;
     }
 }
@@ -480,8 +483,8 @@ async function cargarMantenimientoImpresoras() {
     const year = anio;
     cargandoImpresoras = true;
     mantenimientosImpresoras = new Set();
-    mostrarMensaje("Cargando impresoras y mantenimientos…");
     renderizarPanelImpresoras();
+    mostrarMensaje("Cargando impresoras y mantenimientos…");
 
     try {
         const result = await loadPrinterMaintenance(year);
@@ -491,15 +494,15 @@ async function cargarMantenimientoImpresoras() {
             `${item.impresora_id}:${item.mes}`
         ));
         cargandoImpresoras = false;
-        mostrarMensaje("");
         renderizarPanelImpresoras();
+        mostrarMensaje("");
         return true;
     } catch (error) {
         if (requestId !== solicitudImpresoras) return;
         console.error("No se pudo cargar el mantenimiento de impresoras.", error);
         cargandoImpresoras = false;
-        mostrarMensaje(`${error.message} Ejecuta database/backup-schedule.sql en Supabase y revisa sus políticas RLS.`, "danger");
         renderizarPanelImpresoras();
+        mostrarMensaje(`${error.message} Ejecuta database/backup-schedule.sql en Supabase y revisa sus políticas RLS.`, "danger");
         return false;
     }
 }
@@ -510,8 +513,8 @@ async function cargarMantenimientoComputadoras() {
     cargandoComputo = true;
     mesesProgramadosComputo = new Set();
     mesesAplicadosComputo = new Set();
-    mostrarMensaje("Cargando equipos y meses programados…");
     renderizarPanelComputadoras();
+    mostrarMensaje("Cargando equipos y meses programados…");
 
     try {
         const result = await loadComputerMaintenanceSchedule(year);
@@ -524,17 +527,17 @@ async function cargarMantenimientoComputadoras() {
             .filter(item => item.aplicado_en)
             .map(item => `${item.equipo_id}:${item.mes}`));
         cargandoComputo = false;
-        mostrarMensaje("");
         renderizarPanelComputadoras();
         renderizarCalendario();
+        mostrarMensaje("");
         return true;
     } catch (error) {
         if (requestId !== solicitudComputo) return;
         console.error("No se pudo cargar la programación de mantenimiento de equipos de cómputo.", error);
         cargandoComputo = false;
-        mostrarMensaje(`${error.message} Ejecuta database/backup-schedule.sql en Supabase y revisa sus políticas RLS.`, "danger");
         renderizarPanelComputadoras();
         renderizarCalendario();
+        mostrarMensaje(`${error.message} Ejecuta database/backup-schedule.sql en Supabase y revisa sus políticas RLS.`, "danger");
         return false;
     }
 }

@@ -198,7 +198,7 @@ async function saveTicketStatus(ticket, select, statusControl) {
     errorMessage.hidden = true;
 
     try {
-        const updated = await updateTicket(ticket.folio, { estado: select.value });
+        const updated = await updateTicket(ticket.id, { estado: select.value });
         replaceTicket(updated);
         populateStatusFilter();
         renderTickets();
@@ -221,7 +221,7 @@ async function saveTicketPriority(ticket, select, priorityControl) {
     errorMessage.hidden = true;
 
     try {
-        const updated = await updateTicket(ticket.folio, { prioridad: select.value });
+        const updated = await updateTicket(ticket.id, { prioridad: select.value });
         replaceTicket(updated);
         renderTickets();
     } catch (error) {
@@ -235,7 +235,7 @@ async function saveTicketPriority(ticket, select, priorityControl) {
 }
 
 function replaceTicket(updatedTicket) {
-    const index = tickets.findIndex(ticket => String(ticket.folio) === String(updatedTicket.folio));
+    const index = tickets.findIndex(ticket => String(ticket.id) === String(updatedTicket.id));
     if (index !== -1) tickets[index] = { ...tickets[index], ...updatedTicket };
 }
 

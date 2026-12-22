@@ -7,6 +7,27 @@ import {
 
 const MONTH_TABLE = "mantenimiento_equipos_computo_meses";
 
+export async function loadComputerEquipment() {
+    const { equipment, employees } = await loadEquipmentMaintenanceData();
+    const employeesById = new Map(employees.map(employee => [
+        String(employee.id_empleado),
+        employee
+    ]));
+
+    return equipment
+        .filter(item => !/(impresor|printer|multifuncional|copiadora)/i.test(String(item.tipo_equipo ?? "")))
+        .map(item => {
+            const employee = employeesById.get(String(item.responsable_equipo));
+            return {
+                id_equipo: item.id_equipo,
+                etiqueta: item.etiqueta_equipo,
+                responsable: employee?.nombre_empleado || "Sin asignar",
+                cargo: employee?.cargo_empleado || "Sin cargo asignado",
+                area: employee?.area_empleado || "Sin área asignada"
+            };
+        });
+}
+
 async function requestTable(table, query, options = {}) {
     const accessToken = await getAccessToken();
     if (!accessToken) {
@@ -36,8 +57,8 @@ async function requestTable(table, query, options = {}) {
 }
 
 export async function loadComputerMaintenanceSchedule(year) {
-    const [{ equipment, employees }, scheduledMonths] = await Promise.all([
-        loadEquipmentMaintenanceData(),
+    const [computerEquipment, scheduledMonths] = await Promise.all([
+        loadComputerEquipment(),
         requestTable(MONTH_TABLE, {
             select: "equipo_id,anio,mes,aplicado_en",
             anio: `eq.${year}`,
@@ -49,21 +70,6 @@ export async function loadComputerMaintenanceSchedule(year) {
         throw new Error("Supabase devolvió la programación de mantenimiento con un formato inesperado.");
     }
 
-    const employeesById = new Map(employees.map(employee => [
-        String(employee.id_empleado),
-        employee
-    ]));
-    const computerEquipment = equipment
-        .filter(item => !/(impresor|printer|multifuncional|copiadora)/i.test(String(item.tipo_equipo ?? "")))
-        .map(item => {
-            const employee = employeesById.get(String(item.responsable_equipo));
-            return {
-                id_equipo: item.id_equipo,
-                etiqueta: item.etiqueta_equipo,
-                responsable: employee?.nombre_empleado || "Sin asignar",
-                area: employee?.area_empleado || "Sin área asignada"
-            };
-        });
     const equipmentIds = new Set(computerEquipment.map(item => String(item.id_equipo)));
 
     return {

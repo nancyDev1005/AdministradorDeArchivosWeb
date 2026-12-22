@@ -14,6 +14,10 @@ import {
     setComputerMaintenanceMonth
 } from "../database/computer-maintenance-api.js";
 import {
+    createComputerMaintenanceLog,
+    loadComputerMaintenanceLog
+} from "../database/computer-maintenance-log-api.js";
+import {
     createCalendarActivity,
     deleteCalendarActivity,
     loadCalendarActivities,
@@ -25,7 +29,6 @@ const CRONOGRAMAS = [
         nombre: "Cronograma de Respaldos",
         icono: "bi-database-check",
         color: "#1d5fd1",
-        actividad: "Respaldo general de datos",
         meses: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
         dia: 5
     },
@@ -33,7 +36,6 @@ const CRONOGRAMAS = [
         nombre: "Cronograma de Mantenimiento de equipos de impresión",
         icono: "bi-printer",
         color: "#0f7a5f",
-        actividad: "Limpieza y revisión de impresoras",
         meses: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
         dia: 12
     },
@@ -42,11 +44,38 @@ const CRONOGRAMAS = [
         tipo: "computo",
         icono: "bi-pc-display",
         color: "#a8480f",
-        actividad: "Mantenimiento preventivo de computadoras",
         meses: [],
         dia: 19
+    },
+    {
+        nombre: "Bitácora de mantenimiento de equipos de cómputo",
+        tipo: "bitacora",
+        icono: "bi-clipboard2-check",
+        color: "#6b4bb8",
+        meses: []
     }
 ];
+
+const CAMPOS_BITACORA = [
+    { campo: "cpu", nombre: "CPU", opciones: [["revisado", "✓"], ["no_revisado", "✗"]] },
+    { campo: "teclado", nombre: "Teclado", opciones: [["revisado", "✓"], ["no_revisado", "✗"]] },
+    { campo: "mouse", nombre: "Mouse", opciones: [["revisado", "✓"], ["no_revisado", "✗"]] },
+    { campo: "pantalla", nombre: "Pantalla", opciones: [["revisado", "✓"], ["no_revisado", "✗"]] },
+    { campo: "nobreak", nombre: "No break", opciones: [["ok", "OK"], ["no_tiene", "No tiene"]] },
+    { campo: "sistema_operativo", nombre: "S.O.", opciones: [["ok", "OK"], ["no_tiene", "No tiene"]] },
+    { campo: "depuracion_so", nombre: "Depuración S.O.", opciones: [["aplicado", "Aplicado"]] },
+    { campo: "office", nombre: "Office", opciones: [["activado", "Activado"]] },
+    { campo: "antivirus", nombre: "Antivirus", opciones: [["activado", "Activado"]] }
+];
+
+const ETIQUETAS_ESTADO_BITACORA = {
+    revisado: "✓",
+    no_revisado: "✗",
+    ok: "OK",
+    no_tiene: "No tiene",
+    aplicado: "Aplicado",
+    activado: "Activado"
+};
 
 const MESES = Array.from({ length: 12 }, (_, index) =>
     new Date(2000, index, 1).toLocaleDateString("es-MX", { month: "long" })
@@ -67,6 +96,11 @@ let mesesProgramadosComputo = new Set();
 let mesesAplicadosComputo = new Set();
 let solicitudComputo = 0;
 let cargandoComputo = false;
+let registrosBitacora = [];
+let equiposBitacora = [];
+let anioBitacora = new Date().getFullYear();
+let solicitudBitacora = 0;
+let cargandoBitacora = false;
 let actividadesCalendario = [];
 let fechasActividadesCalendario = [];
 let actividadSeleccionada = null;
@@ -216,7 +250,11 @@ function renderizarCronogramas() {
     $("tipos").innerHTML = CRONOGRAMAS.map((cronograma, index) => `
         <button type="button" class="cr-tipo" style="--c:${cronograma.color}" data-i="${index}" aria-pressed="${elegido === index}">
             <i class="bi ${cronograma.icono}"></i>
-            <span><strong>${cronograma.nombre}</strong><small>${index === 2 ? "Meses asignados por equipo" : `${cronograma.meses.length} fechas al año`}</small></span>
+            <span><strong>${cronograma.nombre}</strong><small>${cronograma.tipo === "bitacora"
+                ? "Historial de revisiones por equipo"
+                : index === 2
+                    ? "Meses asignados por equipo"
+                    : `${cronograma.meses.length} fechas al año`}</small></span>
         </button>`).join("");
 
     const panel = $("panel");
@@ -230,6 +268,8 @@ function renderizarCronogramas() {
             renderizarPanelImpresoras();
         } else if (elegido === 2) {
             renderizarPanelComputadoras();
+        } else if (cronograma.tipo === "bitacora") {
+            renderizarPanelBitacora();
         } else {
             panel.innerHTML = `
                 <h4 class="fw-bold">${cronograma.nombre} ${anio}</h4>
@@ -450,6 +490,128 @@ function renderizarPanelComputadoras() {
         </div>`;
 }
 
+function renderizarPanelBitacora() {
+    const equipmentOptions = equiposBitacora.map(equipment => `
+        <option value="${escaparHTML(equipment.id_equipo)}">
+            ${escaparHTML(equipment.id_equipo)} · ${escaparHTML(equipment.etiqueta || "Sin etiqueta")} · ${escaparHTML(equipment.responsable)}
+        </option>`).join("");
+
+    $("panel").innerHTML = `
+        <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
+            <div>
+                <h4 class="fw-bold mb-1">Bitácora de mantenimiento de equipos de cómputo</h4>
+                <p class="text-muted mb-0">Registra cada revisión con su fecha; el historial conserva una fila por mantenimiento realizado.</p>
+            </div>
+            <span class="badge text-bg-primary">Historial de mantenimiento</span>
+        </div>
+        <div id="cronogramaStatus" class="alert alert-info mb-3" role="status" aria-live="polite" hidden></div>
+        <form id="computerMaintenanceLogForm" class="cr-maintenance-log-form mb-4">
+            <label class="form-label">
+                Equipo
+                <select class="form-select" name="equipo_id" required ${cargandoBitacora || !equiposBitacora.length ? "disabled" : ""}>
+                    <option value="">Selecciona un equipo</option>
+                    ${equipmentOptions}
+                </select>
+            </label>
+            <label class="form-label">
+                Fecha de mantenimiento
+                <input class="form-control" name="fecha" type="date" value="${claveFecha(new Date())}" required ${cargandoBitacora ? "disabled" : ""}>
+            </label>
+            ${CAMPOS_BITACORA.map(field => `
+                <label class="form-label">
+                    ${field.nombre}
+                    <select class="form-select" name="${field.campo}" ${cargandoBitacora ? "disabled" : ""}>
+                        <option value="">Sin registrar</option>
+                        ${field.opciones.map(([value, label]) => `<option value="${value}">${label}</option>`).join("")}
+                    </select>
+                </label>`).join("")}
+            <label class="form-label cr-log-observations-input">
+                Observaciones
+                <textarea class="form-control" name="observaciones" maxlength="2000" rows="2"
+                    placeholder="Notas del mantenimiento" ${cargandoBitacora ? "disabled" : ""}></textarea>
+            </label>
+            <button type="submit" class="btn btn-primary" ${cargandoBitacora || !equiposBitacora.length ? "disabled" : ""}>
+                <i class="bi bi-plus-lg me-1"></i>Guardar mantenimiento
+            </button>
+        </form>
+        ${!cargandoBitacora && !equiposBitacora.length
+            ? `<p class="alert alert-warning">No hay equipos de cómputo disponibles en el inventario.</p>`
+            : ""}
+        <section id="maintenanceLogHistory">${renderizarHistorialBitacora()}</section>`;
+}
+
+function renderizarHistorialBitacora() {
+    const years = [...new Set([
+        new Date().getFullYear(),
+        anioBitacora,
+        ...registrosBitacora
+            .map(record => Number(String(record.fecha).slice(0, 4)))
+            .filter(year => Number.isInteger(year) && year >= 1 && year <= 9999)
+    ])].sort((first, second) => second - first);
+
+    const filteredRecords = registrosBitacora.filter(record =>
+        Number(String(record.fecha).slice(0, 4)) === anioBitacora
+    );
+    const rows = filteredRecords.length
+        ? filteredRecords.map(record => `
+            <tr>
+                <td>${escaparHTML(fechaBitacora(record.fecha))}</td>
+                <th scope="row">${escaparHTML(record.equipo_id)}</th>
+                <td>${escaparHTML(record.etiqueta || "Sin etiqueta")}</td>
+                <td>${escaparHTML(record.responsable)}</td>
+                <td>${escaparHTML(record.cargo)}</td>
+                <td>${escaparHTML(record.area)}</td>
+                ${CAMPOS_BITACORA.map(field => {
+                    const value = record[field.campo];
+                    return `<td title="${escaparHTML(ETIQUETAS_ESTADO_BITACORA[value] || "Sin registrar")}">${escaparHTML(ETIQUETAS_ESTADO_BITACORA[value] || "—")}</td>`;
+                }).join("")}
+                <td class="cr-log-observations">${escaparHTML(record.observaciones || "—")}</td>
+            </tr>`).join("")
+        : `<tr><td class="text-muted text-center py-4" colspan="16">${
+            registrosBitacora.length
+                ? `No hay mantenimientos registrados en ${anioBitacora}.`
+                : "Aún no hay mantenimientos registrados."
+        }</td></tr>`;
+
+    return `
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+            <h5 class="fw-bold mb-0">Historial</h5>
+            <label class="d-flex align-items-center gap-2 mb-0">
+                Año
+                <select id="maintenanceLogYear" class="form-select form-select-sm w-auto" aria-label="Filtrar bitácora por año">
+                    ${years.map(year => `<option value="${year}" ${year === anioBitacora ? "selected" : ""}>${year}</option>`).join("")}
+                </select>
+            </label>
+        </div>
+        <div class="table-responsive cr-backup-table-wrap">
+            <table class="table table-bordered table-hover align-middle mb-0 cr-backup-table cr-maintenance-log-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Fecha</th>
+                        <th scope="col">ID</th>
+                        <th scope="col">Etiqueta</th>
+                        <th scope="col">Responsable</th>
+                        <th scope="col">Cargo</th>
+                        <th scope="col">Área</th>
+                        ${CAMPOS_BITACORA.map(field => `<th scope="col">${field.nombre}</th>`).join("")}
+                        <th scope="col">Observaciones</th>
+                    </tr>
+                </thead>
+                <tbody>${rows}</tbody>
+            </table>
+        </div>`;
+}
+
+function fechaBitacora(dateString) {
+    if (!dateString) return "—";
+    const [year, month, day] = String(dateString).slice(0, 10).split("-").map(Number);
+    return new Date(year, month - 1, day).toLocaleDateString("es-MX", {
+        day: "numeric",
+        month: "short",
+        year: "numeric"
+    });
+}
+
 async function cargarRespaldos() {
     const requestId = ++solicitudRespaldo;
     cargandoRespaldos = true;
@@ -542,6 +704,33 @@ async function cargarMantenimientoComputadoras() {
     }
 }
 
+async function cargarBitacora() {
+    const requestId = ++solicitudBitacora;
+    cargandoBitacora = true;
+    equiposBitacora = [];
+    registrosBitacora = [];
+    renderizarPanelBitacora();
+    mostrarMensaje("Cargando equipos e historial de mantenimiento…");
+
+    try {
+        const result = await loadComputerMaintenanceLog();
+        if (requestId !== solicitudBitacora) return false;
+        equiposBitacora = result.equipment;
+        registrosBitacora = result.records;
+        cargandoBitacora = false;
+        renderizarPanelBitacora();
+        mostrarMensaje("");
+        return true;
+    } catch (error) {
+        if (requestId !== solicitudBitacora) return false;
+        console.error("No se pudo cargar la bitácora de mantenimiento de equipos de cómputo.", error);
+        cargandoBitacora = false;
+        renderizarPanelBitacora();
+        mostrarMensaje(`${error.message} Ejecuta database/backup-schedule.sql en Supabase y revisa sus políticas RLS.`, "danger");
+        return false;
+    }
+}
+
 async function cargarActividadesCalendario(year) {
     const requestId = ++solicitudActividades;
     actividadesCalendario = [];
@@ -578,6 +767,8 @@ $("tipos").addEventListener("click", event => {
     if (!button) return;
     const index = Number(button.dataset.i);
     elegido = elegido === index ? null : index;
+    solicitudBitacora++;
+    cargandoBitacora = false;
     renderizarCronogramas();
     if (elegido === 0) {
         solicitudImpresoras++;
@@ -600,6 +791,15 @@ $("tipos").addEventListener("click", event => {
         cargandoImpresoras = false;
         cargarMantenimientoComputadoras();
     }
+    else if (elegido === 3) {
+        solicitudRespaldo++;
+        solicitudImpresoras++;
+        solicitudComputo++;
+        cargandoRespaldos = false;
+        cargandoImpresoras = false;
+        cargandoComputo = false;
+        cargarBitacora();
+    }
     else {
         solicitudRespaldo++;
         solicitudImpresoras++;
@@ -609,6 +809,51 @@ $("tipos").addEventListener("click", event => {
         cargandoComputo = false;
         mostrarMensaje("");
     }
+});
+
+$("panel").addEventListener("submit", async event => {
+    if (event.target.id !== "computerMaintenanceLogForm") return;
+    event.preventDefault();
+    const form = event.target;
+    if (!form.reportValidity()) return;
+
+    const formData = new FormData(form);
+    const submitButton = form.querySelector('button[type="submit"]');
+    const log = {
+        equipo_id: formData.get("equipo_id"),
+        fecha: formData.get("fecha"),
+        observaciones: formData.get("observaciones")
+    };
+    CAMPOS_BITACORA.forEach(field => {
+        log[field.campo] = formData.get(field.campo);
+    });
+    submitButton.disabled = true;
+    mostrarMensaje("Guardando mantenimiento…");
+
+    try {
+        await createComputerMaintenanceLog(log);
+        anioBitacora = Number(String(log.fecha).slice(0, 4));
+        if (elegido !== 3) return;
+        if (await cargarBitacora()) {
+            mostrarMensaje("El mantenimiento se agregó a la bitácora.", "success");
+        }
+    } catch (error) {
+        console.error("No se pudo guardar el mantenimiento de equipo de cómputo.", error);
+        mostrarMensaje(error.message, "danger");
+        submitButton.disabled = false;
+    }
+});
+
+$("panel").addEventListener("change", event => {
+    if (event.target.id !== "maintenanceLogYear") return;
+    const selectedYear = Number(event.target.value);
+    if (!Number.isInteger(selectedYear)) {
+        mostrarMensaje("Selecciona un año válido.", "warning");
+        return;
+    }
+
+    anioBitacora = selectedYear;
+    $("maintenanceLogHistory").innerHTML = renderizarHistorialBitacora();
 });
 
 $("calendarActivityForm").addEventListener("submit", async event => {

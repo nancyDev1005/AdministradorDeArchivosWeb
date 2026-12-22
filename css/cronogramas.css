@@ -47,6 +47,209 @@
     padding:20px; 
 }
 
+.cr-backup-form {
+    display:grid;
+    grid-template-columns:repeat(3,minmax(150px,1fr)) auto;
+    align-items:end;
+    gap:12px;
+    padding:16px;
+    background:#f6f8fb;
+    border:1px solid #dde3ec;
+    border-radius:10px;
+}
+
+.cr-printer-form {
+    display:grid;
+    grid-template-columns:repeat(3,minmax(150px,1fr));
+    align-items:end;
+    gap:12px;
+    padding:16px;
+    background:#f6f8fb;
+    border:1px solid #dde3ec;
+    border-radius:10px;
+}
+
+.cr-printer-form .form-label {
+    margin-bottom:0;
+    font-weight:600;
+}
+
+.cr-printer-form .form-control {
+    margin-top:6px;
+    font-weight:400;
+}
+
+.cr-backup-form .form-label {
+    margin-bottom:0;
+    font-weight:600;
+}
+
+.cr-backup-form .form-control {
+    margin-top:6px;
+    font-weight:400;
+}
+
+.cr-backup-table-wrap {
+    border:1px solid #dde3ec;
+    border-radius:8px;
+}
+
+.cr-backup-table {
+    min-width:1280px;
+    font-size:.9rem;
+}
+
+.cr-printer-table {
+    min-width:1580px;
+}
+
+.cr-backup-table th {
+    white-space:nowrap;
+    background:#f6f8fb;
+}
+
+.cr-backup-month {
+    min-width:82px;
+    text-align:center;
+    text-transform:capitalize;
+}
+
+.cr-backup-check {
+    text-align:center;
+}
+
+.cr-backup-check .form-check-input {
+    float:none;
+    width:1.15rem;
+    height:1.15rem;
+    margin:0;
+    cursor:pointer;
+}
+
+.cr-computer-month {
+    display:flex;
+    justify-content:center;
+    gap:6px;
+}
+
+.cr-computer-month label {
+    display:flex;
+    align-items:center;
+    gap:2px;
+    font-size:.7rem;
+    cursor:pointer;
+}
+
+.cr-computer-month .form-check-input {
+    width:.9rem;
+    height:.9rem;
+}
+
+.cr-activity-form {
+    display:grid;
+    grid-template-columns:minmax(180px,1fr) auto auto;
+    align-items:end;
+    gap:12px;
+    padding:16px;
+    background:#fff;
+    border:1px solid #dde3ec;
+    border-radius:10px;
+}
+
+.cr-activity-form .form-label {
+    margin-bottom:0;
+    font-weight:600;
+}
+
+.cr-activity-form .form-control {
+    margin-top:6px;
+    font-weight:400;
+}
+
+.cr-activity-form .form-control-color {
+    width:3.5rem;
+    height:2.4rem;
+}
+
+.cr-activity-legend {
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px;
+}
+
+.cr-activity-entry {
+    display:flex;
+    align-items:stretch;
+    border:1px solid #dde3ec;
+    border-radius:8px;
+    overflow:hidden;
+}
+
+.cr-activity-option,
+.cr-activity-delete {
+    display:flex;
+    align-items:center;
+    gap:8px;
+    padding:8px 10px;
+    border:0;
+    background:#fff;
+    color:#17233a;
+}
+
+.cr-activity-option[aria-pressed="true"] {
+    background:#f0ebff;
+    box-shadow:inset 0 0 0 2px var(--activity-color);
+}
+
+.cr-activity-option:hover,
+.cr-activity-delete:hover {
+    background:#f6f8fb;
+}
+
+.cr-activity-swatch {
+    width:16px;
+    height:16px;
+    flex:0 0 16px;
+    border-radius:3px;
+    background:var(--activity-color);
+}
+
+.cr-activity-delete {
+    padding:8px;
+    border-left:1px solid #dde3ec;
+    color:#a83232;
+}
+
+.cr-activity-delete:focus-visible,
+.cr-activity-option:focus-visible {
+    outline:2px solid #7c3aed;
+    outline-offset:-2px;
+}
+
+.cr-cal-markers {
+    display:flex;
+    justify-content:center;
+    gap:2px;
+    min-height:8px;
+    padding:0 !important;
+}
+
+.cr-dias .cr-cal-marker {
+    width:8px;
+    height:8px;
+    padding:0;
+    border:1px solid rgba(0,0,0,.25);
+    border-radius:2px;
+    background:var(--activity-color);
+    box-shadow:0 0 0 1px #fff;
+}
+
+.cr-dias .cr-cal-marker-more {
+    font-size:.6rem;
+    line-height:8px;
+    padding:0;
+}
+
 .cr-meses { 
     display:grid; 
     grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); 
@@ -79,24 +282,47 @@
     border-radius:6px; 
 }
 
+.cr-dias button {
+    width:100%;
+    min-width:0;
+    min-height:30px;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    padding:4px 0;
+    border:0;
+    border-radius:6px;
+    background:transparent;
+    color:inherit;
+    font:inherit;
+    line-height:inherit;
+    cursor:pointer;
+}
+
+.cr-dias button:focus-visible {
+    outline:2px solid #7c3aed;
+    outline-offset:1px;
+}
+
 .cr-dias .cab { 
     color:#5d6b82; 
     font-weight:600; 
 }
 
-.cr-dias .ev { 
-    color:#fff; 
-    font-weight:700; 
+.cr-dias .actividad {
+    background:color-mix(in srgb,var(--assigned-color) 18%,#fff);
+    box-shadow:inset 0 0 0 2px var(--assigned-color);
 }
 
 .cr-dias .hoy { 
     outline:2px solid #17233a; 
 }
 
-.cr-punto { 
-    display:inline-block; 
-    width:10px; 
-    height:10px; 
-    border-radius:50%; 
-    margin-right:6px; 
+@media (max-width: 767.98px) {
+    .cr-backup-form,
+    .cr-printer-form,
+    .cr-activity-form {
+        grid-template-columns:1fr;
+    }
 }

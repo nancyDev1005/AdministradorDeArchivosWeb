@@ -3,7 +3,7 @@
     <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>Área TI | Empleados</title>
+        <title>Área TI | Cronogramas</title>
 
         <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
         <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
@@ -34,7 +34,7 @@
                     <a href="index.html" class="back-button" aria-label="Volver al inicio"><i class="bi bi-arrow-left"></i></a>
                     <div>
                         <h2 class="fw-bold">Cronogramas y Mantenimiento</h2>
-                        <p class="text-muted mb-0">Elige un cronograma para ver sus fechas.</p>
+                        <p class="text-muted mb-0">Consulta fechas, registra respaldos y mantenimientos y agrega actividades al calendario.</p>
                     </div>
                 </div>
             </section>
@@ -45,101 +45,41 @@
             <section>
                 <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
                     <h3 class="fw-bold mb-0">Calendario <span id="anio"></span></h3>
+                    <p class="text-muted small mb-0">Selecciona una actividad de la leyenda y marca sus días en el calendario.</p>
                     <div class="btn-group">
                         <button class="btn btn-outline-secondary" id="antes" aria-label="Año anterior"><i class="bi bi-chevron-left"></i></button>
                         <button class="btn btn-outline-secondary" id="actual">Año actual</button>
                         <button class="btn btn-outline-secondary" id="despues" aria-label="Año siguiente"><i class="bi bi-chevron-right"></i></button>
                     </div>
                 </div>
-                <div class="mb-3 small" id="leyenda"></div>
                 <div class="cr-meses" id="calendario"></div>
+            </section>
+
+            <section class="mt-5">
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+                    <h3 class="fw-bold mb-0">Actividades y leyenda <span id="anioActividades"></span></h3>
+                </div>
+                <p class="text-muted">Agrega una actividad y elige su color. Después selecciona su leyenda y haz clic en los días que correspondan.</p>
+                <form id="calendarActivityForm" class="cr-activity-form mb-3">
+                    <label class="form-label">
+                        Actividad
+                        <input class="form-control" name="actividad" type="text" maxlength="160" required placeholder="Ej. Día festivo">
+                    </label>
+                    <label class="form-label">
+                        Color
+                        <input class="form-control form-control-color mt-2" name="color" type="color" value="#7c3aed" title="Color para identificar la actividad">
+                    </label>
+                    <button type="submit" class="btn btn-primary" id="addCalendarActivity">
+                        <i class="bi bi-plus-lg me-1"></i>Agregar actividad
+                    </button>
+                </form>
+                <div id="calendarActivityStatus" class="alert alert-info mb-3" role="status" aria-live="polite" hidden></div>
+                <p id="calendarActivitySelection" class="text-muted small mb-2"></p>
+                <div id="calendarActivityList" class="cr-activity-legend mb-2"></div>
+                <p id="calendarActivitiesEmpty" class="text-muted mb-0" hidden>Aún no hay actividades registradas.</p>
             </section>
         </main>
 
-        <script>
-            // FECHAS DE EJEMPLO: cambia meses (1 a 12), día y actividad por los reales.
-            const CRONOGRAMAS = [
-                { nombre: "Respaldos", icono: "bi-database-check", color: "#1d5fd1",
-                actividad: "Respaldo general de datos", meses: [1,2,3,4,5,6,7,8,9,10,11,12], dia: 5 },
-                { nombre: "Mantenimiento de equipos de impresión", icono: "bi-printer", color: "#0f7a5f",
-                actividad: "Limpieza y revisión de impresoras", meses: [3,6,9,12], dia: 12 },
-                { nombre: "Mantenimiento de equipos de cómputo", icono: "bi-pc-display", color: "#a8480f",
-                actividad: "Mantenimiento preventivo de computadoras", meses: [4,10], dia: 19 }
-            ];
-
-            const $ = id => document.getElementById(id);
-            let anio = new Date().getFullYear();
-            let elegido = null;
-
-            // Si la fecha cae en sábado o domingo, pasa al lunes.
-            function fecha(mes, dia) {
-                const f = new Date(anio, mes - 1, dia);
-                if (f.getDay() === 6) f.setDate(f.getDate() + 2);
-                if (f.getDay() === 0) f.setDate(f.getDate() + 1);
-                return f;
-            }
-
-            function pintar() {
-                $("anio").textContent = anio;
-                $("tipos").innerHTML = CRONOGRAMAS.map((c, i) => `
-                    <button type="button" class="cr-tipo" style="--c:${c.color}" data-i="${i}" aria-pressed="${elegido === i}">
-                        <i class="bi ${c.icono}"></i>
-                        <span><strong>${c.nombre}</strong><small>${c.meses.length} fechas al año</small></span>
-                    </button>`).join("");
-
-                const panel = $("panel");
-                panel.hidden = elegido === null;
-                if (elegido !== null) {
-                    const c = CRONOGRAMAS[elegido];
-                    panel.style.setProperty("--c", c.color);
-                    panel.innerHTML = `
-                        <h4 class="fw-bold">Cronograma de ${c.nombre} ${anio}</h4>
-                        <div class="table-responsive">
-                            <table class="table align-middle mb-0">
-                                <thead><tr><th>Fecha</th><th>Actividad</th></tr></thead>
-                                <tbody>${c.meses.map(m => `<tr>
-                                    <td>${fecha(m, c.dia).toLocaleDateString("es-MX", { weekday: "long", day: "numeric", month: "long" })}</td>
-                                    <td>${c.actividad}</td></tr>`).join("")}
-                                </tbody>
-                            </table>
-                        </div>`;
-                }
-
-                // Con un cronograma elegido, el calendario muestra solo sus fechas.
-                const visibles = elegido === null ? CRONOGRAMAS : [CRONOGRAMAS[elegido]];
-                $("leyenda").innerHTML = visibles.map(c =>
-                    `<span class="me-3"><span class="cr-punto" style="background:${c.color}"></span>${c.nombre}</span>`).join("");
-
-                const hoy = new Date().toDateString();
-                $("calendario").innerHTML = Array.from({ length: 12 }, (_, m) => {
-                    const nombre = new Date(anio, m).toLocaleDateString("es-MX", { month: "long" });
-                    const huecos = (new Date(anio, m, 1).getDay() + 6) % 7;
-                    const total = new Date(anio, m + 1, 0).getDate();
-                    let html = ["L","M","M","J","V","S","D"].map(d => `<span class="cab">${d}</span>`).join("")
-                            + "<span></span>".repeat(huecos);
-                    for (let d = 1; d <= total; d++) {
-                        const f = new Date(anio, m, d).toDateString();
-                        const ev = visibles.filter(c => c.meses.some(x => fecha(x, c.dia).toDateString() === f));
-                        const clase = (ev.length ? "ev " : "") + (f === hoy ? "hoy" : "");
-                        const estilo = ev.length ? `style="background:${ev[0].color}"` : "";
-                        const titulo = ev.map(c => c.actividad).join(", ");
-                        html += `<span class="${clase}" ${estilo} title="${titulo}">${d}</span>`;
-                    }
-                    return `<div class="cr-mes"><h4>${nombre}</h4><div class="cr-dias">${html}</div></div>`;
-                }).join("");
-            }
-
-            $("tipos").addEventListener("click", e => {
-                const b = e.target.closest("button");
-                if (!b) return;
-                const i = Number(b.dataset.i);
-                elegido = elegido === i ? null : i;
-                pintar();
-            });
-            $("antes").onclick = () => { anio--; pintar(); };
-            $("despues").onclick = () => { anio++; pintar(); };
-            $("actual").onclick = () => { anio = new Date().getFullYear(); pintar(); };
-            pintar();
-        </script>
+        <script type="module" src="js/cronogramas.js"></script>
     </body>
 </html>

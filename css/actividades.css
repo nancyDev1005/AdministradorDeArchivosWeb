@@ -35,6 +35,72 @@
     white-space: nowrap;
 }
 
+.activity-priority-control {
+    display: inline-flex;
+    min-width: 116px;
+    margin-bottom: 6px;
+    border-radius: 999px;
+    background: #eef2f6;
+}
+
+.activity-priority-select {
+    width: 100%;
+    min-height: 32px;
+    appearance: none;
+    border: 0;
+    border-radius: 999px;
+    outline: 0;
+    padding: 5px 28px 5px 12px;
+    background:
+        linear-gradient(45deg, transparent 50%, currentColor 50%) calc(100% - 14px) 50%/5px 5px no-repeat,
+        linear-gradient(135deg, currentColor 50%, transparent 50%) calc(100% - 9px) 50%/5px 5px no-repeat;
+    color: inherit;
+    font-size: 12px;
+    font-weight: 800;
+    text-align: center;
+    cursor: pointer;
+}
+
+.activity-priority-alto {
+    background: #fee2e2;
+    color: #b42318;
+}
+
+.activity-priority-medio {
+    background: #fef3c7;
+    color: #9a6700;
+}
+
+.activity-priority-bajo {
+    background: #dcfce7;
+    color: #247a43;
+}
+
+.activity-priority-badge {
+    display: inline-flex;
+    min-width: 74px;
+    justify-content: center;
+    padding: 6px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 800;
+}
+
+.activity-priority-badge-alto {
+    background: #fee2e2;
+    color: #b42318;
+}
+
+.activity-priority-badge-medio {
+    background: #fef3c7;
+    color: #9a6700;
+}
+
+.activity-priority-badge-bajo {
+    background: #dcfce7;
+    color: #247a43;
+}
+
 .activity-row-actions {
     display: flex;
     flex-direction: column;
@@ -420,11 +486,11 @@
 }
 
 .activity-history-table th:nth-child(1) {
-    width: 14%;
+    width: 13%;
 }
 
 .activity-history-table th:nth-child(2) {
-    width: 16%;
+    width: 14%;
 }
 
 .activity-history-table th:nth-child(3) {
@@ -432,19 +498,23 @@
 }
 
 .activity-history-table th:nth-child(4) {
-    width: 14%;
+    width: 10%;
 }
 
 .activity-history-table th:nth-child(5) {
-    width: 22%;
+    width: 20%;
 }
 
 .activity-history-table th:nth-child(6) {
-    width: 8%;
+    width: 15%;
 }
 
 .activity-history-table th:nth-child(7) {
-    width: 13%;
+    width: 8%;
+}
+
+.activity-history-table th:nth-child(8) {
+    width: 12%;
 }
 
 .activity-finalized-date-editor {

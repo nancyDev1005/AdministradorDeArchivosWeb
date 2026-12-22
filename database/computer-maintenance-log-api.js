@@ -66,15 +66,21 @@ export async function loadComputerMaintenanceLog() {
 
     return {
         equipment,
-        records: logs.map(log => ({
-            ...log,
-            ...(equipmentById.get(String(log.equipo_id)) || {
-                etiqueta: "Equipo no disponible",
-                responsable: "Sin asignar",
-                cargo: "Sin cargo asignado",
-                area: "Sin área asignada"
-            })
-        }))
+        records: logs
+            .sort((first, second) =>
+                String(first.equipo_id).localeCompare(String(second.equipo_id), undefined, { numeric: true }) ||
+                String(first.fecha).localeCompare(String(second.fecha)) ||
+                String(first.id).localeCompare(String(second.id), undefined, { numeric: true })
+            )
+            .map(log => ({
+                ...log,
+                ...(equipmentById.get(String(log.equipo_id)) || {
+                    etiqueta: "Equipo no disponible",
+                    responsable: "Sin asignar",
+                    cargo: "Sin cargo asignado",
+                    area: "Sin área asignada"
+                })
+            }))
     };
 }
 

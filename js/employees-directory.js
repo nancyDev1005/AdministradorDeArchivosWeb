@@ -1,5 +1,7 @@
 import {
+    actualizarBaja,
     createEmployee,
+    darDeBaja,
     loadEmployeeDirectoryData,
     updateEmployee
 } from "../database/equipment-api.js";
@@ -32,6 +34,8 @@ let employeeEmails = [];
 let officeAccounts = [];
 let kasperskyAccounts = [];
 let equipment = [];
+let bajas = [];
+const statusFilter = document.getElementById("statusFilter");
 let selectedEmployeeId = null;
 
 function displayValue(value) {
@@ -81,7 +85,8 @@ function renderEmployees(search = searchInput.value) {
                 .includes(query)
         );
         const matchesCompany = !companyId || matchingEmails.length > 0;
-        return matchesSearch && matchesCompany;
+        const matchesStatus = !statusFilter.value || employee.estado === statusFilter.value;
+        return matchesSearch && matchesCompany && matchesStatus;
     }).sort((first, second) =>
         String(first[sortField] ?? "").localeCompare(
             String(second[sortField] ?? ""),
@@ -233,6 +238,98 @@ function renderEmployeeDetails(employee) {
         `${getCompanyName(email.empresa)}: ${email.correo_electronico}`
     );
     appendDetail("Correos", emailDetails.join(" · "), true);
+
+    const isInactive = employee.estado === "Baja";
+    editButton.hidden = isInactive;
+    if (isInactive) {
+        renderChecklist(employee);
+    } else {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "btn btn-outline-danger";
+        button.textContent = "Dar de baja";
+        button.addEventListener("click", () => renderBajaForm(employee, button));
+        dialogContent.appendChild(button);
+    }
+}
+
+async function reloadAndShow(id) {
+    await loadEmployees();
+    const employee = employees.find(item => String(item.id_empleado) === String(id));
+    if (employee) renderEmployeeDetails(employee);
+}
+
+function renderBajaForm(employee, button) {
+    const form = document.createElement("form");
+    form.className = "employee-detail employee-detail-wide";
+    form.innerHTML = `
+        <label>Fecha de baja <input type="date" name="fecha" class="form-control" required></label>
+        <label>Motivo <input name="motivo" class="form-control"></label>
+        <p class="small mb-2">Se liberarán sus cuentas y equipo, y sus correos quedarán desactivados.</p>
+        <p class="text-danger" role="alert" hidden></p>
+        <button type="submit" class="btn btn-danger">Confirmar baja</button>`;
+    form.addEventListener("submit", async event => {
+        event.preventDefault();
+        const submit = form.querySelector("button");
+        const error = form.querySelector("[role=alert]");
+        submit.disabled = true;
+        try {
+            const data = new FormData(form);
+            await darDeBaja(employee.id_empleado, data.get("fecha"), data.get("motivo"));
+            await reloadAndShow(employee.id_empleado);
+        } catch (failure) {
+            error.textContent = failure.message;
+            error.hidden = false;
+            submit.disabled = false;
+        }
+    });
+    button.replaceWith(form);
+}
+
+function renderChecklist(employee) {
+    const baja = bajas.find(item => item.id_empleado === String(employee.id_empleado));
+    if (!baja) return;
+    const old = baja.asignaciones;
+    const office = officeAccounts.find(item => String(item.id_cuenta) === String(old.office));
+    const kaspersky = kasperskyAccounts.find(item => String(item.id_kas) === String(old.kaspersky));
+    appendDetail("Fecha de baja", baja.fecha);
+    appendDetail("Motivo", baja.motivo);
+    appendDetail("Tenía asignado", [
+        `Office: ${office?.cuenta ?? "ninguna"}`,
+        `Kaspersky: ${kaspersky?.cuenta_kas ?? "ninguna"}`,
+        `Equipos: ${old.equipos.join(", ") || "ninguno"}`
+    ].join(" · "), true);
+
+    const box = document.createElement("fieldset");
+    box.className = "employee-detail employee-detail-wide";
+    [
+        ["p_correo", "correo_eliminado", "Correo eliminado en el servidor"],
+        ["p_office", "office_listo", "Office: contraseña cambiada y sesiones cerradas"],
+        ["p_kaspersky", "kaspersky_listo", "Kaspersky: contraseña cambiada y dispositivo quitado"],
+        ["p_equipo", "equipo_revisado", "Equipo revisado y sin cuentas de la persona"]
+    ].forEach(([parameter, column, text]) => {
+        const label = document.createElement("label");
+        const input = document.createElement("input");
+        input.type = "checkbox";
+        input.name = parameter;
+        input.checked = baja[column];
+        label.append(input, ` ${text}`);
+        box.appendChild(label);
+    });
+    box.addEventListener("change", async () => {
+        const steps = Object.fromEntries(
+            [...box.querySelectorAll("input")].map(input => [input.name, input.checked])
+        );
+        box.disabled = true;
+        try {
+            await actualizarBaja(employee.id_empleado, steps);
+            await reloadAndShow(employee.id_empleado);
+        } catch (failure) {
+            box.disabled = false;
+            window.alert(failure.message);
+        }
+    });
+    dialogContent.appendChild(box);
 }
 
 function openEmployeeDialog(employee) {
@@ -289,7 +386,9 @@ function renderEmployeeEditor(employee, isNew = false) {
     accountSelect.className = "form-select";
     accountSelect.name = "cuentaoffice_empleado";
     accountSelect.add(new Option("Sin cuenta asignada", ""));
-    officeAccounts.forEach(account => {
+    officeAccounts.filter(account => !bajas.some(baja =>
+        !baja.office_listo && String(baja.asignaciones.office) === String(account.id_cuenta)
+    )).forEach(account => {
         accountSelect.add(new Option(
             displayValue(account.cuenta, `ID ${account.id_cuenta}`),
             String(account.id_cuenta)
@@ -320,7 +419,9 @@ function renderEmployeeEditor(employee, isNew = false) {
         kasperskySelect.className = "form-select";
         kasperskySelect.name = "kaspersky_empleado";
         kasperskySelect.add(new Option("Sin cuenta asignada", ""));
-        kasperskyAccounts.forEach(account => {
+        kasperskyAccounts.filter(account => !bajas.some(baja =>
+            !baja.kaspersky_listo && String(baja.asignaciones.kaspersky) === String(account.id_kas)
+        )).forEach(account => {
             const accountName = displayValue(account.cuenta_kas, `ID ${account.id_kas}`);
             const license = String(account.licencia_kas ?? "").trim();
             kasperskySelect.add(new Option(
@@ -439,6 +540,7 @@ async function loadEmployees() {
         officeAccounts = data.officeAccounts;
         kasperskyAccounts = data.kasperskyAccounts;
         equipment = data.equipment;
+        bajas = data.bajas;
         populateCompanyFilter();
         renderEmployees();
         statusMessage.hidden = true;
@@ -457,6 +559,10 @@ searchInput.addEventListener("input", () => {
 });
 
 sortSelect.addEventListener("change", () => {
+    renderEmployees();
+});
+
+statusFilter.addEventListener("change", () => {
     renderEmployees();
 });
 

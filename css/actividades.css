@@ -386,6 +386,35 @@
     gap: 10px;
 }
 
+.activity-history-toolbar {
+    display: flex;
+    align-items: flex-end;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.activity-history-filter-label {
+    display: flex;
+    min-width: 190px;
+    flex-direction: column;
+    gap: 6px;
+    color: var(--employee-ink);
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.activity-history-filter-label .form-select,
+.activity-history-filter-label .form-control {
+    min-width: 190px;
+    min-height: 42px;
+    font-size: 14px;
+}
+
+.activity-history-count {
+    margin-left: auto;
+    padding-bottom: 11px;
+}
+
 .activity-history-table {
     min-width: 1180px;
 }
@@ -472,6 +501,23 @@
     .activity-history-actions {
         width: 100%;
         justify-content: space-between;
+    }
+
+    .activity-history-toolbar {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .activity-history-filter-label,
+    .activity-history-filter-label .form-select,
+    .activity-history-filter-label .form-control {
+        min-width: 0;
+        width: 100%;
+    }
+
+    .activity-history-count {
+        margin-left: 0;
+        padding-bottom: 0;
     }
 
     .activity-history-header h2 {

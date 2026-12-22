@@ -239,8 +239,28 @@
                 hidden
             ></div>
 
-            <div class="activity-history-count text-muted small mb-3">
-                <span id="finalizedActivityCount">0 actividades finalizadas</span>
+            <div class="activity-history-toolbar">
+                <label for="historyDateFilter" class="activity-history-filter-label">
+                    <span>Filtrar por fecha</span>
+                    <select id="historyDateFilter" class="form-select">
+                        <option value="">Todas las fechas</option>
+                        <option value="today">Hoy</option>
+                        <option value="yesterday">Ayer</option>
+                        <option value="two-days-ago">Hace dos días</option>
+                        <option value="custom">Seleccionar día</option>
+                    </select>
+                </label>
+                <label id="historyCustomDateLabel" for="historyCustomDate" class="activity-history-filter-label" hidden>
+                    <span>Seleccionar día</span>
+                    <input
+                        type="date"
+                        id="historyCustomDate"
+                        class="form-control"
+                    >
+                </label>
+                <div class="activity-history-count text-muted small">
+                    <span id="finalizedActivityCount">0 actividades finalizadas</span>
+                </div>
             </div>
 
             <div class="employees-table-wrapper">

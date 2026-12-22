@@ -30,6 +30,9 @@ const clearHistoryButton = document.getElementById("clearFinalizedActivities");
 const clearHistoryConfirmDialog = document.getElementById("clearHistoryConfirmDialog");
 const clearHistoryConfirmMessage = document.getElementById("clearHistoryConfirmMessage");
 const confirmClearHistoryButton = document.getElementById("confirmClearHistory");
+const historyDateFilter = document.getElementById("historyDateFilter");
+const historyCustomDateLabel = document.getElementById("historyCustomDateLabel");
+const historyCustomDate = document.getElementById("historyCustomDate");
 const newActivityForm = document.getElementById("newActivityForm");
 const newActivityCompany = document.getElementById("newActivityCompany");
 const newActivityResponsible = document.getElementById("newActivityResponsible");
@@ -123,6 +126,45 @@ function getLocalDateTimeValue(value) {
     return new Date(date.getTime() - date.getTimezoneOffset() * 60000)
         .toISOString()
         .slice(0, 16);
+}
+
+function getLocalDateKey(value) {
+    const date = value instanceof Date ? value : new Date(value);
+    if (Number.isNaN(date.getTime())) return "";
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
+    return `${year}-${month}-${day}`;
+}
+
+function getRelativeDateKey(daysOffset) {
+    const date = new Date();
+    date.setHours(12, 0, 0, 0);
+    date.setDate(date.getDate() + daysOffset);
+    return getLocalDateKey(date);
+}
+
+function matchesHistoryDateFilter(activity) {
+    const filter = historyDateFilter.value;
+    if (!filter) return true;
+
+    const activityDateKey = getLocalDateKey(activity.fecha_finalizacion);
+    if (!activityDateKey) return false;
+
+    if (filter === "today") {
+        return activityDateKey === getRelativeDateKey(0);
+    }
+    if (filter === "yesterday") {
+        return activityDateKey === getRelativeDateKey(-1);
+    }
+    if (filter === "two-days-ago") {
+        return activityDateKey === getRelativeDateKey(-2);
+    }
+    if (filter === "custom") {
+        return Boolean(historyCustomDate.value) &&
+            activityDateKey === historyCustomDate.value;
+    }
+    return true;
 }
 
 function showActivityError(message) {
@@ -569,7 +611,9 @@ function createFinalizationDateEditor(activity) {
 function renderFinalizedHistory() {
     const finalizedActivities = getSortedActivities(
         activities.filter(activity =>
-            isActivityFinalized(activity) && activity.oculta_historial !== true
+            isActivityFinalized(activity) &&
+            activity.oculta_historial !== true &&
+            matchesHistoryDateFilter(activity)
         )
     );
     historyTableBody.replaceChildren();
@@ -605,8 +649,20 @@ function renderFinalizedHistory() {
 
     historyCount.textContent =
         `${finalizedActivities.length} ${finalizedActivities.length === 1 ? "actividad finalizada" : "actividades finalizadas"}`;
+    const hasDateFilter = Boolean(historyDateFilter.value);
     historyEmpty.classList.toggle("d-none", finalizedActivities.length > 0);
-    clearHistoryButton.disabled = finalizedActivities.length === 0;
+    const emptyTitle = historyEmpty.querySelector("h5");
+    const emptyDescription = historyEmpty.querySelector("p");
+    emptyTitle.textContent = hasDateFilter
+        ? "No hay actividades para esta fecha"
+        : "No hay actividades finalizadas";
+    emptyDescription.textContent = hasDateFilter
+        ? "Prueba con otra fecha o selecciona todas las fechas."
+        : "Las actividades que finalices aparecerán aquí.";
+    const hasFinalizedActivities = activities.some(activity =>
+        isActivityFinalized(activity) && activity.oculta_historial !== true
+    );
+    clearHistoryButton.disabled = !hasFinalizedActivities;
     historyFeedback.hidden = true;
 }
 
@@ -783,6 +839,15 @@ async function loadActivities() {
 
 searchInput.addEventListener("input", renderActivities);
 companyFilter.addEventListener("change", renderActivities);
+historyDateFilter.addEventListener("change", () => {
+    const isCustom = historyDateFilter.value === "custom";
+    historyCustomDateLabel.hidden = !isCustom;
+    if (isCustom && !historyCustomDate.value) {
+        historyCustomDate.value = getRelativeDateKey(0);
+    }
+    renderFinalizedHistory();
+});
+historyCustomDate.addEventListener("change", renderFinalizedHistory);
 historyButton.addEventListener("click", () => {
     renderFinalizedHistory();
     if (typeof historyDialog.showModal === "function") {

@@ -39,6 +39,10 @@
                     </div>
                 </div>
                 <div class="ticket-header-actions">
+                    <button type="button" id="addTicketTopic" class="btn btn-outline-primary">
+                        <i class="bi bi-plus-lg me-1"></i>
+                        Agregar tema
+                    </button>
                     <a class="btn btn-outline-primary" href="nuevo-ticket.html" target="_blank" rel="noopener">
                         <i class="bi bi-link-45deg me-1"></i>
                         Formulario para empleados
@@ -84,6 +88,7 @@
                             <tr>
                                 <th>Ticket</th>
                                 <th>Tema de ayuda</th>
+                                <th>Prioridad</th>
                                 <th>Detalle</th>
                                 <th>Empleado</th>
                                 <th>Correo</th>
@@ -100,6 +105,57 @@
                     <i class="bi bi-inbox"></i>
                     <h5>No hay tickets</h5>
                     <p>Los tickets que envíen los empleados aparecerán aquí.</p>
+                </div>
+            </section>
+
+            <section class="employees-list-section ticket-history-section mt-4">
+                <div class="employees-list-header">
+                    <h5 class="fw-semibold mb-0">Historial de tickets cerrados</h5>
+                    <span id="closedTicketHistoryCount" class="text-muted small">0 tickets</span>
+                </div>
+                <div class="ticket-history-toolbar">
+                    <label for="ticketHistoryDateFilter" class="ticket-history-filter-label">
+                        <span>Filtrar por fecha de cierre</span>
+                        <select id="ticketHistoryDateFilter" class="form-select">
+                            <option value="today" selected>Hoy</option>
+                            <option value="yesterday">Ayer</option>
+                            <option value="two-days-ago">Hace 2 días</option>
+                            <option value="custom">Seleccionar día</option>
+                        </select>
+                    </label>
+                    <label
+                        id="ticketHistoryCustomDateLabel"
+                        for="ticketHistoryCustomDate"
+                        class="ticket-history-filter-label"
+                        hidden
+                    >
+                        <span>Seleccionar día</span>
+                        <input type="date" id="ticketHistoryCustomDate" class="form-control">
+                    </label>
+                </div>
+                <div class="employees-table-wrapper">
+                    <table class="employees-table tickets-table ticket-history-table">
+                        <thead>
+                            <tr>
+                                <th>Ticket</th>
+                                <th>Tema de ayuda</th>
+                                <th>Prioridad</th>
+                                <th>Detalle</th>
+                                <th>Empleado</th>
+                                <th>Correo</th>
+                                <th>Estado</th>
+                                <th>Creado</th>
+                                <th>Cerrado</th>
+                                <th>Comentario de cierre</th>
+                            </tr>
+                        </thead>
+                        <tbody id="closedTicketHistoryBody"></tbody>
+                    </table>
+                </div>
+                <div id="closedTicketHistoryEmpty" class="employees-empty d-none">
+                    <i class="bi bi-archive"></i>
+                    <h5>No hay tickets cerrados para esta fecha</h5>
+                    <p>Los tickets que cierres aparecerán aquí.</p>
                 </div>
             </section>
         </main>
@@ -132,6 +188,39 @@
                     <button type="submit" id="confirmCloseTicket" class="btn btn-success">
                         <i class="bi bi-check2-circle me-1"></i>
                         Cerrar ticket
+                    </button>
+                </div>
+            </form>
+        </dialog>
+
+        <dialog id="ticketTopicDialog" class="ticket-close-dialog">
+            <form id="ticketTopicForm" class="ticket-close-form">
+                <div class="ticket-close-dialog-header">
+                    <div>
+                        <span class="ticket-close-eyebrow">Catálogo de tickets</span>
+                        <h3>Agregar tema de ayuda</h3>
+                    </div>
+                    <button type="button" id="cancelTicketTopic" class="dialog-close" aria-label="Cancelar">
+                        <i class="bi bi-x-lg"></i>
+                    </button>
+                </div>
+                <label for="ticketTopicName" class="form-label">Nombre del tema</label>
+                <input
+                    id="ticketTopicName"
+                    class="form-control"
+                    type="text"
+                    maxlength="100"
+                    placeholder="Ej. Configuración de VPN"
+                    required
+                >
+                <div id="ticketTopicError" class="alert alert-danger mb-0" role="alert" hidden></div>
+                <div class="ticket-close-actions">
+                    <button type="button" id="cancelTicketTopicButton" class="btn btn-outline-secondary">
+                        Cancelar
+                    </button>
+                    <button type="submit" id="saveTicketTopic" class="btn btn-primary">
+                        <i class="bi bi-plus-lg me-1"></i>
+                        Agregar tema
                     </button>
                 </div>
             </form>

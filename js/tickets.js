@@ -1,8 +1,18 @@
-import { loadTickets, updateTicket } from "../database/ticket-api.js";
+import {
+    createTicketTopic,
+    loadTickets,
+    updateTicket
+} from "../database/ticket-api.js";
 import { getCurrentUser } from "../database/auth.js";
 
 const tableBody = document.getElementById("ticketsTableBody");
 const countLabel = document.getElementById("ticketsCount");
+const closedTicketHistoryBody = document.getElementById("closedTicketHistoryBody");
+const closedTicketHistoryCount = document.getElementById("closedTicketHistoryCount");
+const closedTicketHistoryEmpty = document.getElementById("closedTicketHistoryEmpty");
+const ticketHistoryDateFilter = document.getElementById("ticketHistoryDateFilter");
+const ticketHistoryCustomDateLabel = document.getElementById("ticketHistoryCustomDateLabel");
+const ticketHistoryCustomDate = document.getElementById("ticketHistoryCustomDate");
 const searchInput = document.getElementById("ticketSearch");
 const statusFilter = document.getElementById("ticketStatusFilter");
 const emptyState = document.getElementById("ticketsEmpty");
@@ -16,6 +26,14 @@ const closeTicketError = document.getElementById("closeTicketError");
 const confirmCloseTicketButton = document.getElementById("confirmCloseTicket");
 const cancelCloseTicketButton = document.getElementById("cancelCloseTicketButton");
 const cancelCloseTicket = document.getElementById("cancelCloseTicket");
+const addTicketTopicButton = document.getElementById("addTicketTopic");
+const ticketTopicDialog = document.getElementById("ticketTopicDialog");
+const ticketTopicForm = document.getElementById("ticketTopicForm");
+const ticketTopicName = document.getElementById("ticketTopicName");
+const ticketTopicError = document.getElementById("ticketTopicError");
+const saveTicketTopicButton = document.getElementById("saveTicketTopic");
+const cancelTicketTopicButton = document.getElementById("cancelTicketTopicButton");
+const cancelTicketTopic = document.getElementById("cancelTicketTopic");
 const ticketStatuses = ["nuevo", "en revisión"];
 
 let tickets = [];
@@ -44,12 +62,69 @@ function formatDate(value) {
     }).format(date);
 }
 
+function getLocalDateKey(value) {
+    const date = value instanceof Date ? value : new Date(value);
+    if (Number.isNaN(date.getTime())) return "";
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
+    return `${year}-${month}-${day}`;
+}
+
+function getRelativeDateKey(daysOffset) {
+    const date = new Date();
+    date.setHours(12, 0, 0, 0);
+    date.setDate(date.getDate() + daysOffset);
+    return getLocalDateKey(date);
+}
+
+function matchesHistoryDateFilter(ticket) {
+    const closedDate = getLocalDateKey(ticket.cerrado_en);
+    if (!closedDate) return false;
+
+    switch (ticketHistoryDateFilter.value) {
+        case "today":
+            return closedDate === getRelativeDateKey(0);
+        case "yesterday":
+            return closedDate === getRelativeDateKey(-1);
+        case "two-days-ago":
+            return closedDate === getRelativeDateKey(-2);
+        case "custom":
+            return Boolean(ticketHistoryCustomDate.value) &&
+                closedDate === ticketHistoryCustomDate.value;
+        default:
+            return false;
+    }
+}
+
 function addCell(row, label, value) {
     const cell = document.createElement("td");
     cell.dataset.label = label;
     cell.textContent = value;
     row.appendChild(cell);
     return cell;
+}
+
+function addPriorityCell(row, ticket) {
+    const cell = addCell(row, "Prioridad", "");
+    const currentPriority = ["alto", "medio", "bajo"].includes(ticket.prioridad)
+        ? ticket.prioridad
+        : "medio";
+    const control = document.createElement("div");
+    control.className = "ticket-priority-control";
+    control.dataset.priority = currentPriority;
+
+    const select = document.createElement("select");
+    select.className = "ticket-priority-select";
+    select.setAttribute("aria-label", `Cambiar prioridad del ticket ${ticket.id}`);
+    ["alto", "medio", "bajo"].forEach(priority => {
+        const label = priority.charAt(0).toLocaleUpperCase() + priority.slice(1);
+        select.add(new Option(label, priority));
+    });
+    select.value = currentPriority;
+    select.addEventListener("change", () => saveTicketPriority(ticket, select, control));
+    control.appendChild(select);
+    cell.appendChild(control);
 }
 
 function addClosedCell(row, ticket) {
@@ -137,6 +212,28 @@ async function saveTicketStatus(ticket, select, statusControl) {
     }
 }
 
+async function saveTicketPriority(ticket, select, priorityControl) {
+    const previousPriority = ["alto", "medio", "bajo"].includes(ticket.prioridad)
+        ? ticket.prioridad
+        : "medio";
+    select.disabled = true;
+    priorityControl.dataset.priority = select.value;
+    errorMessage.hidden = true;
+
+    try {
+        const updated = await updateTicket(ticket.id, { prioridad: select.value });
+        replaceTicket(updated);
+        renderTickets();
+    } catch (error) {
+        console.error("No se pudo actualizar la prioridad del ticket en Supabase.", error);
+        select.value = previousPriority;
+        priorityControl.dataset.priority = previousPriority;
+        showTicketError(`No se pudo guardar la prioridad: ${error.message}`);
+    } finally {
+        if (select.isConnected) select.disabled = false;
+    }
+}
+
 function replaceTicket(updatedTicket) {
     const index = tickets.findIndex(ticket => String(ticket.id) === String(updatedTicket.id));
     if (index !== -1) tickets[index] = { ...tickets[index], ...updatedTicket };
@@ -199,6 +296,8 @@ async function closeTicket(event) {
         replaceTicket(updated);
         dismissCloseTicketDialog();
         populateStatusFilter();
+        ticketHistoryDateFilter.value = "today";
+        ticketHistoryCustomDateLabel.hidden = true;
         renderTickets();
     } catch (error) {
         console.error("No se pudo cerrar el ticket en Supabase.", error);
@@ -212,6 +311,7 @@ async function closeTicket(event) {
 function populateStatusFilter() {
     const selectedStatus = statusFilter.value;
     const statuses = [...new Set(tickets
+        .filter(ticket => ticket.estado !== "cerrado")
         .map(ticket => String(ticket.estado ?? "").trim())
         .filter(Boolean))]
         .sort((first, second) => first.localeCompare(second, "es"));
@@ -230,10 +330,62 @@ function populateStatusFilter() {
     statusFilter.value = statuses.includes(selectedStatus) ? selectedStatus : "";
 }
 
+function createTicketRow(ticket) {
+    const row = document.createElement("tr");
+    addCell(row, "Ticket", displayValue(ticket.id));
+    addCell(row, "Tema de ayuda", displayValue(ticket.tema_ayuda));
+    addPriorityCell(row, ticket);
+    addCell(row, "Detalle", displayValue(ticket.detalle));
+    addCell(
+        row,
+        "Empleado",
+        getRelatedValue(
+            employees,
+            ticket.nombre_empleadoT,
+            "id_empleado",
+            "nombre_empleado"
+        )
+    );
+    addCell(
+        row,
+        "Correo",
+        getRelatedValue(
+            emails,
+            ticket.correo_empleadoT,
+            "id_correo",
+            "correo_electronico"
+        )
+    );
+    const statusCell = addCell(row, "Estado", "");
+    showTicketStatus(ticket, statusCell);
+    addCell(row, "Fecha", formatDate(ticket.creado_en));
+    addClosedCell(row, ticket);
+    addCell(row, "Comentario de cierre", displayValue(ticket.comentario_cierre));
+    return row;
+}
+
+function renderClosedTickets() {
+    const closedTickets = tickets
+        .filter(ticket => ticket.estado === "cerrado" && matchesHistoryDateFilter(ticket))
+        .sort((first, second) =>
+            new Date(second.cerrado_en).getTime() - new Date(first.cerrado_en).getTime()
+        );
+
+    closedTicketHistoryBody.replaceChildren();
+    closedTickets.forEach(ticket => {
+        closedTicketHistoryBody.appendChild(createTicketRow(ticket));
+    });
+
+    closedTicketHistoryCount.textContent =
+        `${closedTickets.length} ticket${closedTickets.length === 1 ? "" : "s"}`;
+    closedTicketHistoryEmpty.classList.toggle("d-none", closedTickets.length > 0);
+}
+
 function renderTickets() {
     const query = searchInput.value.trim().toLocaleLowerCase();
     const selectedStatus = statusFilter.value;
-    const visibleTickets = tickets.filter(ticket => {
+    const activeTickets = tickets.filter(ticket => ticket.estado !== "cerrado");
+    const visibleTickets = activeTickets.filter(ticket => {
         const employee = getRelatedValue(
             employees,
             ticket.nombre_empleadoT,
@@ -249,6 +401,7 @@ function renderTickets() {
         const searchable = [
             ticket.id,
             ticket.tema_ayuda,
+            ticket.prioridad,
             ticket.detalle,
             ticket.estado,
             ticket.cerrado_por_nombre,
@@ -262,46 +415,66 @@ function renderTickets() {
 
     tableBody.replaceChildren();
     visibleTickets.forEach(ticket => {
-        const row = document.createElement("tr");
-        addCell(row, "Ticket", displayValue(ticket.id));
-        addCell(row, "Tema de ayuda", displayValue(ticket.tema_ayuda));
-        addCell(row, "Detalle", displayValue(ticket.detalle));
-        addCell(
-            row,
-            "Empleado",
-            getRelatedValue(
-                employees,
-                ticket.nombre_empleadoT,
-                "id_empleado",
-                "nombre_empleado"
-            )
-        );
-        addCell(
-            row,
-            "Correo",
-            getRelatedValue(
-                emails,
-                ticket.correo_empleadoT,
-                "id_correo",
-                "correo_electronico"
-            )
-        );
-        const statusCell = addCell(row, "Estado", "");
-        showTicketStatus(ticket, statusCell);
-        addCell(row, "Fecha", formatDate(ticket.creado_en));
-        addClosedCell(row, ticket);
-        addCell(row, "Comentario de cierre", displayValue(ticket.comentario_cierre));
-        tableBody.appendChild(row);
+        tableBody.appendChild(createTicketRow(ticket));
     });
 
     countLabel.textContent = `${visibleTickets.length} ticket${visibleTickets.length === 1 ? "" : "s"}`;
     emptyState.classList.toggle("d-none", visibleTickets.length > 0);
-    emptyState.querySelector("h5").textContent = tickets.length
+    emptyState.querySelector("h5").textContent = activeTickets.length
         ? "No se encontraron tickets"
         : "No hay tickets";
-    emptyState.querySelector("p").textContent = tickets.length
+    emptyState.querySelector("p").textContent = activeTickets.length
         ? "Prueba con otra búsqueda o cambia el filtro de estado."
-        : "Los tickets que envíen los empleados aparecerán aquí.";
+        : "Los tickets abiertos aparecerán aquí.";
+    renderClosedTickets();
+}
+
+function openTicketTopicDialog() {
+    ticketTopicForm.reset();
+    ticketTopicError.hidden = true;
+    if (typeof ticketTopicDialog.showModal === "function") {
+        ticketTopicDialog.showModal();
+    } else {
+        ticketTopicDialog.setAttribute("open", "");
+    }
+    ticketTopicName.focus();
+}
+
+function dismissTicketTopicDialog() {
+    if (typeof ticketTopicDialog.close === "function" && ticketTopicDialog.open) {
+        ticketTopicDialog.close();
+    } else {
+        ticketTopicDialog.removeAttribute("open");
+    }
+}
+
+async function addTicketTopic(event) {
+    event.preventDefault();
+    const nombre = ticketTopicName.value.trim();
+    if (!nombre) {
+        ticketTopicName.setCustomValidity("Escribe el nombre del tema.");
+        ticketTopicName.reportValidity();
+        return;
+    }
+    ticketTopicName.setCustomValidity("");
+    saveTicketTopicButton.disabled = true;
+    ticketTopicError.hidden = true;
+
+    try {
+        await createTicketTopic(nombre);
+        dismissTicketTopicDialog();
+    } catch (error) {
+        console.error("No se pudo agregar el tema de ayuda en Supabase.", error);
+        const errorDetails = error.message.toLocaleLowerCase();
+        ticketTopicError.textContent = errorDetails.includes("ticket_temas_ayuda_nombre_ci")
+            ? "Ya existe un tema con ese nombre."
+            : errorDetails.includes("ticket_temas_ayuda")
+                ? `${error.message} Revisa que ticket_temas_ayuda exista y permita agregar registros en Supabase.`
+                : `No se pudo agregar el tema de ayuda: ${error.message}`;
+        ticketTopicError.hidden = false;
+    } finally {
+        saveTicketTopicButton.disabled = false;
+    }
 }
 
 async function loadTicketList() {
@@ -340,5 +513,24 @@ closeTicketDialog.addEventListener("close", () => { ticketToClose = null; });
 closeTicketDialog.addEventListener("cancel", event => {
     if (confirmCloseTicketButton.disabled) event.preventDefault();
 });
+addTicketTopicButton.addEventListener("click", openTicketTopicDialog);
+ticketTopicForm.addEventListener("submit", addTicketTopic);
+ticketTopicName.addEventListener("input", () => ticketTopicName.setCustomValidity(""));
+cancelTicketTopicButton.addEventListener("click", dismissTicketTopicDialog);
+cancelTicketTopic.addEventListener("click", dismissTicketTopicDialog);
+ticketTopicDialog.addEventListener("cancel", event => {
+    if (saveTicketTopicButton.disabled) event.preventDefault();
+});
+ticketHistoryDateFilter.addEventListener("change", () => {
+    const isCustomDate = ticketHistoryDateFilter.value === "custom";
+    ticketHistoryCustomDateLabel.hidden = !isCustomDate;
+    if (isCustomDate && !ticketHistoryCustomDate.value) {
+        ticketHistoryCustomDate.value = getRelativeDateKey(0);
+    }
+    renderClosedTickets();
+});
+ticketHistoryCustomDate.addEventListener("change", renderClosedTickets);
+ticketHistoryCustomDate.value = getRelativeDateKey(0);
+ticketHistoryCustomDateLabel.hidden = ticketHistoryDateFilter.value !== "custom";
 
 loadTicketList();

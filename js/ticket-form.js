@@ -1,6 +1,7 @@
 import {
     createTicket,
-    loadTicketFormOptions
+    loadTicketFormOptions,
+    loadTicketTopics
 } from "../database/ticket-api.js";
 
 const form = document.getElementById("ticketForm");
@@ -49,14 +50,28 @@ function populateEmails(employeeId) {
     emailSelect.disabled = emails.length === 0;
 }
 
+function populateTopics(topics) {
+    topicSelect.replaceChildren(new Option("Selecciona un tema de ayuda", ""));
+    topics.forEach(topic => {
+        topicSelect.add(new Option(topic.nombre, topic.nombre));
+    });
+    if (!topics.length) {
+        throw new Error("No hay temas de ayuda disponibles. Contacta al equipo de TI.");
+    }
+}
+
 async function initializeForm() {
     submitButton.disabled = true;
-    setMessage(statusMessage, "Cargando empleados y correos…");
+    setMessage(statusMessage, "Cargando empleados, correos y temas de ayuda…");
     setMessage(errorMessage, "");
 
     try {
-        const options = await loadTicketFormOptions();
+        const [options, topics] = await Promise.all([
+            loadTicketFormOptions(),
+            loadTicketTopics()
+        ]);
         populateEmployees(options);
+        populateTopics(topics);
         setMessage(statusMessage, "");
         submitButton.disabled = false;
     } catch (error) {
@@ -64,7 +79,7 @@ async function initializeForm() {
         setMessage(statusMessage, "");
         setMessage(
             errorMessage,
-            `${error.message} Revisa que exista la vista pública ticket_form_options y sus permisos en Supabase.`
+            `${error.message} Revisa que exista la vista ticket_form_options y que ticket_temas_ayuda permita lectura en Supabase.`
         );
     }
 }

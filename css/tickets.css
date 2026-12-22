@@ -246,6 +246,66 @@
     margin-top: 4px;
 }
 
+.ticket-topic-dialog {
+    width: min(100% - 32px, 560px);
+}
+
+.ticket-topic-dialog[open] {
+    display: block;
+}
+
+.ticket-topic-list-header,
+.ticket-topic-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.ticket-topic-list-header {
+    margin-bottom: 12px;
+}
+
+.ticket-topic-list {
+    display: grid;
+    gap: 8px;
+    max-height: min(50vh, 360px);
+    overflow-y: auto;
+}
+
+.ticket-topic-item {
+    min-height: 48px;
+    padding: 8px 10px 8px 14px;
+    border: 1px solid #e3e8ef;
+    border-radius: 10px;
+}
+
+.ticket-topic-name {
+    overflow-wrap: anywhere;
+}
+
+.ticket-topic-actions {
+    display: flex;
+    flex-shrink: 0;
+    gap: 6px;
+}
+
+.ticket-topic-actions .btn {
+    width: 34px;
+    height: 34px;
+    padding: 0;
+}
+
+.ticket-topic-editor[hidden],
+#ticketTopicListView[hidden] {
+    display: none;
+}
+
+.ticket-topic-editor:not([hidden]) {
+    display: grid;
+    gap: 16px;
+}
+
 .ticket-public-page {
     min-height: 100vh;
     background:

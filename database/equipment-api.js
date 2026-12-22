@@ -146,6 +146,25 @@ export async function loadEquipmentData() {
     };
 }
 
+export async function loadEquipmentMaintenanceData() {
+    const [equipment, employees] = await Promise.all([
+        requestTable("equipos", {
+            select: "id_equipo,etiqueta_equipo,responsable_equipo,tipo_equipo",
+            order: "id_equipo.asc"
+        }),
+        requestTable("empleados", {
+            select: "id_empleado,nombre_empleado,area_empleado",
+            order: "nombre_empleado.asc"
+        })
+    ]);
+
+    if (!Array.isArray(equipment) || !Array.isArray(employees)) {
+        throw new Error("Supabase devolvió datos de mantenimiento de equipos con un formato inesperado.");
+    }
+
+    return { equipment, employees };
+}
+
 export async function loadEmployeeDirectoryData() {
     const [employees, companies, emails, officeAccounts, kasperskyAccounts, equipment] = await Promise.all([
         requestTable("empleados", {

@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="es">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Área TI | Cronogramas</title>
+
+        <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+        <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+
+        <link rel="stylesheet" href="css/style.css">
+        <link rel="stylesheet" href="css/secciones.css">
+        <link rel="stylesheet" href="css/empleados.css">
+        <link rel="stylesheet" href="css/cronogramas.css">
+        <script src="js/session.js"></script>
+    </head>
+    <body>
+        <nav class="navbar navbar-light bg-white border-bottom">
+            <div class="container-fluid px-4">
+                <a class="navbar-brand fw-bold d-flex align-items-center gap-2 text-wrap" href="index.html">
+                    <img src="assets/img/logoABJ.jpg" alt="Logo" class="navbar-logo">
+                    <span>Área TI | Cronogramas y Mantenimiento</span>
+                </a>
+                <div class="ms-auto d-flex align-items-center gap-3">
+                    <span class="text-muted small" id="currentUsername">Mi espacio de trabajo</span>
+                    <div class="user-avatar" id="usernameAvatar">U</div>
+                </div>
+            </div>
+        </nav>
+
+        <main class="container py-5">
+            <section class="welcome-section mb-4">
+                <div class="welcome-heading">
+                    <a href="index.html" class="back-button" aria-label="Volver al inicio"><i class="bi bi-arrow-left"></i></a>
+                    <div>
+                        <h2 class="fw-bold">Cronogramas y Mantenimiento</h2>
+                        <p class="text-muted mb-0">Consulta fechas, registra respaldos y mantenimientos y agrega actividades al calendario.</p>
+                    </div>
+                </div>
+            </section>
+
+            <div class="cr-tipos mb-3" id="tipos"></div>
+            <section class="cr-panel mb-5" id="panel" hidden></section>
+
+            <section>
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+                    <h3 class="fw-bold mb-0">Calendario <span id="anio"></span></h3>
+                    <p class="text-muted small mb-0">Selecciona una actividad de la leyenda y marca sus días en el calendario.</p>
+                    <div class="btn-group">
+                        <button class="btn btn-outline-secondary" id="antes" aria-label="Año anterior"><i class="bi bi-chevron-left"></i></button>
+                        <button class="btn btn-outline-secondary" id="actual">Año actual</button>
+                        <button class="btn btn-outline-secondary" id="despues" aria-label="Año siguiente"><i class="bi bi-chevron-right"></i></button>
+                    </div>
+                </div>
+                <div class="cr-meses" id="calendario"></div>
+            </section>
+
+            <section class="mt-5">
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+                    <h3 class="fw-bold mb-0">Actividades y leyenda <span id="anioActividades"></span></h3>
+                </div>
+                <p class="text-muted">Agrega una actividad y elige su color. Después selecciona su leyenda y haz clic en los días que correspondan.</p>
+                <form id="calendarActivityForm" class="cr-activity-form mb-3">
+                    <label class="form-label">
+                        Actividad
+                        <input class="form-control" name="actividad" type="text" maxlength="160" required placeholder="Ej. Día festivo">
+                    </label>
+                    <label class="form-label">
+                        Color
+                        <input class="form-control form-control-color mt-2" name="color" type="color" value="#7c3aed" title="Color para identificar la actividad">
+                    </label>
+                    <button type="submit" class="btn btn-primary" id="addCalendarActivity">
+                        <i class="bi bi-plus-lg me-1"></i>Agregar actividad
+                    </button>
+                </form>
+                <div id="calendarActivityStatus" class="alert alert-info mb-3" role="status" aria-live="polite" hidden></div>
+                <p id="calendarActivitySelection" class="text-muted small mb-2"></p>
+                <div id="calendarActivityList" class="cr-activity-legend mb-2"></div>
+                <p id="calendarActivitiesEmpty" class="text-muted mb-0" hidden>Aún no hay actividades registradas.</p>
+            </section>
+        </main>
+
+        <script type="module" src="js/cronogramas.js"></script>
+    </body>
+</html>

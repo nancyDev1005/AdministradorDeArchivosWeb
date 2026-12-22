@@ -79,6 +79,39 @@ export async function createTicketTopic(nombre) {
     return topics[0];
 }
 
+export async function updateTicketTopic(nombreActual, nombre) {
+    const topics = await requestAuthenticatedTable(
+        "ticket_temas_ayuda",
+        { nombre: `eq.${nombreActual}` },
+        {
+            method: "PATCH",
+            headers: { Prefer: "return=representation" },
+            body: JSON.stringify({ nombre })
+        }
+    );
+
+    if (!Array.isArray(topics) || topics.length !== 1) {
+        throw new Error("Supabase no devolvió el tema de ayuda actualizado.");
+    }
+    return topics[0];
+}
+
+export async function deleteTicketTopic(nombre) {
+    const topics = await requestAuthenticatedTable(
+        "ticket_temas_ayuda",
+        { nombre: `eq.${nombre}` },
+        {
+            method: "DELETE",
+            headers: { Prefer: "return=representation" }
+        }
+    );
+
+    if (!Array.isArray(topics) || topics.length !== 1) {
+        throw new Error("Supabase no devolvió el tema de ayuda eliminado.");
+    }
+    return topics[0];
+}
+
 export async function createTicket(ticket) {
     await requestTable(
         "tickets",

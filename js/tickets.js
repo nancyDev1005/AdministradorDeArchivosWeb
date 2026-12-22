@@ -1,6 +1,9 @@
 import {
     createTicketTopic,
+    deleteTicketTopic,
+    loadTicketTopics,
     loadTickets,
+    updateTicketTopic,
     updateTicket
 } from "../database/ticket-api.js";
 import { getCurrentUser } from "../database/auth.js";
@@ -31,6 +34,11 @@ const ticketTopicDialog = document.getElementById("ticketTopicDialog");
 const ticketTopicForm = document.getElementById("ticketTopicForm");
 const ticketTopicName = document.getElementById("ticketTopicName");
 const ticketTopicError = document.getElementById("ticketTopicError");
+const ticketTopicList = document.getElementById("ticketTopicList");
+const ticketTopicListError = document.getElementById("ticketTopicListError");
+const ticketTopicListView = document.getElementById("ticketTopicListView");
+const ticketTopicEditor = document.getElementById("ticketTopicForm");
+const newTicketTopicButton = document.getElementById("newTicketTopic");
 const saveTicketTopicButton = document.getElementById("saveTicketTopic");
 const cancelTicketTopicButton = document.getElementById("cancelTicketTopicButton");
 const cancelTicketTopic = document.getElementById("cancelTicketTopic");
@@ -40,6 +48,8 @@ let tickets = [];
 let employees = [];
 let emails = [];
 let ticketToClose = null;
+let ticketTopics = [];
+let editingTicketTopic = null;
 
 function displayValue(value, fallback = "—") {
     return value === null || value === undefined || value === ""
@@ -429,15 +439,89 @@ function renderTickets() {
     renderClosedTickets();
 }
 
-function openTicketTopicDialog() {
+function showTicketTopicList() {
+    editingTicketTopic = null;
     ticketTopicForm.reset();
     ticketTopicError.hidden = true;
+    ticketTopicEditor.hidden = true;
+    ticketTopicListView.hidden = false;
+}
+
+function openTicketTopicEditor(topic = null) {
+    editingTicketTopic = topic;
+    ticketTopicListView.hidden = true;
+    ticketTopicEditor.hidden = false;
+    ticketTopicError.hidden = true;
+    ticketTopicForm.reset();
+    ticketTopicName.value = topic ?? "";
+    saveTicketTopicButton.innerHTML = topic
+        ? '<i class="bi bi-check-lg me-1"></i>Guardar cambios'
+        : '<i class="bi bi-plus-lg me-1"></i>Agregar tema';
+    ticketTopicName.focus();
+}
+
+function renderTicketTopics() {
+    ticketTopicList.replaceChildren();
+    if (!ticketTopics.length) {
+        const emptyMessage = document.createElement("p");
+        emptyMessage.className = "text-muted small mb-0";
+        emptyMessage.textContent = "Todavía no hay temas de ayuda.";
+        ticketTopicList.appendChild(emptyMessage);
+        return;
+    }
+
+    ticketTopics.forEach(topic => {
+        const item = document.createElement("div");
+        item.className = "ticket-topic-item";
+
+        const name = document.createElement("span");
+        name.className = "ticket-topic-name";
+        name.textContent = topic.nombre;
+
+        const actions = document.createElement("div");
+        actions.className = "ticket-topic-actions";
+
+        const editButton = document.createElement("button");
+        editButton.type = "button";
+        editButton.className = "btn btn-sm btn-outline-primary";
+        editButton.setAttribute("aria-label", `Editar tema ${topic.nombre}`);
+        editButton.title = "Editar tema";
+        editButton.innerHTML = '<i class="bi bi-pencil"></i>';
+        editButton.addEventListener("click", () => openTicketTopicEditor(topic.nombre));
+
+        const deleteButton = document.createElement("button");
+        deleteButton.type = "button";
+        deleteButton.className = "btn btn-sm btn-outline-danger";
+        deleteButton.setAttribute("aria-label", `Eliminar tema ${topic.nombre}`);
+        deleteButton.title = "Eliminar tema";
+        deleteButton.innerHTML = '<i class="bi bi-x-lg"></i>';
+        deleteButton.addEventListener("click", () => removeTicketTopic(topic.nombre, deleteButton));
+
+        actions.append(editButton, deleteButton);
+        item.append(name, actions);
+        ticketTopicList.appendChild(item);
+    });
+}
+
+async function openTicketTopicDialog() {
+    showTicketTopicList();
+    ticketTopicListError.hidden = true;
+    ticketTopicList.textContent = "Cargando temas…";
     if (typeof ticketTopicDialog.showModal === "function") {
         ticketTopicDialog.showModal();
     } else {
         ticketTopicDialog.setAttribute("open", "");
     }
-    ticketTopicName.focus();
+
+    try {
+        ticketTopics = await loadTicketTopics();
+        renderTicketTopics();
+    } catch (error) {
+        console.error("No se pudieron cargar los temas de ayuda desde Supabase.", error);
+        ticketTopicList.replaceChildren();
+        ticketTopicListError.textContent = `No se pudieron cargar los temas de ayuda: ${error.message}`;
+        ticketTopicListError.hidden = false;
+    }
 }
 
 function dismissTicketTopicDialog() {
@@ -448,7 +532,7 @@ function dismissTicketTopicDialog() {
     }
 }
 
-async function addTicketTopic(event) {
+async function saveTicketTopic(event) {
     event.preventDefault();
     const nombre = ticketTopicName.value.trim();
     if (!nombre) {
@@ -461,19 +545,45 @@ async function addTicketTopic(event) {
     ticketTopicError.hidden = true;
 
     try {
-        await createTicketTopic(nombre);
-        dismissTicketTopicDialog();
+        if (editingTicketTopic) {
+            const updatedTopic = await updateTicketTopic(editingTicketTopic, nombre);
+            ticketTopics = ticketTopics.map(topic =>
+                topic.nombre === editingTicketTopic ? updatedTopic : topic
+            );
+        } else {
+            ticketTopics.push(await createTicketTopic(nombre));
+        }
+        ticketTopics.sort((first, second) => first.nombre.localeCompare(second.nombre, "es"));
+        renderTicketTopics();
+        showTicketTopicList();
     } catch (error) {
-        console.error("No se pudo agregar el tema de ayuda en Supabase.", error);
+        console.error("No se pudo guardar el tema de ayuda en Supabase.", error);
         const errorDetails = error.message.toLocaleLowerCase();
         ticketTopicError.textContent = errorDetails.includes("ticket_temas_ayuda_nombre_ci")
             ? "Ya existe un tema con ese nombre."
             : errorDetails.includes("ticket_temas_ayuda")
-                ? `${error.message} Revisa que ticket_temas_ayuda exista y permita agregar registros en Supabase.`
-                : `No se pudo agregar el tema de ayuda: ${error.message}`;
+                ? `${error.message} Revisa los permisos de escritura de ticket_temas_ayuda en Supabase.`
+                : `No se pudo guardar el tema de ayuda: ${error.message}`;
         ticketTopicError.hidden = false;
     } finally {
         saveTicketTopicButton.disabled = false;
+    }
+}
+
+async function removeTicketTopic(nombre, button) {
+    if (!window.confirm(`¿Eliminar el tema "${nombre}"?`)) return;
+    button.disabled = true;
+    ticketTopicListError.hidden = true;
+
+    try {
+        await deleteTicketTopic(nombre);
+        ticketTopics = ticketTopics.filter(topic => topic.nombre !== nombre);
+        renderTicketTopics();
+    } catch (error) {
+        console.error("No se pudo eliminar el tema de ayuda en Supabase.", error);
+        ticketTopicListError.textContent = `No se pudo eliminar el tema de ayuda: ${error.message}`;
+        ticketTopicListError.hidden = false;
+        button.disabled = false;
     }
 }
 
@@ -514,9 +624,10 @@ closeTicketDialog.addEventListener("cancel", event => {
     if (confirmCloseTicketButton.disabled) event.preventDefault();
 });
 addTicketTopicButton.addEventListener("click", openTicketTopicDialog);
-ticketTopicForm.addEventListener("submit", addTicketTopic);
+newTicketTopicButton.addEventListener("click", () => openTicketTopicEditor());
+ticketTopicForm.addEventListener("submit", saveTicketTopic);
 ticketTopicName.addEventListener("input", () => ticketTopicName.setCustomValidity(""));
-cancelTicketTopicButton.addEventListener("click", dismissTicketTopicDialog);
+cancelTicketTopicButton.addEventListener("click", showTicketTopicList);
 cancelTicketTopic.addEventListener("click", dismissTicketTopicDialog);
 ticketTopicDialog.addEventListener("cancel", event => {
     if (saveTicketTopicButton.disabled) event.preventDefault();

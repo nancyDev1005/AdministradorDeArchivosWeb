@@ -40,8 +40,8 @@
                 </div>
                 <div class="ticket-header-actions">
                     <button type="button" id="addTicketTopic" class="btn btn-outline-primary">
-                        <i class="bi bi-plus-lg me-1"></i>
-                        Agregar tema
+                        <i class="bi bi-tags me-1"></i>
+                        Temas
                     </button>
                     <a class="btn btn-outline-primary" href="nuevo-ticket.html" target="_blank" rel="noopener">
                         <i class="bi bi-link-45deg me-1"></i>
@@ -193,37 +193,50 @@
             </form>
         </dialog>
 
-        <dialog id="ticketTopicDialog" class="ticket-close-dialog">
-            <form id="ticketTopicForm" class="ticket-close-form">
+        <dialog id="ticketTopicDialog" class="ticket-close-dialog ticket-topic-dialog">
+            <div class="ticket-close-form">
                 <div class="ticket-close-dialog-header">
                     <div>
                         <span class="ticket-close-eyebrow">Catálogo de tickets</span>
-                        <h3>Agregar tema de ayuda</h3>
+                        <h3>Temas de ayuda</h3>
                     </div>
                     <button type="button" id="cancelTicketTopic" class="dialog-close" aria-label="Cancelar">
                         <i class="bi bi-x-lg"></i>
                     </button>
                 </div>
-                <label for="ticketTopicName" class="form-label">Nombre del tema</label>
-                <input
-                    id="ticketTopicName"
-                    class="form-control"
-                    type="text"
-                    maxlength="100"
-                    placeholder="Ej. Configuración de VPN"
-                    required
-                >
-                <div id="ticketTopicError" class="alert alert-danger mb-0" role="alert" hidden></div>
-                <div class="ticket-close-actions">
-                    <button type="button" id="cancelTicketTopicButton" class="btn btn-outline-secondary">
-                        Cancelar
-                    </button>
-                    <button type="submit" id="saveTicketTopic" class="btn btn-primary">
-                        <i class="bi bi-plus-lg me-1"></i>
-                        Agregar tema
-                    </button>
-                </div>
-            </form>
+                <section id="ticketTopicListView" aria-label="Lista de temas de ayuda">
+                    <div class="ticket-topic-list-header">
+                        <span class="text-muted small">Administra las opciones del formulario de tickets.</span>
+                        <button type="button" id="newTicketTopic" class="btn btn-primary">
+                            <i class="bi bi-plus-lg me-1"></i>
+                            Agregar
+                        </button>
+                    </div>
+                    <div id="ticketTopicList" class="ticket-topic-list" aria-live="polite"></div>
+                    <div id="ticketTopicListError" class="alert alert-danger mb-0" role="alert" hidden></div>
+                </section>
+                <form id="ticketTopicForm" class="ticket-topic-editor" hidden>
+                    <label for="ticketTopicName" class="form-label">Nombre del tema</label>
+                    <input
+                        id="ticketTopicName"
+                        class="form-control"
+                        type="text"
+                        maxlength="100"
+                        placeholder="Ej. Configuración de VPN"
+                        required
+                    >
+                    <div id="ticketTopicError" class="alert alert-danger mb-0" role="alert" hidden></div>
+                    <div class="ticket-close-actions">
+                        <button type="button" id="cancelTicketTopicButton" class="btn btn-outline-secondary">
+                            Cancelar
+                        </button>
+                        <button type="submit" id="saveTicketTopic" class="btn btn-primary">
+                            <i class="bi bi-plus-lg me-1"></i>
+                            Agregar tema
+                        </button>
+                    </div>
+                </form>
+            </div>
         </dialog>
 
         <script type="module" src="js/tickets.js"></script>

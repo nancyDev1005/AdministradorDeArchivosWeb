@@ -94,7 +94,7 @@ export async function createTicket(ticket) {
 export async function loadTickets() {
     const [tickets, employees, emails] = await Promise.all([
         requestAuthenticatedTable("tickets", {
-            select: "id,tema_ayuda,prioridad,detalle,estado,creado_en,cerrado_en,comentario_cierre,cerrado_por_id,cerrado_por_nombre,nombre_empleadoT,correo_empleadoT",
+            select: "id,folio,tema_ayuda,prioridad,detalle,estado,creado_en,cerrado_en,comentario_cierre,cerrado_por_id,cerrado_por_nombre,nombre_empleadoT,correo_empleadoT",
             order: "creado_en.desc"
         }),
         requestAuthenticatedTable("empleados", {

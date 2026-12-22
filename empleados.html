@@ -60,11 +60,18 @@
                             class="form-control"
                             placeholder="Buscar por nombre, área, cargo, cuenta o correo..."
                         >
+                        
                     </div>
 
                     <select id="employeeSort" class="form-select employees-filter" aria-label="Ordenar empleados">
                         <option value="name">Ordenar por nombre</option>
                         <option value="id">Ordenar por ID</option>
+                    </select>
+
+                    <select id="statusFilter" class="form-select employees-filter" aria-label="Filtrar por estado">
+                        <option value="Activo">Activos</option>
+                        <option value="Baja">Bajas</option>
+                        <option value="">Todos</option>
                     </select>
 
                     <select id="companyFilter" class="form-select employees-filter" aria-label="Filtrar por empresa">

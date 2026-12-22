@@ -91,7 +91,7 @@ async function loadEmployeesWithOfficeAccounts() {
     const employees = await requestTable("empleados", {
         select: [
             "id_empleado,nombre_empleado,area_empleado,cargo_empleado",
-            "cuentaoffice_empleado,kaspersky_empleado",
+            "cuentaoffice_empleado,kaspersky_empleado,estado,fecha_baja",
             "kaspersky(id_kas,cuenta_kas,licencia_kas,vencimiento_kas)"
         ].join(","),
         order: "nombre_empleado.asc"
@@ -166,11 +166,11 @@ export async function loadEquipmentMaintenanceData() {
 }
 
 export async function loadEmployeeDirectoryData() {
-    const [employees, companies, emails, officeAccounts, kasperskyAccounts, equipment] = await Promise.all([
+    const [employees, companies, emails, officeAccounts, kasperskyAccounts, equipment, bajas] = await Promise.all([
         requestTable("empleados", {
             select: [
                 "id_empleado,nombre_empleado,area_empleado,cargo_empleado",
-                "cuentaoffice_empleado,kaspersky_empleado",
+                "cuentaoffice_empleado,kaspersky_empleado,estado,fecha_baja",
                 "kaspersky(id_kas,cuenta_kas,licencia_kas,vencimiento_kas)"
             ].join(","),
             order: "nombre_empleado.asc"
@@ -194,7 +194,8 @@ export async function loadEmployeeDirectoryData() {
         requestTable("equipos", {
             select: "id_equipo,nombre_equipo,responsable_equipo",
             order: "id_equipo.asc"
-        })
+        }),
+        requestTable("bajas_empleado", { select: "*" })
     ]);
 
     if (
@@ -214,7 +215,8 @@ export async function loadEmployeeDirectoryData() {
         emails,
         officeAccounts,
         kasperskyAccounts,
-        equipment
+        equipment,
+        bajas
     };
 }
 
@@ -245,6 +247,20 @@ export async function loadActivitiesData() {
     }
 
     return { activities, companies, employees };
+}
+
+export async function darDeBaja(id, fecha, motivo) {
+    await requestTable("rpc/dar_de_baja", {}, {
+        method: "POST",
+        body: JSON.stringify({ p_id: String(id), p_fecha: fecha, p_motivo: motivo })
+    });
+}
+
+export async function actualizarBaja(id, pasos) {
+    await requestTable("rpc/actualizar_baja", {}, {
+        method: "POST",
+        body: JSON.stringify({ p_id: String(id), ...pasos })
+    });
 }
 
 export async function updateEmployee(id, changes) {

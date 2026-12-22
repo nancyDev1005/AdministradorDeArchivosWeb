@@ -11,8 +11,8 @@
 body {
     min-height: 100vh;
     background:
-        radial-gradient(circle at 92% 8%, rgba(23, 105, 194, 0.10), transparent 23rem),
-        linear-gradient(180deg, #f9fbfd 0, #f4f7fb 100%);
+        linear-gradient(rgba(235, 243, 252, 0.72), rgba(228, 238, 250, 0.80)),
+        url("../assets/img/Fondo.jpeg") center / cover fixed no-repeat;
 }
 
 .navbar {
@@ -52,9 +52,7 @@ body {
     padding: 38px 40px;
     border: 1px solid rgba(227, 232, 239, 0.92);
     border-radius: 20px;
-    background:
-        linear-gradient(135deg, rgba(255, 255, 255, 0.97), rgba(247, 250, 253, 0.97)),
-        #fff;
+    background: linear-gradient(135deg, #fff, #f7fafd);
     box-shadow: 0 16px 45px rgba(34, 55, 80, 0.08);
 }
 
@@ -190,6 +188,10 @@ body {
 }
 
 @media (max-width: 767.98px) {
+    body {
+        background-attachment: scroll;
+    }
+
     .navbar {
         min-height: 64px;
     }

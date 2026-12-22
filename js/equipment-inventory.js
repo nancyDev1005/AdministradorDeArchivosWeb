@@ -22,7 +22,7 @@ const equipmentLabels = [
     ["windowsversion_equipo", "Versión de Windows"],
     ["licenciaWindows_equipo", "Licencia de Windows"]
 ];
-const equipmentStatuses = ["En uso", "Libre", "Dañado", "Baja"];
+const equipmentStatuses = ["En uso", "Libre", "En revisión", "Dañado", "Baja"];
 const requiredEquipmentFields = new Set([
     "empresa_equipo",
     "tipo_equipo",
@@ -457,7 +457,7 @@ function renderEquipmentEditor(item = null) {
         form,
         "Responsable",
         "responsable_equipo",
-        employees.map(employee => ({
+        employees.filter(employee => employee.estado !== "Baja").map(employee => ({
             label: employee.nombre_empleado,
             value: String(employee.id_empleado)
         })),

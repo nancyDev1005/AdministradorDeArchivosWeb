@@ -124,6 +124,105 @@ function mostrarMensaje(message, kind = "info") {
     status.hidden = !message;
 }
 
+function botonExportarPDF(year = anio) {
+    return `<button type="button" class="btn btn-outline-primary btn-sm" data-export-pdf data-anio="${year}">
+        <i class="bi bi-file-earmark-pdf me-1"></i>Exportar PDF
+    </button>`;
+}
+
+function exportarTablaPDF(button) {
+    const table = $("panel").querySelector("table");
+    if (!table) {
+        mostrarMensaje("No hay una tabla disponible para exportar.", "warning");
+        return;
+    }
+
+    const printWindow = window.open("", "_blank");
+    if (!printWindow) {
+        mostrarMensaje("El navegador bloqueó la ventana de impresión. Permite ventanas emergentes e inténtalo de nuevo.", "warning");
+        return;
+    }
+
+    const printDocument = printWindow.document;
+    printDocument.open();
+    printDocument.write(`<!doctype html>
+        <html lang="es">
+            <head>
+                <meta charset="UTF-8">
+                <meta name="viewport" content="width=device-width, initial-scale=1.0">
+                <title></title>
+                <style>
+                    @page { size: landscape; margin: 12mm; }
+                    body { color: #17233a; font: 10px Arial, sans-serif; }
+                    h1 { margin: 0 0 4px; font-size: 16px; }
+                    .year { margin: 0 0 14px; color: #5d6b82; font-size: 11px; }
+                    table { width: 100%; border-collapse: collapse; table-layout: auto; }
+                    th, td { padding: 4px; border: 1px solid #7d8795; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+                    th { background: #e9edf3 !important; font-weight: 700; }
+                    thead { display: table-header-group; }
+                    tr { break-inside: avoid; }
+                    .signatures { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; margin: 44px 20px 24px; text-align: center; break-inside: avoid; }
+                    .signature { display: flex; flex-direction: column; justify-content: flex-end; min-height: 62px; }
+                    .signature-line { border-top: 1px solid #17233a; margin-bottom: 7px; }
+                    .seal { width: 110px; height: 72px; margin: 0 auto; border: 1px solid #7d8795; display: grid; place-items: center; color: #5d6b82; font-weight: 700; letter-spacing: 2px; break-inside: avoid; }
+                    @media print { body { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+                </style>
+            </head>
+            <body>
+                <main>
+                    <h1></h1>
+                    <p class="year"></p>
+                    <div class="table-container"></div>
+                    <section class="signatures">
+                        <div class="signature"><div class="signature-line"></div><strong>Director General<br>Jesus ALvarez Nila</strong></div>
+                        <div class="signature"><div class="signature-line"></div><strong>Gerente General<br>Hilda Yuritzi Molina Hinojosa</strong></div>
+                        <div class="signature"><div class="signature-line"></div><strong>Encargado de TI<br>Ing. Yair Yuseth Garcia Navarrete</strong></div>
+                    </section>
+                    
+                </main>
+            </body>
+        </html>`);
+    printDocument.close();
+
+    const title = $("panel").querySelector("h4, h5")?.textContent.trim() || "Cronograma";
+    printDocument.title = title;
+    printDocument.querySelector("h1").textContent = title;
+    printDocument.querySelector(".year").textContent = `Año ${button.dataset.anio || anio}`;
+
+    const printableTable = table.cloneNode(true);
+    const actionColumn = Array.from(printableTable.tHead.rows[0].cells)
+        .findIndex(cell => cell.textContent.trim() === "Acción");
+    if (actionColumn >= 0) {
+        Array.from(printableTable.rows).forEach(row => {
+            if (row.cells.length > actionColumn) {
+                row.deleteCell(actionColumn);
+                return;
+            }
+            const spanningCell = Array.from(row.cells).find(cell => cell.colSpan > 1);
+            if (spanningCell) spanningCell.colSpan--;
+        });
+    }
+    printableTable.querySelectorAll("td").forEach(cell => {
+        const checkboxes = [...cell.querySelectorAll('input[type="checkbox"]')];
+        if (!checkboxes.length) return;
+
+        const status = checkboxes.length === 1
+            ? (checkboxes[0].checked ? "✓" : "—")
+            : checkboxes.some(checkbox => checkbox.checked)
+                ? checkboxes.map(checkbox => {
+                    const label = checkbox.closest("label")?.textContent.trim() || "";
+                    return `${label}: ${checkbox.checked ? "✓" : "—"}`;
+                }).join(" · ")
+                : "";
+        cell.replaceChildren(printDocument.createTextNode(status));
+    });
+    printDocument.querySelector(".table-container").append(printableTable);
+
+    printWindow.onafterprint = () => printWindow.close();
+    printWindow.focus();
+    printWindow.print();
+}
+
 function mostrarMensajeActividad(message, kind = "info") {
     const status = $("calendarActivityStatus");
     status.textContent = message;
@@ -318,7 +417,10 @@ function renderizarPanelRespaldos() {
                 <h4 class="fw-bold mb-1">Cronograma de Respaldos ${anio}</h4>
                 <p class="text-muted mb-0">Registra cada equipo y marca el mes cuando se complete su respaldo.</p>
             </div>
-            <span class="badge text-bg-primary">12 respaldos al año por equipo</span>
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+                <span class="badge text-bg-primary">12 respaldos al año por equipo</span>
+                ${botonExportarPDF()}
+            </div>
         </div>
         <div id="cronogramaStatus" class="alert alert-info mb-3" role="status" aria-live="polite" hidden></div>
         <form id="backupDeviceForm" class="cr-backup-form mb-4">
@@ -381,7 +483,10 @@ function renderizarPanelImpresoras() {
                 <h4 class="fw-bold mb-1">Mantenimiento de equipos de impresión ${anio}</h4>
                 <p class="text-muted mb-0">Registra las impresoras y marca cada mes cuando se realice el mantenimiento.</p>
             </div>
-            <span class="badge text-bg-success">12 mantenimientos al año por impresora</span>
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+                <span class="badge text-bg-success">12 mantenimientos al año por impresora</span>
+                ${botonExportarPDF()}
+            </div>
         </div>
         <div class="alert alert-warning" role="note">Esta programación puede variar por petición de la misma área por fallas en el equipo, realizando el inmediato mantenimiento de los mismos.</div>
         <div id="cronogramaStatus" class="alert alert-info mb-3" role="status" aria-live="polite" hidden></div>
@@ -470,7 +575,10 @@ function renderizarPanelComputadoras() {
                 <h4 class="fw-bold mb-1">Mantenimiento de equipos de cómputo ${anio}</h4>
                 <p class="text-muted mb-0">Programa los meses al inicio del año y luego marca cada mantenimiento cuando se aplique. Los datos se toman del inventario de equipos.</p>
             </div>
-            <span class="badge text-bg-warning">P = programado · A = aplicado</span>
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+                <span class="badge text-bg-warning">P = programado · A = aplicado</span>
+                ${botonExportarPDF()}
+            </div>
         </div>
         <div class="alert alert-warning" role="note">Esta programación puede variar por petición de la misma área por fallas en el equipo, realizando el inmediato mantenimiento de los mismos.</div>
         <div id="cronogramaStatus" class="alert alert-info mb-3" role="status" aria-live="polite" hidden></div>
@@ -576,12 +684,15 @@ function renderizarHistorialBitacora() {
     return `
         <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
             <h5 class="fw-bold mb-0">Historial</h5>
-            <label class="d-flex align-items-center gap-2 mb-0">
-                Año
-                <select id="maintenanceLogYear" class="form-select form-select-sm w-auto" aria-label="Filtrar bitácora por año">
-                    ${years.map(year => `<option value="${year}" ${year === anioBitacora ? "selected" : ""}>${year}</option>`).join("")}
-                </select>
-            </label>
+            <div class="d-flex align-items-center gap-2">
+                <label class="d-flex align-items-center gap-2 mb-0">
+                    Año
+                    <select id="maintenanceLogYear" class="form-select form-select-sm w-auto" aria-label="Filtrar bitácora por año">
+                        ${years.map(year => `<option value="${year}" ${year === anioBitacora ? "selected" : ""}>${year}</option>`).join("")}
+                    </select>
+                </label>
+                ${botonExportarPDF(anioBitacora)}
+            </div>
         </div>
         <div class="table-responsive cr-backup-table-wrap">
             <table class="table table-bordered table-hover align-middle mb-0 cr-backup-table cr-maintenance-log-table">
@@ -1121,6 +1232,12 @@ $("panel").addEventListener("change", async event => {
 });
 
 $("panel").addEventListener("click", async event => {
+    const exportButton = event.target.closest("button[data-export-pdf]");
+    if (exportButton) {
+        exportarTablaPDF(exportButton);
+        return;
+    }
+
     const button = event.target.closest("button[data-eliminar]");
     if (!button) return;
     const deviceId = button.dataset.eliminar;

@@ -148,6 +148,21 @@
                     </label>
 
                     <label class="activity-create-field">
+                        <span>Prioridad</span>
+                        <select
+                            id="newActivityPriority"
+                            name="prioridad"
+                            class="form-select"
+                            required
+                        >
+                            <option value="">Selecciona una prioridad</option>
+                            <option value="Alto">Alto</option>
+                            <option value="Medio" selected>Medio</option>
+                            <option value="Bajo">Bajo</option>
+                        </select>
+                    </label>
+
+                    <label class="activity-create-field">
                         <span>Status</span>
                         <select
                             id="newActivityStatus"
@@ -156,6 +171,7 @@
                             required
                         >
                             <option value="">Selecciona un status</option>
+                            <option value="Sin iniciar">Sin iniciar</option>
                             <option value="Programado">Programado</option>
                             <option value="En proceso">En proceso</option>
                             <option value="En espera de autorización">En espera de autorización</option>
@@ -270,6 +286,7 @@
                             <th>Empresa</th>
                             <th>Actividad</th>
                             <th>Responsable</th>
+                            <th>Prioridad</th>
                             <th>Notas</th>
                             <th>Fecha de finalización</th>
                             <th>Status</th>

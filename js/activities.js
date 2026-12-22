@@ -6,6 +6,7 @@ import {
 } from "../database/equipment-api.js";
 
 const activityStatuses = [
+    "Sin iniciar",
     "Programado",
     "En proceso",
     "En espera de autorización"
@@ -38,6 +39,7 @@ const newActivityCompany = document.getElementById("newActivityCompany");
 const newActivityResponsible = document.getElementById("newActivityResponsible");
 const newActivityStatus = document.getElementById("newActivityStatus");
 const newActivityCustomStatus = document.getElementById("newActivityCustomStatus");
+const newActivityPriority = document.getElementById("newActivityPriority");
 const newActivityFeedback = document.getElementById("newActivityFeedback");
 
 let activities = [];
@@ -74,6 +76,62 @@ function getCompanyName(id) {
 function isActivityFinalized(activity) {
     return String(activity.status ?? "").trim().toLocaleLowerCase() ===
         finalizedStatus.toLocaleLowerCase();
+}
+
+function getActivityPriority(activity) {
+    const priority = String(activity.prioridad ?? "").trim();
+    if (["Alto", "Medio", "Bajo"].includes(priority)) return priority;
+    return activity.urgente === true ? "Alto" : "Medio";
+}
+
+function createActivityPriorityControl(activity) {
+    const control = document.createElement("div");
+    control.className = "activity-priority-control";
+
+    const select = document.createElement("select");
+    select.className = "activity-priority-select";
+    select.setAttribute(
+        "aria-label",
+        `Cambiar prioridad de ${displayValue(activity.actividad)}`
+    );
+
+    ["Alto", "Medio", "Bajo"].forEach(priority =>
+        select.add(new Option(priority, priority))
+    );
+    select.value = getActivityPriority(activity);
+    control.dataset.priority = select.value;
+    control.classList.add(`activity-priority-${select.value.toLocaleLowerCase()}`);
+
+    select.addEventListener("change", async () => {
+        const priority = select.value;
+        select.disabled = true;
+        try {
+            const updatedActivity = await updateActivity(activity.id_actividad, {
+                prioridad: priority,
+                urgente: priority === "Alto"
+            });
+            const index = activities.findIndex(item =>
+                String(item.id_actividad) === String(activity.id_actividad)
+            );
+            activities[index] = {
+                ...activity,
+                ...updatedActivity,
+                prioridad: updatedActivity.prioridad ?? priority,
+                urgente: updatedActivity.urgente ?? priority === "Alto"
+            };
+            errorMessage.hidden = true;
+            renderActivities();
+            if (historyDialog.open) renderFinalizedHistory();
+        } catch (error) {
+            console.error("No se pudo actualizar la prioridad de la actividad.", error);
+            select.value = getActivityPriority(activity);
+            select.disabled = false;
+            showActivityError(`No se pudo actualizar la prioridad: ${error.message}`);
+        }
+    });
+
+    control.appendChild(select);
+    return control;
 }
 
 function getCompanyColorHue(id) {
@@ -239,7 +297,8 @@ async function toggleActivityUrgency(activity, button) {
 
     try {
         const updatedActivity = await updateActivity(activity.id_actividad, {
-            urgente: urgent
+            urgente: urgent,
+            prioridad: urgent ? "Alto" : "Medio"
         });
         const index = activities.findIndex(item =>
             String(item.id_actividad) === String(activity.id_actividad)
@@ -247,7 +306,8 @@ async function toggleActivityUrgency(activity, button) {
         activities[index] = {
             ...activity,
             ...updatedActivity,
-            urgente: updatedActivity.urgente ?? urgent
+            urgente: updatedActivity.urgente ?? urgent,
+            prioridad: updatedActivity.prioridad ?? (urgent ? "Alto" : "Medio")
         };
         errorMessage.hidden = true;
         renderActivities();
@@ -483,6 +543,7 @@ function renderActivities() {
         const matchesCompany = !companyId || String(activity.empresa) === companyId;
         const searchableValues = [
             activity.urgente ? "Urgente" : "",
+            getActivityPriority(activity),
             companyName,
             activity.actividad,
             employeeName,
@@ -500,7 +561,7 @@ function renderActivities() {
         const row = document.createElement("tr");
         row.classList.toggle("is-urgent", activity.urgente === true);
         const values = [
-            ["Prioridad", activity.urgente],
+            ["Prioridad", getActivityPriority(activity)],
             ["Empresa", getCompanyName(activity.empresa)],
             ["Actividad", activity.actividad],
             ["Responsable", getEmployeeName(activity.responsable)],
@@ -512,6 +573,7 @@ function renderActivities() {
             const cell = document.createElement("td");
             cell.dataset.label = label;
             if (index === 0) {
+                cell.appendChild(createActivityPriorityControl(activity));
                 cell.appendChild(createActivityActionButtons(activity));
             } else if (index === 1) {
                 cell.appendChild(createCompanyBadge(activity));
@@ -624,6 +686,7 @@ function renderFinalizedHistory() {
             ["Empresa", createCompanyBadge(activity)],
             ["Actividad", displayValue(activity.actividad)],
             ["Responsable", displayValue(getEmployeeName(activity.responsable))],
+            ["Prioridad", getActivityPriority(activity)],
             ["Notas", displayValue(activity.nota_actividad)],
             ["Fecha de finalización", createFinalizationDateEditor(activity)],
             ["Status", displayValue(activity.status)],
@@ -635,9 +698,15 @@ function renderFinalizedHistory() {
             cell.dataset.label = label;
             if (index === 0) {
                 cell.appendChild(value);
-            } else if (index === 4) {
+            } else if (index === 3) {
+                const badge = document.createElement("span");
+                badge.className =
+                    `activity-priority-badge activity-priority-badge-${value.toLocaleLowerCase()}`;
+                badge.textContent = value;
+                cell.appendChild(badge);
+            } else if (index === 5) {
                 cell.appendChild(value);
-            } else if (index === 6) {
+            } else if (index === 7) {
                 cell.appendChild(createRestoreActivityButton(activity));
             } else {
                 cell.textContent = value;
@@ -796,7 +865,9 @@ async function submitNewActivity(event) {
             responsable: Number(formData.get("responsable")),
             nota_actividad: String(formData.get("nota_actividad") || ""),
             status,
-            urgente: formData.has("urgente")
+            prioridad: String(formData.get("prioridad") || "Medio"),
+            urgente: String(formData.get("prioridad") || "Medio") === "Alto" ||
+                formData.has("urgente")
         });
         activities.push(activity);
         searchInput.value = "";

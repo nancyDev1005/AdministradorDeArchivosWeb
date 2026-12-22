@@ -203,7 +203,7 @@ export async function loadActivitiesData() {
     const employeeIds = [6, 17];
     const [activities, companies, employees] = await Promise.all([
         requestTable("actividades", {
-            select: "id_actividad,empresa,actividad,responsable,nota_actividad,status,urgente,fecha_finalizacion,oculta_historial",
+            select: "id_actividad,empresa,actividad,responsable,nota_actividad,status,urgente,prioridad,fecha_finalizacion,oculta_historial",
             order: "id_actividad.asc"
         }),
         requestTable("empresas", {

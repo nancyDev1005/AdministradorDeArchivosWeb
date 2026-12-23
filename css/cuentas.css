@@ -1,0 +1,186 @@
+.account-tabs {
+    display: flex;
+    gap: 8px;
+    padding: 6px;
+    overflow-x: auto;
+    border: 1px solid var(--employee-line);
+    border-radius: 13px;
+    background: #f7f9fc;
+}
+
+.account-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    min-height: 44px;
+    padding: 0 16px;
+    border: 0;
+    border-radius: 9px;
+    color: var(--employee-muted);
+    background: transparent;
+    font: inherit;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.account-tab.is-active {
+    color: var(--employee-primary);
+    background: #fff;
+    box-shadow: 0 2px 8px rgba(34, 55, 80, 0.1);
+}
+
+.account-tab-count {
+    margin-left: 7px;
+    padding: 2px 7px;
+    border-radius: 20px;
+    background: #edf2f8;
+    font-size: 12px;
+}
+
+.account-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.account-search {
+    flex: 1;
+}
+
+.account-search input {
+    min-height: 44px;
+}
+
+.accounts-table {
+    min-width: 700px;
+}
+
+.account-actions-cell {
+    width: 96px;
+    white-space: nowrap;
+}
+
+.account-action {
+    display: inline-grid;
+    width: 34px;
+    height: 34px;
+    place-items: center;
+    margin-right: 5px;
+    border: 1px solid var(--employee-line);
+    border-radius: 8px;
+    background: #fff;
+    cursor: pointer;
+}
+
+.account-edit-action {
+    color: var(--employee-primary);
+}
+
+.account-delete-action {
+    color: #b42318;
+}
+
+.account-delete-action:disabled {
+    color: #a7afba;
+    background: #f3f5f7;
+    cursor: not-allowed;
+}
+
+.account-dialog {
+    width: calc(100vw - 40px);
+    max-width: 520px;
+    margin: auto;
+    padding: 0;
+    overflow: visible;
+    border: 0;
+    border-radius: 16px;
+    color: var(--employee-ink);
+    box-shadow: 0 24px 70px rgba(13, 30, 52, 0.24);
+}
+
+.account-dialog::backdrop {
+    background: rgba(18, 26, 38, 0.48);
+    backdrop-filter: blur(4px);
+}
+
+.account-form {
+    display: grid;
+    gap: 18px;
+    padding: 22px;
+}
+
+.account-dialog-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--employee-line);
+}
+
+.account-dialog-header h3 {
+    margin: 4px 0 0;
+    font-size: 21px;
+}
+
+.account-dialog-header .employee-dialog-eyebrow {
+    color: var(--employee-primary);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.account-dialog-header .dialog-close {
+    width: 38px;
+    height: 38px;
+    border: 1px solid var(--employee-line);
+    border-radius: 9px;
+    color: #596778;
+    background: #fff;
+}
+
+.account-form-fields {
+    display: grid;
+    gap: 13px;
+}
+
+.account-form-field {
+    display: grid;
+    gap: 6px;
+    color: var(--employee-ink);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.account-form-field .form-control,
+.account-form-field .form-select {
+    min-height: 42px;
+    font-weight: 400;
+}
+
+.account-form-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    padding-top: 15px;
+    border-top: 1px solid var(--employee-line);
+}
+
+@media (max-width: 640px) {
+    .account-toolbar {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .account-status {
+        min-height: 20px;
+    }
+
+    .account-tab {
+        padding: 0 11px;
+        font-size: 13px;
+    }
+}

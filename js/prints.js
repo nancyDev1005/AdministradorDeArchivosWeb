@@ -48,6 +48,42 @@ function displayValue(value, fallback = "Sin registrar") {
         : String(value);
 }
 
+function getPrinterStatus(printer) {
+    return printer.estado || "en uso";
+}
+
+function sortPrintersByCode(printers) {
+    return [...printers].sort((a, b) => {
+        return String(a.codigo ?? "").localeCompare(
+            String(b.codigo ?? ""),
+            "es",
+            { numeric: true }
+        );
+    });
+}
+
+function renderPrinterStatus(status) {
+    const statuses = {
+        "en uso": "status-active",
+        "dañada": "status-damaged",
+        "en mantenimiento": "status-maintenance",
+        "baja": "status-retired"
+    };
+
+    const labels = {
+        "en uso": "En uso",
+        "dañada": "Dañada",
+        "en mantenimiento": "En mantenimiento",
+        "baja": "Baja"
+    };
+
+    return `
+        <span class="printer-status-badge ${statuses[status] || "status-active"}">
+            ${labels[status] || escapeHTML(status)}
+        </span>
+    `;
+}
+
 function getCompanyName(companyId) {
     const company = companies.find(item =>
         String(item.id_empresa) === String(companyId)
@@ -182,6 +218,8 @@ function renderPrinters() {
                     <span class="printer-code">${escapeHTML(displayValue(printer.codigo))}</span>
                 </span>
 
+                ${renderPrinterStatus(getPrinterStatus(printer))}
+
                 <span class="printer-card-name">
                     ${escapeHTML(displayValue(printer.nombre))}
                 </span>
@@ -288,6 +326,7 @@ function renderDetails(printer) {
             <div><dt>Área</dt><dd>${escapeHTML(displayValue(printer.area))}</dd></div>
             <div><dt>Fecha de compra</dt><dd>${escapeHTML(formatPurchaseDate(printer))}</dd></div>
             <div><dt>Folio de la factura</dt><dd>${escapeHTML(displayValue(printer.folio_factura))}</dd></div>
+            <div><dt>Estado</dt><dd>${renderPrinterStatus(getPrinterStatus(printer))}</dd></div>
         </dl>
 
         <h4 class="printer-detail-heading">
@@ -338,6 +377,9 @@ function openPrinterForm(printer = null) {
         if (!field.name) continue;
         field.value = printer?.[field.name] ?? "";
     }
+    if (!printer) {
+        printerForm.elements.namedItem("estado").value = "en uso";
+    }
 
     printerForm.elements.namedItem("id_impresora").readOnly =
         Boolean(printer);
@@ -357,9 +399,8 @@ async function loadPrinters() {
         ]);
 
         companies = companyData;
-        printers = result.printers;
+        printers = sortPrintersByCode(result.printers);        
         completedMaintenance = result.completedMonths;
-
         renderCompanyOptions();
         renderStatistics();
         renderPrinters();

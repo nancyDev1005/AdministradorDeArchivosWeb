@@ -1,5 +1,4 @@
 import {
-    actualizarBaja,
     createEmployee,
     darDeBaja,
     loadEmployeeDirectoryData,
@@ -243,7 +242,7 @@ function renderEmployeeDetails(employee) {
     const isInactive = employee.estado === "Baja";
     editButton.hidden = isInactive;
     if (isInactive) {
-        renderChecklist(employee);
+        renderBajaDetails(employee);
         const button = document.createElement("button");
         button.type = "button";
         button.className = "btn btn-success";
@@ -293,7 +292,7 @@ function renderBajaForm(employee, button) {
     button.replaceWith(form);
 }
 
-function renderChecklist(employee) {
+function renderBajaDetails(employee) {
     const baja = bajas.find(item => item.id_empleado === String(employee.id_empleado));
     if (!baja) return;
     const old = baja.asignaciones;
@@ -306,37 +305,6 @@ function renderChecklist(employee) {
         `Kaspersky: ${kaspersky?.cuenta_kas ?? "ninguna"}`,
         `Equipos: ${old.equipos.join(", ") || "ninguno"}`
     ].join(" · "), true);
-
-    const box = document.createElement("fieldset");
-    box.className = "employee-detail employee-detail-wide";
-    [
-        ["p_correo", "correo_eliminado", "Correo eliminado en el servidor"],
-        ["p_office", "office_listo", "Office: contraseña cambiada y sesiones cerradas"],
-        ["p_kaspersky", "kaspersky_listo", "Kaspersky: contraseña cambiada y dispositivo quitado"],
-        ["p_equipo", "equipo_revisado", "Equipo revisado y sin cuentas de la persona"]
-    ].forEach(([parameter, column, text]) => {
-        const label = document.createElement("label");
-        const input = document.createElement("input");
-        input.type = "checkbox";
-        input.name = parameter;
-        input.checked = baja[column];
-        label.append(input, ` ${text}`);
-        box.appendChild(label);
-    });
-    box.addEventListener("change", async () => {
-        const steps = Object.fromEntries(
-            [...box.querySelectorAll("input")].map(input => [input.name, input.checked])
-        );
-        box.disabled = true;
-        try {
-            await actualizarBaja(employee.id_empleado, steps);
-            await reloadAndShow(employee.id_empleado);
-        } catch (failure) {
-            box.disabled = false;
-            window.alert(failure.message);
-        }
-    });
-    dialogContent.appendChild(box);
 }
 
 function renderAltaForm(employee, button) {
@@ -354,16 +322,10 @@ function renderAltaForm(employee, button) {
     };
 
     // Cuentas disponibles (pueden compartirse); preselecciona la que tenía antes
-    const addAccountSelect = (text, accounts, idKey, nameKey, ready, previous) => {
+    const addAccountSelect = (text, accounts, idKey, nameKey, previous) => {
         const select = document.createElement("select");
         select.add(new Option("Sin cuenta", ""));
-        accounts.filter(account => {
-            const accountId = String(account[idKey]);
-            const pending = bajas.some(item =>
-                String(item.id_empleado) !== id && !item[ready] &&
-                String(item.asignaciones[text.toLowerCase()]) === accountId);
-            return !pending;
-        }).forEach(account => {
+        accounts.forEach(account => {
             const isOld = String(account[idKey]) === String(previous);
             select.add(new Option(
                 `${idKey === "id_kas"
@@ -381,9 +343,9 @@ function renderAltaForm(employee, button) {
     addField("Fecha de reingreso", date);
 
     const office = addAccountSelect("Office", officeAccounts, "id_cuenta", "cuenta",
-        "office_listo", old.office);
+        old.office);
     const kaspersky = addAccountSelect("Kaspersky", kasperskyAccounts, "id_kas", "cuenta_kas",
-        "kaspersky_listo", old.kaspersky);
+        old.kaspersky);
 
     const devices = document.createElement("select");
     devices.add(new Option("Sin equipo", ""));
@@ -500,9 +462,7 @@ function renderEmployeeEditor(employee, isNew = false) {
     accountSelect.className = "form-select";
     accountSelect.name = "cuentaoffice_empleado";
     accountSelect.add(new Option("Sin cuenta asignada", ""));
-    officeAccounts.filter(account => !bajas.some(baja =>
-        !baja.office_listo && String(baja.asignaciones.office) === String(account.id_cuenta)
-    )).forEach(account => {
+    officeAccounts.forEach(account => {
         accountSelect.add(new Option(
             displayValue(account.cuenta, `ID ${account.id_cuenta}`),
             String(account.id_cuenta)
@@ -533,9 +493,7 @@ function renderEmployeeEditor(employee, isNew = false) {
         kasperskySelect.className = "form-select";
         kasperskySelect.name = "kaspersky_empleado";
         kasperskySelect.add(new Option("Sin cuenta asignada", ""));
-        kasperskyAccounts.filter(account => !bajas.some(baja =>
-            !baja.kaspersky_listo && String(baja.asignaciones.kaspersky) === String(account.id_kas)
-        )).forEach(account => {
+        kasperskyAccounts.forEach(account => {
             const accountName = displayValue(account.cuenta_kas, `ID ${account.id_kas}`);
             const license = String(account.licencia_kas ?? "").trim();
             kasperskySelect.add(new Option(

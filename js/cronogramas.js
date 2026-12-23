@@ -5,7 +5,6 @@ import {
     setBackupMonth
 } from "../database/backup-schedule-api.js";
 import {
-    createPrinter,
     loadPrinterMaintenance,
     setPrinterMaintenanceMonth
 } from "../database/printer-maintenance-api.js";
@@ -88,6 +87,7 @@ let mesesCompletados = new Set();
 let solicitudRespaldo = 0;
 let cargandoRespaldos = false;
 let impresoras = [];
+let filtroImpresora = "";
 let mantenimientosImpresoras = new Set();
 let solicitudImpresoras = 0;
 let cargandoImpresoras = false;
@@ -457,13 +457,18 @@ function renderizarPanelRespaldos() {
 }
 
 function renderizarPanelImpresoras() {
-    const body = impresoras.length
-        ? impresoras.map(printer => `
+    const impresorasFiltradas = filtroImpresora
+        ? impresoras.filter(printer => String(printer.id_impresora) === filtroImpresora)
+        : impresoras;
+    const body = impresorasFiltradas.length
+        ? impresorasFiltradas.map(printer => `
             <tr>
                 <th scope="row">${escaparHTML(printer.id_impresora)}</th>
                 <td>${escaparHTML(printer.codigo)}</td>
-                <td>${escaparHTML(printer.responsable)}</td>
                 <td>${escaparHTML(printer.nombre)}</td>
+                <td>${escaparHTML(printer.modelo || "—")}</td>
+                <td>${escaparHTML(printer.numero_serie || "—")}</td>
+                <td>${escaparHTML(printer.responsable)}</td>
                 <td>${escaparHTML(printer.ip)}</td>
                 <td>${escaparHTML(printer.area)}</td>
                 ${MESES.map((month, index) => {
@@ -475,58 +480,46 @@ function renderizarPanelImpresoras() {
                     </td>`;
                 }).join("")}
             </tr>`).join("")
-        : `<tr><td class="text-muted text-center py-4" colspan="18">Aún no hay impresoras registradas.</td></tr>`;
+        : `<tr><td class="text-muted text-center py-4" colspan="20">${
+            impresoras.length
+                ? "No se encontró la impresora seleccionada."
+                : "Aún no hay impresoras registradas."
+        }</td></tr>`;
 
     $("panel").innerHTML = `
         <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
             <div>
                 <h4 class="fw-bold mb-1">Mantenimiento de equipos de impresión ${anio}</h4>
-                <p class="text-muted mb-0">Registra las impresoras y marca cada mes cuando se realice el mantenimiento.</p>
+                <p class="text-muted mb-0">Selecciona una impresora del inventario y marca cada mes cuando se realice el mantenimiento.</p>
             </div>
             <div class="d-flex align-items-center gap-2 flex-wrap">
+                <label class="cr-printer-filter">
+                    <span class="form-label mb-1">Impresora</span>
+                    <select id="printerMaintenanceFilter" class="form-select" ${impresoras.length ? "" : "disabled"}>
+                        <option value="">Todas las impresoras</option>
+                        ${impresoras.map(printer => `
+                            <option value="${escaparHTML(printer.id_impresora)}"
+                                ${String(printer.id_impresora) === filtroImpresora ? "selected" : ""}>
+                                ${escaparHTML(printer.nombre)} · ${escaparHTML(printer.codigo)}
+                            </option>`).join("")}
+                    </select>
+                </label>
                 <span class="badge text-bg-success">12 mantenimientos al año por impresora</span>
                 ${botonExportarPDF()}
             </div>
         </div>
         <div class="alert alert-warning" role="note">Esta programación puede variar por petición de la misma área por fallas en el equipo, realizando el inmediato mantenimiento de los mismos.</div>
         <div id="cronogramaStatus" class="alert alert-info mb-3" role="status" aria-live="polite" hidden></div>
-        <form id="printerForm" class="cr-printer-form mb-4">
-            <label class="form-label">
-                ID
-                <input class="form-control" name="id_impresora" type="text" maxlength="80" required placeholder="ID de la impresora">
-            </label>
-            <label class="form-label">
-                Código
-                <input class="form-control" name="codigo" type="text" maxlength="100" required placeholder="Código de inventario">
-            </label>
-            <label class="form-label">
-                Responsable
-                <input class="form-control" name="responsable" type="text" maxlength="160" required placeholder="Nombre del responsable">
-            </label>
-            <label class="form-label">
-                Nombre
-                <input class="form-control" name="nombre" type="text" maxlength="160" required placeholder="Nombre de la impresora">
-            </label>
-            <label class="form-label">
-                IP
-                <input class="form-control" name="ip" type="text" maxlength="45" required placeholder="Ej. 192.168.1.10">
-            </label>
-            <label class="form-label">
-                Área
-                <input class="form-control" name="area" type="text" maxlength="160" required placeholder="Área solicitante">
-            </label>
-            <button type="submit" class="btn btn-success" ${cargandoImpresoras ? "disabled" : ""}>
-                <i class="bi bi-plus-lg me-1"></i>Registrar impresora
-            </button>
-        </form>
         <div class="table-responsive cr-backup-table-wrap">
             <table class="table table-bordered table-hover align-middle mb-0 cr-backup-table cr-printer-table">
                 <thead>
                     <tr>
                         <th scope="col">ID</th>
                         <th scope="col">Código</th>
-                        <th scope="col">Responsable</th>
                         <th scope="col">Nombre</th>
+                        <th scope="col">Modelo</th>
+                        <th scope="col">Número de serie</th>
+                        <th scope="col">Responsable</th>
                         <th scope="col">IP</th>
                         <th scope="col">Área</th>
                         ${MESES.map(month => `<th scope="col" class="cr-backup-month">${month}</th>`).join("")}
@@ -763,6 +756,9 @@ async function cargarMantenimientoImpresoras() {
         const result = await loadPrinterMaintenance(year);
         if (requestId !== solicitudImpresoras) return;
         impresoras = result.printers;
+        if (!impresoras.some(printer => String(printer.id_impresora) === filtroImpresora)) {
+            filtroImpresora = "";
+        }
         mantenimientosImpresoras = new Set(result.completedMonths.map(item =>
             `${item.impresora_id}:${item.mes}`
         ));
@@ -775,7 +771,7 @@ async function cargarMantenimientoImpresoras() {
         console.error("No se pudo cargar el mantenimiento de impresoras.", error);
         cargandoImpresoras = false;
         renderizarPanelImpresoras();
-        mostrarMensaje(`${error.message} Ejecuta database/backup-schedule.sql en Supabase y revisa sus políticas RLS.`, "danger");
+        mostrarMensaje(`${error.message} Ejecuta database/add-printer-purchase-date.sql en Supabase y revisa sus políticas RLS.`, "danger");
         return false;
     }
 }
@@ -1107,35 +1103,6 @@ $("panel").addEventListener("submit", async event => {
     }
 });
 
-$("panel").addEventListener("submit", async event => {
-    if (event.target.id !== "printerForm") return;
-    event.preventDefault();
-    const form = event.target;
-    const submitButton = form.querySelector('button[type="submit"]');
-    const formData = new FormData(form);
-    submitButton.disabled = true;
-    mostrarMensaje("Guardando impresora…");
-
-    try {
-        await createPrinter({
-            id_impresora: formData.get("id_impresora"),
-            codigo: formData.get("codigo"),
-            responsable: formData.get("responsable"),
-            nombre: formData.get("nombre"),
-            ip: formData.get("ip"),
-            area: formData.get("area")
-        });
-        form.reset();
-        if (await cargarMantenimientoImpresoras()) {
-            mostrarMensaje("La impresora quedó registrada y disponible para otras secciones.", "success");
-        }
-    } catch (error) {
-        console.error("No se pudo registrar la impresora.", error);
-        mostrarMensaje(error.message, "danger");
-        submitButton.disabled = false;
-    }
-});
-
 $("panel").addEventListener("change", async event => {
     const checkbox = event.target.closest('input[type="checkbox"][data-equipo][data-mes]');
     if (!checkbox) return;
@@ -1164,6 +1131,12 @@ $("panel").addEventListener("change", async event => {
 });
 
 $("panel").addEventListener("change", async event => {
+    if (event.target.id === "printerMaintenanceFilter") {
+        filtroImpresora = event.target.value;
+        renderizarPanelImpresoras();
+        return;
+    }
+
     const checkbox = event.target.closest('input[type="checkbox"][data-impresora][data-mes]');
     if (!checkbox) return;
     const printerId = checkbox.dataset.impresora;

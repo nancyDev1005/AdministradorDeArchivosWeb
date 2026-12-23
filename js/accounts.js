@@ -3,6 +3,7 @@ import {
     loadAccountsData,
     saveAccount
 } from "../database/accounts-api.js";
+import { showSaveError } from "./email-validation.js";
 
 const accountsTableHead = document.getElementById("accountsTableHead");
 const accountsTableBody = document.getElementById("accountsTableBody");
@@ -408,8 +409,7 @@ accountForm.addEventListener("submit", async event => {
         closeAccountDialog();
         await loadAccounts();
     } catch (error) {
-        accountFormError.textContent = error.message;
-        accountFormError.hidden = false;
+        await showSaveError(error);
     } finally {
         saveAccountButton.disabled = false;
     }

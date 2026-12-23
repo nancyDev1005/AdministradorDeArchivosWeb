@@ -20,7 +20,7 @@ const accountTables = {
     email: {
         table: "correos",
         id: "id_correo",
-        columns: "id_correo,empleado,empresa,correo_electronico",
+        columns: "id_correo,empleado,empresa,correo_electronico, activo",
         order: "id_correo.asc"
     }
 };
@@ -80,7 +80,8 @@ export async function loadAccountsData() {
         }),
         requestTable("correos", {
             select: accountTables.email.columns,
-            order: accountTables.email.order
+            order: accountTables.email.order,
+            activo: "eq.true"
         }),
         requestTable("empleados", {
             select: "id_empleado,nombre_empleado,cuentaoffice_empleado,kaspersky_empleado",

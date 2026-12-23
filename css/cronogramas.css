@@ -58,17 +58,6 @@
     border-radius:10px;
 }
 
-.cr-printer-form {
-    display:grid;
-    grid-template-columns:repeat(3,minmax(150px,1fr));
-    align-items:end;
-    gap:12px;
-    padding:16px;
-    background:#f6f8fb;
-    border:1px solid #dde3ec;
-    border-radius:10px;
-}
-
 .cr-maintenance-log-form {
     display:grid;
     grid-template-columns:repeat(4,minmax(130px,1fr));
@@ -111,16 +100,6 @@
     white-space:normal;
 }
 
-.cr-printer-form .form-label {
-    margin-bottom:0;
-    font-weight:600;
-}
-
-.cr-printer-form .form-control {
-    margin-top:6px;
-    font-weight:400;
-}
-
 .cr-backup-form .form-label {
     margin-bottom:0;
     font-weight:600;
@@ -129,6 +108,14 @@
 .cr-backup-form .form-control {
     margin-top:6px;
     font-weight:400;
+}
+
+.cr-printer-filter {
+    min-width:230px;
+}
+
+.cr-printer-filter .form-label {
+    font-weight:600;
 }
 
 .cr-backup-table-wrap {
@@ -142,7 +129,7 @@
 }
 
 .cr-printer-table {
-    min-width:1580px;
+    min-width:1780px;
 }
 
 .cr-backup-table th {
@@ -363,7 +350,6 @@
 
 @media (max-width: 767.98px) {
     .cr-backup-form,
-    .cr-printer-form,
     .cr-maintenance-log-form,
     .cr-activity-form {
         grid-template-columns:1fr;

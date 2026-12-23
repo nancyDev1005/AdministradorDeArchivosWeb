@@ -37,7 +37,7 @@ async function requestTable(table, query, options = {}) {
 
 export async function loadPrinters() {
     const printers = await requestTable(PRINTER_TABLE, {
-        select: "id_impresora,codigo,responsable,nombre,ip,area",
+        select: "id_impresora,codigo,responsable,nombre,modelo,numero_serie,ip,area,fecha_compra",
         order: "id_impresora.asc"
     });
     if (!Array.isArray(printers)) {
@@ -69,11 +69,22 @@ export async function createPrinter(printer) {
         codigo: String(printer.codigo ?? "").trim(),
         responsable: String(printer.responsable ?? "").trim(),
         nombre: String(printer.nombre ?? "").trim(),
+        modelo: String(printer.modelo ?? "").trim() || null,
+        numero_serie: String(printer.numero_serie ?? "").trim() || null,
         ip: String(printer.ip ?? "").trim(),
-        area: String(printer.area ?? "").trim()
+        area: String(printer.area ?? "").trim(),
+        fecha_compra: String(printer.fecha_compra ?? "").trim() || null
     };
-    if (Object.values(normalizedPrinter).some(value => !value)) {
-        throw new Error("Completa el ID, código, responsable, nombre, IP y área de la impresora.");
+    if ([
+        normalizedPrinter.id_impresora,
+        normalizedPrinter.codigo,
+        normalizedPrinter.responsable,
+        normalizedPrinter.nombre,
+        normalizedPrinter.ip,
+        normalizedPrinter.area,
+        normalizedPrinter.fecha_compra
+    ].some(value => !value)) {
+        throw new Error("Completa el ID, código, responsable, nombre, IP, área y fecha de compra de la impresora.");
     }
 
     await requestTable(PRINTER_TABLE, {}, {
@@ -81,6 +92,42 @@ export async function createPrinter(printer) {
         headers: { Prefer: "return=minimal" },
         body: JSON.stringify(normalizedPrinter)
     });
+}
+
+export async function updatePrinter(printerId, printer) {
+    const normalizedPrinter = {
+        codigo: String(printer.codigo ?? "").trim(),
+        responsable: String(printer.responsable ?? "").trim(),
+        nombre: String(printer.nombre ?? "").trim(),
+        modelo: String(printer.modelo ?? "").trim() || null,
+        numero_serie: String(printer.numero_serie ?? "").trim() || null,
+        ip: String(printer.ip ?? "").trim(),
+        area: String(printer.area ?? "").trim(),
+        fecha_compra: String(printer.fecha_compra ?? "").trim() || null
+    };
+    if ([
+        normalizedPrinter.codigo,
+        normalizedPrinter.responsable,
+        normalizedPrinter.nombre,
+        normalizedPrinter.ip,
+        normalizedPrinter.area
+    ].some(value => !value)) {
+        throw new Error("Completa el código, responsable, nombre, IP y área de la impresora.");
+    }
+
+    const printers = await requestTable(
+        PRINTER_TABLE,
+        { id_impresora: `eq.${printerId}` },
+        {
+            method: "PATCH",
+            headers: { Prefer: "return=representation" },
+            body: JSON.stringify(normalizedPrinter)
+        }
+    );
+    if (!Array.isArray(printers) || printers.length !== 1) {
+        throw new Error("No se actualizó la impresora. Revisa que exista y que RLS permita actualizarla.");
+    }
+    return printers[0];
 }
 
 export async function setPrinterMaintenanceMonth(printerId, year, month, completed) {

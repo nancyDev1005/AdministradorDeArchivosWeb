@@ -377,6 +377,37 @@ body:has(.printer-dialog[open]) {
     backdrop-filter: blur(4px);
 }
 
+/* Estados de impresoras */
+.printer-status-badge {
+    display: inline-flex;
+    align-items: center;
+    width: fit-content;
+    padding: 5px 11px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.status-active {
+    color: #16835d;
+    background: #e9f8f1;
+}
+
+.status-damaged {
+    color: #bd3542;
+    background: #fdecef;
+}
+
+.status-maintenance {
+    color: #946200;
+    background: #fff5dc;
+}
+
+.status-retired {
+    color: #596778;
+    background: #edf0f3;
+}
+
 @media (max-width: 680px) {
     .printer-toolbar {
         align-items: stretch;

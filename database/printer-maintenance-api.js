@@ -9,6 +9,13 @@ const PRINTER_TABLE = "impresoras";
 const MONTH_TABLE = "mantenimiento_impresoras_meses";
 const COMPANY_TABLE = "empresas";
 
+const PRINTER_STATES = [
+    "en uso",
+    "dañada",
+    "en mantenimiento",
+    "baja"
+];
+
 async function requestTable(table, query, options = {}) {
     const accessToken = await getAccessToken();
 
@@ -47,6 +54,21 @@ async function requestTable(table, query, options = {}) {
     return responseText ? JSON.parse(responseText) : null;
 }
 
+// Normalizar y validar el estado de una impresora
+function normalizePrinterState(state) {
+    const normalizedState = String(state ?? "en uso")
+        .trim()
+        .toLowerCase();
+
+    const finalState = normalizedState || "en uso";
+
+    if (!PRINTER_STATES.includes(finalState)) {
+        throw new Error("Selecciona un estado válido para la impresora.");
+    }
+
+    return finalState;
+}
+
 // Cargar empresas para el select
 export async function loadCompanies() {
     const companies = await requestTable(COMPANY_TABLE, {
@@ -61,10 +83,11 @@ export async function loadCompanies() {
     return companies;
 }
 
-// Cargar impresoras
+// Cargar únicamente impresoras activas
 export async function loadPrinters() {
     const printers = await requestTable(PRINTER_TABLE, {
-        select: "id_impresora,codigo,responsable,nombre,modelo,numero_serie,ip,area,fecha_compra,empresa,folio_factura",
+        select: "id_impresora,codigo,responsable,nombre,modelo,numero_serie,ip,area,fecha_compra,empresa,folio_factura,estado,activa",
+        activa: "eq.true",
         order: "id_impresora.asc"
     });
 
@@ -97,6 +120,8 @@ export async function loadPrinterMaintenance(year) {
 
 // Registrar impresora
 export async function createPrinter(printer) {
+    const estado = normalizePrinterState(printer.estado);
+
     const normalizedPrinter = {
         id_impresora: String(printer.id_impresora ?? "").trim(),
         codigo: String(printer.codigo ?? "").trim(),
@@ -108,7 +133,9 @@ export async function createPrinter(printer) {
         empresa: String(printer.empresa ?? "").trim(),
         area: String(printer.area ?? "").trim(),
         fecha_compra: String(printer.fecha_compra ?? "").trim() || null,
-        folio_factura: String(printer.folio_factura ?? "").trim()
+        folio_factura: String(printer.folio_factura ?? "").trim(),
+        estado,
+        activa: estado !== "baja"
     };
 
     if ([
@@ -136,6 +163,8 @@ export async function createPrinter(printer) {
 
 // Actualizar impresora
 export async function updatePrinter(printerId, printer) {
+    const estado = normalizePrinterState(printer.estado);
+
     const normalizedPrinter = {
         codigo: String(printer.codigo ?? "").trim(),
         responsable: String(printer.responsable ?? "").trim(),
@@ -146,7 +175,9 @@ export async function updatePrinter(printerId, printer) {
         empresa: String(printer.empresa ?? "").trim(),
         area: String(printer.area ?? "").trim(),
         fecha_compra: String(printer.fecha_compra ?? "").trim() || null,
-        folio_factura: String(printer.folio_factura ?? "").trim()
+        folio_factura: String(printer.folio_factura ?? "").trim(),
+        estado,
+        activa: estado !== "baja"
     };
 
     if ([

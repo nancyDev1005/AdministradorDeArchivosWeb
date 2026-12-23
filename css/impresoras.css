@@ -704,6 +704,50 @@ body:has(.printer-dialog[open]) {
     opacity: 0.6;
 }
 
+.toner-history-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-bottom: 18px;
+}
+
+.toner-history-summary {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+}
+
+.toner-summary-item {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.toner-summary-item strong {
+    font-size: 1.15rem;
+    font-weight: 700;
+}
+
+.toner-summary-item span {
+    color: var(--text-muted, #777);
+    font-size: 0.75rem;
+}
+
+@media (max-width: 650px) {
+    .toner-history-header {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .toner-history-summary {
+        width: 100%;
+        justify-content: space-between;
+        gap: 12px;
+    }
+}
+
 /* Adaptación a pantallas pequeñas */
 
 @media (max-width: 680px) {

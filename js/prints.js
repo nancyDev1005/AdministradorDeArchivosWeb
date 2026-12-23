@@ -442,6 +442,44 @@ async function loadPrinterTonerDetails(printer) {
             loadToners()
         ]);
 
+        // RESUMEN DEL USO DE TÓNER
+        const totalTonersUsed = history.length;
+
+        // El contador más reciente representa las impresiones acumuladas
+        const latestCounter = history.length
+            ? Math.max(
+                ...history.map(item => Number(item.contador_impresiones) || 0)
+            )
+            : 0;
+
+        // Ordenar historial del más antiguo al más reciente
+        const historyByDate = [...history].sort((a, b) =>
+            new Date(a.fecha_cambio) - new Date(b.fecha_cambio)
+        );
+
+        // Calcular impresiones entre cambios consecutivos
+        const tonerPerformances = [];
+
+        for (let i = 1; i < historyByDate.length; i++) {
+            const previous = Number(historyByDate[i - 1].contador_impresiones);
+            const current = Number(historyByDate[i].contador_impresiones);
+
+            if (
+                Number.isFinite(previous) &&
+                Number.isFinite(current) &&
+                current > previous
+            ) {
+                tonerPerformances.push(current - previous);
+            }
+        }
+
+        const averageTonerPerformance = tonerPerformances.length
+            ? Math.round(
+                tonerPerformances.reduce((total, value) => total + value, 0) /
+                tonerPerformances.length
+            )
+            : 0;
+
         if (
             !selectedPrinter
             || String(selectedPrinter.id_impresora) !== printerId
@@ -569,7 +607,26 @@ async function loadPrinterTonerDetails(printer) {
             <section class="toner-detail-section">
                 <h4 class="printer-detail-heading">
                     <i class="bi bi-clock-history me-1"></i>
-                    Historial de cambios
+                    <div class="toner-history-header">
+                    <h3>Historial de cambios</h3>
+
+                    <div class="toner-history-summary">
+                        <div class="toner-summary-item">
+                            <strong>${totalTonersUsed}</strong>
+                            <span>Tóneres utilizados</span>
+                        </div>
+
+                        <div class="toner-summary-item">
+                            <strong>${latestCounter.toLocaleString("es-MX")}</strong>
+                            <span>Impresiones acumuladas</span>
+                        </div>
+
+                        <div class="toner-summary-item">
+                            <strong>${averageTonerPerformance.toLocaleString("es-MX")}</strong>
+                            <span>Rendimiento promedio</span>
+                        </div>
+                    </div>
+                </div>
                 </h4>
 
                 <div class="toner-history-list">

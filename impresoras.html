@@ -39,6 +39,11 @@
                     </div>
                 </div>
                 <div class="d-flex flex-wrap justify-content-end align-items-center gap-2">
+                    <button type="button" id="tonerInventoryButton" class="btn btn-outline-primary px-4">
+                        <i class="bi bi-box-seam me-2"></i>
+                        Inventario de tóneres
+                    </button>
+
                     <button type="button" id="addPrinterButton" class="btn btn-primary px-4">
                         <i class="bi bi-plus-lg me-2"></i>
                         Añadir impresora
@@ -74,6 +79,7 @@
             </section>
         </main>
 
+        <!-- Detalles de impresora -->
         <dialog id="printerDetailDialog" class="printer-dialog">
             <div class="printer-dialog-header">
                 <div>
@@ -92,6 +98,7 @@
             <div id="printerDetailContent" class="printer-detail-content"></div>
         </dialog>
 
+        <!-- Formulario de impresora -->
         <dialog id="printerFormDialog" class="printer-dialog printer-form-dialog">
             <form id="printerForm" class="printer-form">
                 <div class="printer-dialog-header">
@@ -166,6 +173,109 @@
                     <button type="submit" id="savePrinterButton" class="btn btn-primary">Guardar impresora</button>
                 </div>
             </form>
+        </dialog>
+
+        <!-- Inventario de tóneres -->
+        <dialog id="tonerInventoryDialog" class="printer-dialog toner-dialog">
+            <div class="printer-dialog-header">
+                <div>
+                    <span class="printer-eyebrow">Control de consumibles</span>
+                    <h3>Inventario de tóneres</h3>
+                </div>
+
+                <button type="button" id="closeTonerInventory" class="printer-close" aria-label="Cerrar inventario">
+                    <i class="bi bi-x-lg"></i>
+                </button>
+            </div>
+
+            <div class="toner-dialog-content">
+                <div id="tonerInventoryError" class="alert alert-danger" role="alert" hidden></div>
+                <div id="tonerInventoryStatus" class="text-muted small mb-3" role="status"></div>
+
+                <section class="toner-panel">
+                    <div class="toner-panel-heading">
+                        <div>
+                            <h4>Modelos registrados</h4>
+                            <p>Consulta las existencias disponibles de cada modelo.</p>
+                        </div>
+
+                        <button type="button" id="reloadTonersButton" class="btn btn-sm btn-outline-primary">
+                            <i class="bi bi-arrow-clockwise me-1"></i>Actualizar
+                        </button>
+                    </div>
+
+                    <div class="table-responsive">
+                        <table class="table toner-table align-middle">
+                            <thead>
+                                <tr>
+                                    <th>Modelo</th>
+                                    <th>Descripción</th>
+                                    <th class="text-center">Existencias</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tonerInventoryTable">
+                                <tr>
+                                    <td colspan="3" class="text-center text-muted">
+                                        Cargando tóneres…
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <div class="toner-forms-grid">
+                    <form id="tonerModelForm" class="toner-panel toner-form">
+                        <h4>Registrar modelo</h4>
+                        <p>Agrega un nuevo modelo al inventario.</p>
+
+                        <label class="printer-form-field">
+                            Modelo de tóner
+                            <input class="form-control" name="modelo" type="text" maxlength="160" required>
+                        </label>
+
+                        <label class="printer-form-field">
+                            Descripción (opcional)
+                            <textarea class="form-control" name="descripcion" rows="2"></textarea>
+                        </label>
+
+                        <p id="tonerModelError" class="text-danger small mb-0" role="alert" hidden></p>
+
+                        <button type="submit" id="saveTonerModelButton" class="btn btn-primary">
+                            <i class="bi bi-plus-lg me-1"></i>Guardar modelo
+                        </button>
+                    </form>
+
+                    <form id="tonerStockForm" class="toner-panel toner-form">
+                        <h4>Agregar existencias</h4>
+                        <p>Registra la entrada de unidades de un modelo existente.</p>
+
+                        <label class="printer-form-field">
+                            Modelo de tóner
+                            <select class="form-select" name="id_toner" required>
+                                <option value="">Selecciona un modelo</option>
+                            </select>
+                        </label>
+
+                        <label class="printer-form-field">
+                            Cantidad de unidades
+                            <input class="form-control" name="cantidad" type="number" min="1" step="1" required>
+                        </label>
+
+                        <label class="printer-form-field">
+                            Observaciones (opcional)
+                            <textarea class="form-control" name="observaciones" rows="2"
+                                placeholder="Ej. Compra de tóneres"></textarea>
+                        </label>
+
+                        <p id="tonerStockError" class="text-danger small mb-0" role="alert" hidden></p>
+
+                        <button type="submit" id="addTonerStockButton" class="btn btn-primary">
+                            <i class="bi bi-box-arrow-in-down me-1"></i>Agregar existencias
+                        </button>
+                    </form>
+                </div>
+            </div>
         </dialog>
 
         <script type="module" src="js/prints.js"></script>

@@ -408,6 +408,343 @@ body:has(.printer-dialog[open]) {
     background: #edf0f3;
 }
 
+
+/* =========================================================
+   INVENTARIO Y CONTROL DE TÓNERES
+   ========================================================= */
+
+.toner-dialog {
+    max-width: 850px;
+}
+
+.toner-dialog-content {
+    display: grid;
+    gap: 18px;
+    padding-top: 18px;
+}
+
+.toner-panel {
+    min-width: 0;
+    padding: 17px;
+    border: 1px solid var(--employee-line);
+    border-radius: 12px;
+    background: #fff;
+}
+
+.toner-panel-heading {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 12px;
+}
+
+.toner-panel h4 {
+    margin: 0 0 5px;
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.toner-panel p {
+    margin: 0;
+    color: var(--employee-muted);
+    font-size: 13px;
+}
+
+.toner-table {
+    margin-bottom: 0;
+    font-size: 13px;
+}
+
+.toner-table thead th {
+    color: var(--employee-muted);
+    background: #f6f8fa;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.toner-table td,
+.toner-table th {
+    padding: 11px 10px;
+}
+
+.toner-table tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+.toner-stock-badge {
+    display: inline-flex;
+    min-width: 42px;
+    justify-content: center;
+    padding: 5px 10px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.toner-stock-badge.has-stock {
+    color: #16835d;
+    background: #e9f8f1;
+}
+
+.toner-stock-badge.no-stock {
+    color: #bd3542;
+    background: #fdecef;
+}
+
+.toner-forms-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+}
+
+.toner-form {
+    display: grid;
+    align-content: start;
+    gap: 13px;
+}
+
+.toner-form .form-control,
+.toner-form .form-select {
+    min-height: 42px;
+}
+
+.toner-form textarea {
+    resize: vertical;
+}
+
+.toner-form > button {
+    justify-self: start;
+}
+
+/* Secciones de tóner dentro de los detalles de impresora */
+
+.toner-detail-section {
+    display: grid;
+    gap: 12px;
+    padding-top: 17px;
+    border-top: 1px solid var(--employee-line);
+}
+
+.toner-section-description {
+    margin: -7px 0 0;
+    color: var(--employee-muted);
+    font-size: 13px;
+}
+
+.toner-muted {
+    margin: 0;
+    padding: 12px;
+    border-radius: 9px;
+    color: var(--employee-muted);
+    background: #f5f7f9;
+    font-size: 13px;
+}
+
+.toner-compatible-list {
+    display: grid;
+    gap: 8px;
+}
+
+.toner-compatible-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 11px 13px;
+    border: 1px solid var(--employee-line);
+    border-radius: 9px;
+    background: #fff;
+}
+
+.toner-compatible-item > div {
+    display: grid;
+    gap: 3px;
+    min-width: 0;
+}
+
+.toner-compatible-item strong {
+    overflow-wrap: anywhere;
+    font-size: 14px;
+}
+
+.toner-compatible-item span {
+    color: var(--employee-muted);
+    font-size: 12px;
+}
+
+.toner-remove-button {
+    display: grid;
+    flex: 0 0 34px;
+    width: 34px;
+    height: 34px;
+    place-items: center;
+    border: 1px solid #f2cbd0;
+    border-radius: 8px;
+    color: #bd3542;
+    background: #fff;
+}
+
+.toner-remove-button:hover {
+    background: #fdecef;
+}
+
+.toner-inline-form {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    gap: 10px;
+}
+
+.toner-inline-form .printer-form-field {
+    min-width: 0;
+}
+
+.toner-inline-form .btn {
+    min-height: 42px;
+    white-space: nowrap;
+}
+
+.toner-change-form {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 13px;
+    padding: 15px;
+    border-radius: 11px;
+    background: #f7f9fb;
+}
+
+.toner-change-form .printer-form-field {
+    min-width: 0;
+}
+
+.toner-change-form .form-control,
+.toner-change-form .form-select {
+    min-height: 42px;
+}
+
+.toner-change-form textarea {
+    resize: vertical;
+}
+
+.toner-change-form > button,
+.toner-change-form > p {
+    grid-column: 1 / -1;
+}
+
+.toner-change-form > button {
+    justify-self: start;
+}
+
+/* Historial */
+
+.toner-history-list {
+    display: grid;
+    gap: 10px;
+}
+
+.toner-history-item {
+    display: grid;
+    gap: 8px;
+    padding: 13px;
+    border: 1px solid var(--employee-line);
+    border-radius: 10px;
+    background: #fff;
+}
+
+.toner-history-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.toner-history-top strong {
+    font-size: 14px;
+}
+
+.toner-history-top span {
+    color: var(--employee-muted);
+    font-size: 12px;
+    text-align: right;
+}
+
+.toner-history-counter {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 5px;
+    color: var(--employee-muted);
+    font-size: 13px;
+}
+
+.toner-history-counter i {
+    color: var(--employee-primary);
+}
+
+.toner-history-counter strong {
+    color: var(--employee-ink);
+}
+
+.toner-history-item p {
+    margin: 0;
+    color: var(--employee-muted);
+    font-size: 13px;
+    overflow-wrap: anywhere;
+}
+
+/* Estados deshabilitados */
+
+.toner-form button:disabled,
+.toner-change-form button:disabled,
+.toner-inline-form button:disabled,
+.toner-remove-button:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+}
+
+/* Adaptación a pantallas pequeñas */
+
+@media (max-width: 680px) {
+    .toner-forms-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .toner-change-form {
+        grid-template-columns: 1fr;
+    }
+
+    .toner-change-form > button,
+    .toner-change-form > p {
+        grid-column: auto;
+    }
+}
+
+@media (max-width: 480px) {
+    .toner-inline-form {
+        grid-template-columns: 1fr;
+    }
+
+    .toner-inline-form .btn {
+        justify-self: start;
+    }
+
+    .toner-panel {
+        padding: 13px;
+    }
+
+    .toner-history-top {
+        flex-direction: column;
+        gap: 4px;
+    }
+
+    .toner-history-top span {
+        text-align: left;
+    }
+}
+
+
 @media (max-width: 680px) {
     .printer-toolbar {
         align-items: stretch;

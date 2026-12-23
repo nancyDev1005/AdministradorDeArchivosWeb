@@ -1,14 +1,19 @@
-
 import {
     createPrinter,
     loadPrinterMaintenance,
     loadCompanies,
-    updatePrinter
+    updatePrinter,
+    loadToners,
+    createToner,
+    addTonerStock,
+    loadTonerHistory,
+    registerTonerChange
 } from "../database/printer-maintenance-api.js";
 
 const MONTHS = Array.from({ length: 12 }, (_, index) =>
     new Date(2000, index, 1).toLocaleDateString("es-MX", { month: "short" })
 );
+
 const CURRENT_YEAR = new Date().getFullYear();
 
 const printerGrid = document.getElementById("printerGrid");
@@ -17,9 +22,11 @@ const printerSearch = document.getElementById("printerSearch");
 const printerStatus = document.getElementById("printerStatus");
 const printerError = document.getElementById("printerError");
 const printerEmpty = document.getElementById("printerEmpty");
+
 const detailDialog = document.getElementById("printerDetailDialog");
 const detailTitle = document.getElementById("printerDetailTitle");
 const detailContent = document.getElementById("printerDetailContent");
+
 const formDialog = document.getElementById("printerFormDialog");
 const printerForm = document.getElementById("printerForm");
 const printerFormTitle = document.getElementById("printerFormTitle");
@@ -27,10 +34,24 @@ const printerFormError = document.getElementById("printerFormError");
 const savePrinterButton = document.getElementById("savePrinterButton");
 const companySelect = printerForm.elements.namedItem("empresa");
 
+const tonerInventoryDialog = document.getElementById("tonerInventoryDialog");
+const tonerInventoryTable = document.getElementById("tonerInventoryTable");
+const tonerInventoryError = document.getElementById("tonerInventoryError");
+const tonerInventoryStatus = document.getElementById("tonerInventoryStatus");
+
+const tonerModelForm = document.getElementById("tonerModelForm");
+const tonerModelError = document.getElementById("tonerModelError");
+const saveTonerModelButton = document.getElementById("saveTonerModelButton");
+
+const tonerStockForm = document.getElementById("tonerStockForm");
+const tonerStockError = document.getElementById("tonerStockError");
+const addTonerStockButton = document.getElementById("addTonerStockButton");
+
 let printers = [];
 let companies = [];
 let completedMaintenance = [];
 let selectedPrinter = null;
+let toners = [];
 
 function escapeHTML(value) {
     return String(value ?? "").replace(/[&<>"']/g, character => ({
@@ -52,8 +73,8 @@ function getPrinterStatus(printer) {
     return printer.estado || "en uso";
 }
 
-function sortPrintersByCode(printers) {
-    return [...printers].sort((a, b) => {
+function sortPrintersByCode(items) {
+    return [...items].sort((a, b) => {
         return String(a.codigo ?? "").localeCompare(
             String(b.codigo ?? ""),
             "es",
@@ -105,6 +126,7 @@ function renderCompanyOptions() {
 
 function getPurchaseDate(printer) {
     const value = String(printer.fecha_compra ?? "").slice(0, 10);
+
     if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
 
     const date = new Date(`${value}T00:00:00`);
@@ -121,6 +143,39 @@ function formatPurchaseDate(printer) {
             day: "numeric"
         })
         : "Sin fecha registrada";
+}
+
+function formatDate(value) {
+    if (!value) return "Sin fecha";
+
+    const dateValue = String(value).slice(0, 10);
+
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(dateValue)) {
+        return "Fecha no válida";
+    }
+
+    const date = new Date(`${dateValue}T00:00:00`);
+
+    return Number.isNaN(date.getTime())
+        ? "Fecha no válida"
+        : date.toLocaleDateString("es-MX", {
+            year: "numeric",
+            month: "long",
+            day: "numeric"
+        });
+}
+
+function getTodayLocal() {
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = String(now.getMonth() + 1).padStart(2, "0");
+    const day = String(now.getDate()).padStart(2, "0");
+
+    return `${year}-${month}-${day}`;
+}
+
+function formatNumber(value) {
+    return Number(value ?? 0).toLocaleString("es-MX");
 }
 
 function getOwnershipDuration(printer) {
@@ -150,6 +205,10 @@ function maintenanceCount(printerId) {
     ).length;
 }
 
+// ---------------------------------------------------------
+// IMPRESORAS: TARJETAS Y ESTADÍSTICAS
+// ---------------------------------------------------------
+
 function renderStatistics() {
     const totalCompleted = completedMaintenance.filter(item =>
         printers.some(printer =>
@@ -164,17 +223,35 @@ function renderStatistics() {
 
     printerStats.innerHTML = `
         <article class="printer-stat-card">
-            <span class="printer-stat-icon"><i class="bi bi-printer"></i></span>
-            <div><span>Impresoras registradas</span><strong>${printers.length}</strong></div>
+            <span class="printer-stat-icon">
+                <i class="bi bi-printer"></i>
+            </span>
+            <div>
+                <span>Impresoras registradas</span>
+                <strong>${printers.length}</strong>
+            </div>
         </article>
+
         <article class="printer-stat-card">
-            <span class="printer-stat-icon printer-stat-icon-green"><i class="bi bi-tools"></i></span>
-            <div><span>Mantenimientos ${CURRENT_YEAR}</span><strong>${totalCompleted}</strong></div>
+            <span class="printer-stat-icon printer-stat-icon-green">
+                <i class="bi bi-tools"></i>
+            </span>
+            <div>
+                <span>Mantenimientos ${CURRENT_YEAR}</span>
+                <strong>${totalCompleted}</strong>
+            </div>
         </article>
+
         <article class="printer-stat-card">
-            <span class="printer-stat-icon printer-stat-icon-purple"><i class="bi bi-graph-up-arrow"></i></span>
-            <div><span>Avance anual</span><strong>${completion}%</strong></div>
-        </article>`;
+            <span class="printer-stat-icon printer-stat-icon-purple">
+                <i class="bi bi-graph-up-arrow"></i>
+            </span>
+            <div>
+                <span>Avance anual</span>
+                <strong>${completion}%</strong>
+            </div>
+        </article>
+    `;
 }
 
 function getFilteredPrinters() {
@@ -215,7 +292,10 @@ function renderPrinters() {
                     <span class="printer-card-icon">
                         <i class="bi bi-printer-fill" aria-hidden="true"></i>
                     </span>
-                    <span class="printer-code">${escapeHTML(displayValue(printer.codigo))}</span>
+
+                    <span class="printer-code">
+                        ${escapeHTML(displayValue(printer.codigo))}
+                    </span>
                 </span>
 
                 ${renderPrinterStatus(getPrinterStatus(printer))}
@@ -258,7 +338,8 @@ function renderPrinters() {
                 <span class="printer-progress" aria-hidden="true">
                     <span style="width: ${progress}%"></span>
                 </span>
-            </button>`;
+            </button>
+        `;
     }).join("");
 
     printerEmpty.hidden = filtered.length > 0;
@@ -275,6 +356,10 @@ function renderPrinters() {
     }
 }
 
+// ---------------------------------------------------------
+// DETALLES DE IMPRESORA
+// ---------------------------------------------------------
+
 function renderDetails(printer) {
     const count = maintenanceCount(printer.id_impresora);
     const progress = Math.round((count / 12) * 100);
@@ -290,7 +375,8 @@ function renderDetails(printer) {
                 <i class="bi ${complete ? "bi-check-circle-fill" : "bi-circle"}"
                     aria-hidden="true"></i>
                 ${escapeHTML(month)}
-            </span>`;
+            </span>
+        `;
     }).join("");
 
     detailTitle.textContent = displayValue(printer.nombre, "Impresora");
@@ -301,6 +387,7 @@ function renderDetails(printer) {
                 <span>Mantenimientos completados</span>
                 <strong>${count} / 12</strong>
             </article>
+
             <article>
                 <span>Antigüedad</span>
                 <strong>${escapeHTML(getOwnershipDuration(printer))}</strong>
@@ -333,10 +420,181 @@ function renderDetails(printer) {
             Mantenimientos de ${CURRENT_YEAR}
         </h4>
 
-        <div class="printer-month-grid">${monthGrid}</div>`;
+        <div class="printer-month-grid">${monthGrid}</div>
+
+        <div id="printerTonerContent">
+            <p class="text-muted small">Cargando información de tóneres…</p>
+        </div>
+    `;
+
+    loadPrinterTonerDetails(printer);
+}
+
+async function loadPrinterTonerDetails(printer) {
+    const printerId = String(printer.id_impresora);
+    const container = document.getElementById("printerTonerContent");
+
+    if (!container) return;
+
+    try {
+        const [history, availableToners] = await Promise.all([
+            loadTonerHistory(printerId),
+            loadToners()
+        ]);
+
+        if (
+            !selectedPrinter
+            || String(selectedPrinter.id_impresora) !== printerId
+            || !detailDialog.open
+        ) {
+            return;
+        }
+
+        // Solo mostrar modelos activos que tengan existencias.
+        const tonersInStock = availableToners.filter(toner =>
+            Number(toner.stock) > 0 && toner.activo !== false
+        );
+
+        const tonerOptions = tonersInStock.map(toner => `
+            <option value="${escapeHTML(toner.id_toner)}">
+                ${escapeHTML(toner.modelo)} — Stock: ${formatNumber(toner.stock)}
+            </option>
+        `).join("");
+
+        const historyHTML = history.length
+            ? history.map(item => `
+                <article class="toner-history-item">
+                    <div class="toner-history-top">
+                        <strong>
+                            ${escapeHTML(item.toneres?.modelo ?? "Modelo no disponible")}
+                        </strong>
+                        <span>${escapeHTML(formatDate(item.fecha_cambio))}</span>
+                    </div>
+
+                    <div class="toner-history-counter">
+                        <i class="bi bi-printer"></i>
+                        Contador:
+                        <strong>${formatNumber(item.contador_impresiones)}</strong>
+                        impresiones
+                    </div>
+
+                    ${item.observaciones ? `
+                        <p>${escapeHTML(item.observaciones)}</p>
+                    ` : ""}
+                </article>
+            `).join("")
+            : `
+                <p class="toner-muted">
+                    Esta impresora todavía no tiene cambios de tóner registrados.
+                </p>
+            `;
+
+        container.innerHTML = `
+            <section class="toner-detail-section">
+                <h4 class="printer-detail-heading">
+                    <i class="bi bi-arrow-repeat me-1"></i>
+                    Registrar cambio de tóner
+                </h4>
+
+                <p class="toner-section-description">
+                    Puedes elegir cualquier modelo activo que tenga existencias
+                    en el inventario. Al registrar el cambio se descontará una unidad.
+                </p>
+
+                <form id="tonerChangeForm" class="toner-change-form">
+                    <label class="printer-form-field">
+                        Modelo de tóner
+                        <select class="form-select" name="id_toner" required
+                            ${tonersInStock.length ? "" : "disabled"}>
+                            <option value="">Selecciona un modelo</option>
+                            ${tonerOptions}
+                        </select>
+                    </label>
+
+                    <label class="printer-form-field">
+                        Fecha del cambio
+                        <input
+                            class="form-control"
+                            type="date"
+                            name="fecha_cambio"
+                            value="${getTodayLocal()}"
+                            required
+                        >
+                    </label>
+
+                    <label class="printer-form-field">
+                        Contador de impresiones
+                        <input
+                            class="form-control"
+                            type="number"
+                            name="contador_impresiones"
+                            min="0"
+                            step="1"
+                            placeholder="Ej. 12500"
+                            required
+                        >
+                    </label>
+
+                    <label class="printer-form-field">
+                        Observaciones (opcional)
+                        <textarea
+                            class="form-control"
+                            name="observaciones"
+                            rows="2"
+                            placeholder="Detalles del cambio"
+                        ></textarea>
+                    </label>
+
+                    <p id="tonerChangeError"
+                        class="text-danger small mb-0"
+                        role="alert"
+                        hidden>
+                    </p>
+
+                    ${tonersInStock.length ? "" : `
+                        <p class="toner-muted">
+                            No hay modelos de tóner con existencias disponibles.
+                            Agrega unidades desde el inventario de tóneres.
+                        </p>
+                    `}
+
+                    <button type="submit" class="btn btn-primary"
+                        ${tonersInStock.length ? "" : "disabled"}>
+                        <i class="bi bi-check2-circle me-1"></i>
+                        Registrar cambio
+                    </button>
+                </form>
+            </section>
+
+            <section class="toner-detail-section">
+                <h4 class="printer-detail-heading">
+                    <i class="bi bi-clock-history me-1"></i>
+                    Historial de cambios
+                </h4>
+
+                <div class="toner-history-list">
+                    ${historyHTML}
+                </div>
+            </section>
+        `;
+    } catch (error) {
+        console.error(
+            "No se pudo cargar la información de tóneres.",
+            error
+        );
+
+        container.innerHTML = `
+            <div class="alert alert-danger mb-0">
+                No se pudo cargar la información de tóneres:
+                ${escapeHTML(error.message)}
+            </div>
+        `;
+    }
 }
 
 function showDialog(dialog) {
+    if (dialog.open) return;
+
     if (typeof dialog.showModal === "function") {
         dialog.showModal();
     } else {
@@ -377,6 +635,7 @@ function openPrinterForm(printer = null) {
         if (!field.name) continue;
         field.value = printer?.[field.name] ?? "";
     }
+
     if (!printer) {
         printerForm.elements.namedItem("estado").value = "en uso";
     }
@@ -386,6 +645,10 @@ function openPrinterForm(printer = null) {
 
     showDialog(formDialog);
 }
+
+// ---------------------------------------------------------
+// CARGA DE IMPRESORAS
+// ---------------------------------------------------------
 
 async function loadPrinters() {
     printerStatus.hidden = false;
@@ -399,8 +662,9 @@ async function loadPrinters() {
         ]);
 
         companies = companyData;
-        printers = sortPrintersByCode(result.printers);        
+        printers = sortPrintersByCode(result.printers);
         completedMaintenance = result.completedMonths;
+
         renderCompanyOptions();
         renderStatistics();
         renderPrinters();
@@ -422,6 +686,105 @@ async function loadPrinters() {
         return false;
     }
 }
+
+// ---------------------------------------------------------
+// INVENTARIO DE TÓNERES
+// ---------------------------------------------------------
+
+function renderTonerInventory() {
+    if (!toners.length) {
+        tonerInventoryTable.innerHTML = `
+            <tr>
+                <td colspan="3" class="text-center text-muted py-4">
+                    No hay modelos de tóner registrados.
+                </td>
+            </tr>
+        `;
+    } else {
+        tonerInventoryTable.innerHTML = toners.map(toner => `
+            <tr>
+                <td>
+                    <strong>${escapeHTML(toner.modelo)}</strong>
+                </td>
+                <td>${escapeHTML(displayValue(toner.descripcion, "Sin descripción"))}</td>
+                <td class="text-center">
+                    <span class="toner-stock-badge ${Number(toner.stock) > 0 ? "has-stock" : "no-stock"}">
+                        ${formatNumber(toner.stock)}
+                    </span>
+                </td>
+            </tr>
+        `).join("");
+    }
+
+    const stockSelect = tonerStockForm.elements.namedItem("id_toner");
+    const selectedValue = stockSelect.value;
+
+    stockSelect.innerHTML = `
+        <option value="">Selecciona un modelo</option>
+        ${toners.map(toner => `
+            <option value="${escapeHTML(toner.id_toner)}">
+                ${escapeHTML(toner.modelo)} — Stock: ${formatNumber(toner.stock)}
+            </option>
+        `).join("")}
+    `;
+
+    if (toners.some(toner => String(toner.id_toner) === selectedValue)) {
+        stockSelect.value = selectedValue;
+    }
+
+    addTonerStockButton.disabled = toners.length === 0;
+
+    tonerInventoryStatus.textContent =
+        `${toners.length} ${toners.length === 1 ? "modelo registrado" : "modelos registrados"}`;
+}
+
+async function loadTonerInventory() {
+    tonerInventoryError.hidden = true;
+    tonerInventoryStatus.textContent = "Cargando inventario…";
+
+    tonerInventoryTable.innerHTML = `
+        <tr>
+            <td colspan="3" class="text-center text-muted py-4">
+                Cargando tóneres…
+            </td>
+        </tr>
+    `;
+
+    try {
+        toners = await loadToners();
+        renderTonerInventory();
+    } catch (error) {
+        console.error("No se pudo cargar el inventario de tóneres.", error);
+
+        tonerInventoryStatus.textContent = "";
+        tonerInventoryError.textContent = error.message;
+        tonerInventoryError.hidden = false;
+
+        tonerInventoryTable.innerHTML = `
+            <tr>
+                <td colspan="3" class="text-center text-danger py-4">
+                    No se pudo cargar el inventario.
+                </td>
+            </tr>
+        `;
+    }
+}
+
+function openTonerInventory() {
+    tonerModelForm.reset();
+    tonerStockForm.reset();
+
+    tonerModelError.hidden = true;
+    tonerStockError.hidden = true;
+    tonerInventoryError.hidden = true;
+
+    showDialog(tonerInventoryDialog);
+    loadTonerInventory();
+}
+
+// ---------------------------------------------------------
+// EVENTOS: IMPRESORAS
+// ---------------------------------------------------------
 
 printerGrid.addEventListener("click", event => {
     const card = event.target.closest("[data-printer-id]");
@@ -459,13 +822,6 @@ document.getElementById("cancelPrinterForm").addEventListener("click", () => {
     closeDialog(formDialog);
 });
 
-// Evitar que los modales se cierren al hacer clic fuera
-for (const dialog of [detailDialog, formDialog]) {
-    dialog.addEventListener("cancel", event => {
-        event.preventDefault();
-    });
-}
-
 printerForm.addEventListener("submit", async event => {
     event.preventDefault();
 
@@ -484,16 +840,138 @@ printerForm.addEventListener("submit", async event => {
 
         closeDialog(formDialog);
         await loadPrinters();
-
     } catch (error) {
         console.error("No se pudo guardar la impresora.", error);
 
         printerFormError.textContent = error.message;
         printerFormError.hidden = false;
-
     } finally {
         savePrinterButton.disabled = false;
     }
 });
 
+// ---------------------------------------------------------
+// EVENTOS: INVENTARIO DE TÓNERES
+// ---------------------------------------------------------
+
+document.getElementById("tonerInventoryButton").addEventListener("click", openTonerInventory);
+
+document.getElementById("closeTonerInventory").addEventListener("click", () => {
+    closeDialog(tonerInventoryDialog);
+});
+
+document.getElementById("reloadTonersButton").addEventListener("click", loadTonerInventory);
+
+tonerModelForm.addEventListener("submit", async event => {
+    event.preventDefault();
+
+    saveTonerModelButton.disabled = true;
+    tonerModelError.hidden = true;
+
+    const formData = new FormData(tonerModelForm);
+
+    try {
+        await createToner({
+            modelo: formData.get("modelo"),
+            descripcion: formData.get("descripcion")
+        });
+
+        tonerModelForm.reset();
+        await loadTonerInventory();
+    } catch (error) {
+        console.error("No se pudo registrar el modelo de tóner.", error);
+
+        tonerModelError.textContent = error.message;
+        tonerModelError.hidden = false;
+    } finally {
+        saveTonerModelButton.disabled = false;
+    }
+});
+
+tonerStockForm.addEventListener("submit", async event => {
+    event.preventDefault();
+
+    addTonerStockButton.disabled = true;
+    tonerStockError.hidden = true;
+
+    const formData = new FormData(tonerStockForm);
+
+    try {
+        await addTonerStock(
+            formData.get("id_toner"),
+            formData.get("cantidad"),
+            formData.get("observaciones")
+        );
+
+        tonerStockForm.reset();
+        await loadTonerInventory();
+
+        if (selectedPrinter && detailDialog.open) {
+            await loadPrinterTonerDetails(selectedPrinter);
+        }
+    } catch (error) {
+        console.error("No se pudo agregar el stock de tóner.", error);
+
+        tonerStockError.textContent = error.message;
+        tonerStockError.hidden = false;
+    } finally {
+        addTonerStockButton.disabled = toners.length === 0;
+    }
+});
+
+// ---------------------------------------------------------
+// EVENTOS: REGISTRO E HISTORIAL DE CAMBIOS DE TÓNER
+// ---------------------------------------------------------
+
+detailContent.addEventListener("submit", async event => {
+    const form = event.target;
+
+    if (form.id !== "tonerChangeForm") return;
+
+    event.preventDefault();
+
+    if (!selectedPrinter) return;
+
+    const submitButton = form.querySelector('button[type="submit"]');
+    const errorElement = document.getElementById("tonerChangeError");
+    const formData = new FormData(form);
+
+    submitButton.disabled = true;
+    errorElement.hidden = true;
+
+    try {
+        await registerTonerChange({
+            id_impresora: selectedPrinter.id_impresora,
+            id_toner: formData.get("id_toner"),
+            fecha_cambio: formData.get("fecha_cambio"),
+            contador_impresiones: formData.get("contador_impresiones"),
+            observaciones: formData.get("observaciones")
+        });
+
+        // Actualizar inventario y el historial de la impresora.
+        await Promise.all([
+            loadTonerInventory(),
+            loadPrinterTonerDetails(selectedPrinter)
+        ]);
+    } catch (error) {
+        console.error("No se pudo registrar el cambio de tóner.", error);
+
+        errorElement.textContent = error.message;
+        errorElement.hidden = false;
+        submitButton.disabled = false;
+    }
+});
+
+
+// ---------------------------------------------------------
+// CONTROL DE DIÁLOGOS
+// ---------------------------------------------------------
+
+for (const dialog of [detailDialog, formDialog, tonerInventoryDialog]) {
+    dialog.addEventListener("cancel", event => {
+        event.preventDefault();
+    });
+}
+
+// Carga inicial
 loadPrinters();

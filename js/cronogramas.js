@@ -6,7 +6,8 @@ import {
 } from "../database/backup-schedule-api.js";
 import {
     loadPrinterMaintenance,
-    setPrinterMaintenanceMonth
+    createPrinterMaintenance,
+    deletePrinterMaintenance
 } from "../database/printer-maintenance-api.js";
 import {
     loadComputerMaintenanceSchedule,
@@ -35,8 +36,7 @@ const CRONOGRAMAS = [
         nombre: "Cronograma de Mantenimiento de equipos de impresión",
         icono: "bi-printer",
         color: "#0f7a5f",
-        meses: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
-        dia: 12
+        meses: []
     },
     {
         nombre: "Cronograma de Mantenimiento de equipos de cómputo",
@@ -88,7 +88,7 @@ let solicitudRespaldo = 0;
 let cargandoRespaldos = false;
 let impresoras = [];
 let filtroImpresora = "";
-let mantenimientosImpresoras = new Set();
+let mantenimientosImpresoras = [];
 let solicitudImpresoras = 0;
 let cargandoImpresoras = false;
 let equiposComputo = [];
@@ -351,7 +351,9 @@ function renderizarCronogramas() {
             <i class="bi ${cronograma.icono}"></i>
             <span><strong>${cronograma.nombre}</strong><small>${cronograma.tipo === "bitacora"
                 ? "Historial de revisiones por equipo"
-                : index === 2
+                : index === 1
+                    ? "Registro por fecha realizada"
+                    : index === 2
                     ? "Meses asignados por equipo"
                     : `${cronograma.meses.length} fechas al año`}</small></span>
         </button>`).join("");
@@ -457,72 +459,92 @@ function renderizarPanelRespaldos() {
 }
 
 function renderizarPanelImpresoras() {
-    const impresorasFiltradas = filtroImpresora
-        ? impresoras.filter(printer => String(printer.id_impresora) === filtroImpresora)
-        : impresoras;
-    const body = impresorasFiltradas.length
-        ? impresorasFiltradas.map(printer => `
+    const registros = filtroImpresora
+        ? mantenimientosImpresoras.filter(item => String(item.impresora_id) === filtroImpresora)
+        : mantenimientosImpresoras;
+    const bloqueado = cargandoImpresoras || !impresoras.length ? "disabled" : "";
+    const opciones = impresoras.map(printer => `
+        <option value="${escaparHTML(printer.id_impresora)}">
+            ${escaparHTML(printer.nombre)} · ${escaparHTML(printer.modelo || "Sin modelo")} · ${escaparHTML(printer.codigo)}
+        </option>`).join("");
+    const opcionesFiltro = impresoras.map(printer => `
+        <option value="${escaparHTML(printer.id_impresora)}"
+            ${String(printer.id_impresora) === filtroImpresora ? "selected" : ""}>
+            ${escaparHTML(printer.nombre)} · ${escaparHTML(printer.modelo || "Sin modelo")} · ${escaparHTML(printer.codigo)}
+        </option>`).join("");
+
+    const body = registros.length
+        ? registros.map(item => `
             <tr>
-                <th scope="row">${escaparHTML(printer.id_impresora)}</th>
-                <td>${escaparHTML(printer.codigo)}</td>
-                <td>${escaparHTML(printer.nombre)}</td>
-                <td>${escaparHTML(printer.modelo || "—")}</td>
-                <td>${escaparHTML(printer.numero_serie || "—")}</td>
-                <td>${escaparHTML(printer.responsable)}</td>
-                <td>${escaparHTML(printer.ip)}</td>
-                <td>${escaparHTML(printer.area)}</td>
-                ${MESES.map((month, index) => {
-                    const checked = mantenimientosImpresoras.has(`${printer.id_impresora}:${index + 1}`);
-                    return `<td class="cr-backup-check">
-                        <input type="checkbox" class="form-check-input" data-impresora="${escaparHTML(printer.id_impresora)}" data-mes="${index + 1}"
-                            aria-label="Mantenimiento de ${escaparHTML(printer.nombre)} en ${month} de ${anio}"
-                            ${checked ? "checked" : ""} ${cargandoImpresoras ? "disabled" : ""}>
-                    </td>`;
-                }).join("")}
+                <td>${escaparHTML(fechaBitacora(item.fecha))}</td>
+                <th scope="row">${escaparHTML(item.impresora_id)}</th>
+                <td>${escaparHTML(item.impresoras?.codigo || "—")}</td>
+                <td>${escaparHTML(item.impresoras?.nombre || "—")}</td>
+                <td>${escaparHTML(item.impresoras?.area || "—")}</td>
+                <td>${escaparHTML(item.impresoras?.responsable || "—")}</td>
+                <td>${escaparHTML(item.tipo)}</td>
+                <td class="cr-log-observations">${escaparHTML(item.detalle)}</td>
+                <td><button type="button" class="btn btn-sm btn-outline-danger" data-eliminar-mantenimiento="${escaparHTML(item.id)}"
+                    aria-label="Eliminar registro"><i class="bi bi-trash"></i></button></td>
             </tr>`).join("")
-        : `<tr><td class="text-muted text-center py-4" colspan="20">${
-            impresoras.length
-                ? "No se encontró la impresora seleccionada."
-                : "Aún no hay impresoras registradas."
+        : `<tr><td class="text-muted text-center py-4" colspan="9">${
+            cargandoImpresoras ? "Cargando…" : `No hay mantenimientos registrados en ${anio}.`
         }</td></tr>`;
 
     $("panel").innerHTML = `
         <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
             <div>
                 <h4 class="fw-bold mb-1">Mantenimiento de equipos de impresión ${anio}</h4>
-                <p class="text-muted mb-0">Selecciona una impresora del inventario y marca cada mes cuando se realice el mantenimiento.</p>
+                <p class="text-muted mb-0">Registra la fecha y el trabajo realizado cada vez que se dé mantenimiento.</p>
             </div>
             <div class="d-flex align-items-center gap-2 flex-wrap">
                 <label class="cr-printer-filter">
-                    <span class="form-label mb-1">Impresora</span>
-                    <select id="printerMaintenanceFilter" class="form-select" ${impresoras.length ? "" : "disabled"}>
+                    <span class="form-label mb-1">Ver impresora</span>
+                    <select id="printerMaintenanceFilter" class="form-select" ${bloqueado}>
                         <option value="">Todas las impresoras</option>
-                        ${impresoras.map(printer => `
-                            <option value="${escaparHTML(printer.id_impresora)}"
-                                ${String(printer.id_impresora) === filtroImpresora ? "selected" : ""}>
-                                ${escaparHTML(printer.nombre)} · ${escaparHTML(printer.codigo)}
-                            </option>`).join("")}
+                        ${opcionesFiltro}
                     </select>
                 </label>
-                <span class="badge text-bg-success">12 mantenimientos al año por impresora</span>
+                <span class="badge text-bg-success">${registros.length} mantenimiento(s)</span>
                 ${botonExportarPDF()}
             </div>
         </div>
-        <div class="alert alert-warning" role="note">Esta programación puede variar por petición de la misma área por fallas en el equipo, realizando el inmediato mantenimiento de los mismos.</div>
         <div id="cronogramaStatus" class="alert alert-info mb-3" role="status" aria-live="polite" hidden></div>
+        <form id="printerMaintenanceForm" class="cr-maintenance-log-form mb-4">
+            <label class="form-label">
+                Impresora
+                <select class="form-select" name="impresora_id" required ${bloqueado}>
+                    <option value="">Selecciona una impresora</option>
+                    ${opciones}
+                </select>
+            </label>
+            <label class="form-label">
+                Fecha de mantenimiento
+                <input class="form-control" name="fecha" type="date" value="${claveFecha(new Date())}" max="${claveFecha(new Date())}" required ${bloqueado}>
+            </label>
+            <label class="form-label">
+                Tipo
+                <select class="form-select" name="tipo" required ${bloqueado}>
+                    <option value="">Selecciona el tipo</option>
+                    <option>Preventivo</option>
+                    <option>Correctivo</option>
+                </select>
+            </label>
+            <label class="form-label cr-log-observations-input">
+                ¿Qué se le hizo?
+                <textarea class="form-control" name="detalle" rows="2" maxlength="2000" required
+                    placeholder="Ej. Cambio de rodillo y limpieza de cabezal" ${bloqueado}></textarea>
+            </label>
+            <button type="submit" class="btn btn-primary" ${bloqueado}>
+                <i class="bi bi-plus-lg me-1"></i>Guardar mantenimiento
+            </button>
+        </form>
         <div class="table-responsive cr-backup-table-wrap">
-            <table class="table table-bordered table-hover align-middle mb-0 cr-backup-table cr-printer-table">
+            <table class="table table-bordered table-hover align-middle mb-0 cr-backup-table">
                 <thead>
                     <tr>
-                        <th scope="col">ID</th>
-                        <th scope="col">Código</th>
-                        <th scope="col">Nombre</th>
-                        <th scope="col">Modelo</th>
-                        <th scope="col">Número de serie</th>
-                        <th scope="col">Responsable</th>
-                        <th scope="col">IP</th>
-                        <th scope="col">Área</th>
-                        ${MESES.map(month => `<th scope="col" class="cr-backup-month">${month}</th>`).join("")}
+                        ${["Fecha", "ID", "Código", "Nombre", "Área", "Responsable", "Tipo", "Detalle", "Acción"]
+                            .map(titulo => `<th scope="col">${titulo}</th>`).join("")}
                     </tr>
                 </thead>
                 <tbody>${body}</tbody>
@@ -748,7 +770,7 @@ async function cargarMantenimientoImpresoras() {
     const requestId = ++solicitudImpresoras;
     const year = anio;
     cargandoImpresoras = true;
-    mantenimientosImpresoras = new Set();
+    mantenimientosImpresoras = [];
     renderizarPanelImpresoras();
     mostrarMensaje("Cargando impresoras y mantenimientos…");
 
@@ -759,9 +781,7 @@ async function cargarMantenimientoImpresoras() {
         if (!impresoras.some(printer => String(printer.id_impresora) === filtroImpresora)) {
             filtroImpresora = "";
         }
-        mantenimientosImpresoras = new Set(result.completedMonths.map(item =>
-            `${item.impresora_id}:${item.mes}`
-        ));
+        mantenimientosImpresoras = result.records;
         cargandoImpresoras = false;
         renderizarPanelImpresoras();
         mostrarMensaje("");
@@ -771,7 +791,7 @@ async function cargarMantenimientoImpresoras() {
         console.error("No se pudo cargar el mantenimiento de impresoras.", error);
         cargandoImpresoras = false;
         renderizarPanelImpresoras();
-        mostrarMensaje(`${error.message} Ejecuta database/add-printer-purchase-date.sql en Supabase y revisa sus políticas RLS.`, "danger");
+        mostrarMensaje(`${error.message} Ejecuta database/mantenimientos-impresoras.sql en Supabase y revisa sus políticas RLS.`, "danger");
         return false;
     }
 }
@@ -1136,30 +1156,49 @@ $("panel").addEventListener("change", async event => {
         renderizarPanelImpresoras();
         return;
     }
+});
 
-    const checkbox = event.target.closest('input[type="checkbox"][data-impresora][data-mes]');
-    if (!checkbox) return;
-    const printerId = checkbox.dataset.impresora;
-    const month = Number(checkbox.dataset.mes);
-    const year = anio;
-    const isChecked = checkbox.checked;
-    checkbox.disabled = true;
+$("panel").addEventListener("submit", async event => {
+    if (event.target.id !== "printerMaintenanceForm") return;
+    event.preventDefault();
+    const form = event.target;
+    if (!form.reportValidity()) return;
+
+    const data = Object.fromEntries(new FormData(form));
+    const submitButton = form.querySelector('button[type="submit"]');
+    submitButton.disabled = true;
+    mostrarMensaje("Guardando mantenimiento…");
 
     try {
-        await setPrinterMaintenanceMonth(printerId, year, month, isChecked);
-        if (anio === year) {
-            const key = `${printerId}:${month}`;
-            if (isChecked) mantenimientosImpresoras.add(key);
-            else mantenimientosImpresoras.delete(key);
-            if (elegido === 1) {
-                mostrarMensaje(`Mantenimiento de ${MESES[month - 1]} ${year} actualizado.`, "success");
-            }
+        await createPrinterMaintenance(data);
+        if (elegido !== 1) return;
+        if (await cargarMantenimientoImpresoras()) {
+            const savedYear = Number(data.fecha.slice(0, 4));
+            mostrarMensaje(savedYear === anio
+                ? "El mantenimiento se registró."
+                : `El mantenimiento se registró. Cambia al año ${savedYear} para verlo.`, "success");
         }
     } catch (error) {
-        console.error("No se pudo actualizar el mantenimiento mensual de la impresora.", error);
-        checkbox.checked = !isChecked;
-        checkbox.disabled = false;
-        if (elegido === 1 && anio === year) mostrarMensaje(error.message, "danger");
+        console.error("No se pudo guardar el mantenimiento de la impresora.", error);
+        mostrarMensaje(error.message, "danger");
+        submitButton.disabled = false;
+    }
+});
+
+$("panel").addEventListener("click", async event => {
+    const button = event.target.closest("button[data-eliminar-mantenimiento]");
+    if (!button || !window.confirm("¿Eliminar este registro de mantenimiento?")) return;
+
+    button.disabled = true;
+    try {
+        await deletePrinterMaintenance(button.dataset.eliminarMantenimiento);
+        if (await cargarMantenimientoImpresoras()) {
+            mostrarMensaje("El registro se eliminó.", "success");
+        }
+    } catch (error) {
+        console.error("No se pudo eliminar el mantenimiento de la impresora.", error);
+        mostrarMensaje(error.message, "danger");
+        button.disabled = false;
     }
 });
 

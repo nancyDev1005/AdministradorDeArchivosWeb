@@ -108,6 +108,8 @@ function presentDialog(options) {
         };
 
         document.addEventListener("keydown", handleKeydown);
+        // Un <dialog> abierto tapa todo el body: el aviso debe ir dentro de él
+        (document.querySelector("dialog[open]") || document.body).appendChild(overlay);
         overlay.hidden = false;
         if (mode === "prompt") {
             input.focus();

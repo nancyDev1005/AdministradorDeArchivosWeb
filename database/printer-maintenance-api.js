@@ -6,7 +6,7 @@ import {
 } from "./supabase-config.js";
 
 const PRINTER_TABLE = "impresoras";
-const MONTH_TABLE = "mantenimiento_impresoras_meses";
+const MAINTENANCE_TABLE = "mantenimientos_impresoras";
 const COMPANY_TABLE = "empresas";
 
 const TONER_TABLE = "toneres";
@@ -103,22 +103,27 @@ export async function loadPrinters() {
 }
 
 export async function loadPrinterMaintenance(year) {
-    const [printers, completedMonths] = await Promise.all([
+    const query = {
+        select: "id,impresora_id,fecha,tipo,detalle,impresoras(codigo,nombre,area,responsable)",
+        order: "fecha.desc,id.desc"
+    };
+
+    if (year) {
+        query.and = `(fecha.gte.${year}-01-01,fecha.lte.${year}-12-31)`;
+    }
+
+    const [printers, records] = await Promise.all([
         loadPrinters(),
-        requestTable(MONTH_TABLE, {
-            select: "impresora_id,anio,mes",
-            anio: `eq.${year}`,
-            order: "mes.asc"
-        })
+        requestTable(MAINTENANCE_TABLE, query)
     ]);
 
-    if (!Array.isArray(completedMonths)) {
+    if (!Array.isArray(records)) {
         throw new Error(
             "Supabase devolvió el mantenimiento de impresoras con un formato inesperado."
         );
     }
 
-    return { printers, completedMonths };
+    return { printers, records };
 }
 
 export async function createPrinter(printer) {
@@ -214,35 +219,27 @@ export async function updatePrinter(printerId, printer) {
     return printers[0];
 }
 
-export async function setPrinterMaintenanceMonth(
-    printerId,
-    year,
-    month,
-    completed
-) {
-    if (completed) {
-        await requestTable(MONTH_TABLE, {
-            on_conflict: "impresora_id,anio,mes"
-        }, {
-            method: "POST",
-            headers: {
-                Prefer: "resolution=merge-duplicates,return=minimal"
-            },
-            body: JSON.stringify({
-                impresora_id: printerId,
-                anio: year,
-                mes: month
-            })
-        });
+export async function createPrinterMaintenance({ impresora_id, fecha, tipo, detalle }) {
+    const record = {
+        impresora_id: String(impresora_id ?? "").trim(),
+        fecha: String(fecha ?? "").trim(),
+        tipo: String(tipo ?? "").trim(),
+        detalle: String(detalle ?? "").trim()
+    };
 
-        return;
+    if (!record.impresora_id || !record.fecha || !record.tipo || !record.detalle) {
+        throw new Error("Completa la impresora, la fecha, el tipo y el detalle.");
     }
 
-    await requestTable(MONTH_TABLE, {
-        impresora_id: `eq.${printerId}`,
-        anio: `eq.${year}`,
-        mes: `eq.${month}`
-    }, {
+    await requestTable(MAINTENANCE_TABLE, {}, {
+        method: "POST",
+        headers: { Prefer: "return=minimal" },
+        body: JSON.stringify(record)
+    });
+}
+
+export async function deletePrinterMaintenance(id) {
+    await requestTable(MAINTENANCE_TABLE, { id: `eq.${id}` }, {
         method: "DELETE",
         headers: { Prefer: "return=minimal" }
     });
@@ -319,7 +316,7 @@ export async function addTonerStock(idToner, cantidad, observaciones = null) {
 export async function loadTonerHistory(printerId) {
     const history = await requestTable(TONER_CHANGE_TABLE, {
         select: "id_cambio,id_impresora,id_toner,fecha_cambio,contador_impresiones,observaciones,created_at,toneres(modelo)",
-        id_impresora: `eq.${printerId}`,
+        ...(printerId && { id_impresora: `eq.${printerId}` }),
         order: "fecha_cambio.desc,created_at.desc"
     });
 

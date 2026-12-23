@@ -9,10 +9,7 @@ import {
     loadTonerHistory,
     registerTonerChange
 } from "../database/printer-maintenance-api.js";
-
-const MONTHS = Array.from({ length: 12 }, (_, index) =>
-    new Date(2000, index, 1).toLocaleDateString("es-MX", { month: "short" })
-);
+import { getPrinterMetrics } from "./printer-stats.js";
 
 const CURRENT_YEAR = new Date().getFullYear();
 
@@ -49,7 +46,8 @@ const addTonerStockButton = document.getElementById("addTonerStockButton");
 
 let printers = [];
 let companies = [];
-let completedMaintenance = [];
+let maintenanceRecords = [];
+let tonerChanges = [];
 let selectedPrinter = null;
 let toners = [];
 
@@ -199,10 +197,160 @@ function getOwnershipDuration(printer) {
     return `${remainingMonths} ${remainingMonths === 1 ? "mes" : "meses"}`;
 }
 
-function maintenanceCount(printerId) {
-    return completedMaintenance.filter(item =>
+// Los registros llegan ordenados del más reciente al más antiguo
+function maintenanceOf(printerId) {
+    return maintenanceRecords.filter(item =>
         String(item.impresora_id) === String(printerId)
-    ).length;
+    );
+}
+
+function isCurrentYear(record) {
+    return String(record.fecha).startsWith(`${CURRENT_YEAR}-`);
+}
+
+function countByType(records, type) {
+    return records.filter(item => item.tipo === type).length;
+}
+
+function formatMaintenanceDate(value) {
+    if (!value) return "Sin registro";
+
+    const [year, month, day] = String(value).slice(0, 10).split("-").map(Number);
+    return new Date(year, month - 1, day).toLocaleDateString("es-MX", {
+        day: "numeric",
+        month: "short",
+        year: "numeric"
+    });
+}
+
+// ---------------------------------------------------------
+// RANKING Y APROVECHAMIENTO
+// ---------------------------------------------------------
+
+function metricsOf(printerId) {
+    return getPrinterMetrics(
+        tonerChanges.filter(item => String(item.id_impresora) === String(printerId)),
+        maintenanceOf(printerId),
+        getTodayLocal()
+    );
+}
+
+function formatMetric(value, suffix = "") {
+    return value === null || value === undefined
+        ? "Datos insuficientes"
+        : `${Math.round(value).toLocaleString("es-MX")}${suffix}`;
+}
+
+function sumPagesBy(rows, getGroup) {
+    const totals = new Map();
+
+    rows.filter(row => row.pagesPerMonth !== null).forEach(row => {
+        const group = getGroup(row.printer);
+        totals.set(group, (totals.get(group) || 0) + row.pagesPerMonth);
+    });
+
+    return [...totals]
+        .sort((a, b) => b[1] - a[1])
+        .map(([group, pages]) => `${group}: ${formatMetric(pages)}`);
+}
+
+// Meses que alcanza el stock según el consumo mensual de las impresoras
+function tonerAlerts(rows) {
+    return toners.map(toner => {
+        const monthly = rows
+            .filter(row => String(row.lastTonerId) === String(toner.id_toner) && row.tonerDays)
+            .reduce((total, row) => total + 30 / row.tonerDays, 0);
+
+        return { toner, months: monthly ? Number(toner.stock) / monthly : null };
+    })
+        .filter(item => item.months !== null && item.months < 1)
+        .map(item => `${item.toner.modelo}: quedan ${item.toner.stock}`);
+}
+
+function renderRanking() {
+    const container = document.getElementById("printerRanking");
+    const rows = printers
+        .map(printer => ({ printer, ...metricsOf(printer.id_impresora) }))
+        .sort((a, b) => (b.pagesPerMonth ?? -1) - (a.pagesPerMonth ?? -1));
+
+    if (!rows.length) {
+        container.innerHTML = "";
+        return;
+    }
+
+    const name = row => `${row.printer.nombre} · ${row.printer.modelo || "Sin modelo"}`;
+    const withPages = rows.filter(row => row.pagesPerMonth !== null);
+    const failing = [...rows].sort((a, b) => b.correctives - a.correctives)[0];
+
+    const card = (title, lines) => `
+        <div class="col-md-6 col-xl-4">
+            <div class="border rounded-3 bg-white p-3 h-100">
+                <span class="text-muted small d-block">${title}</span>
+                ${lines.map(line => `<strong class="d-block">${escapeHTML(line)}</strong>`).join("")}
+            </div>
+        </div>`;
+
+    const alerts = tonerAlerts(rows);
+
+    container.innerHTML = `
+        <h4 class="fw-bold">Ranking general</h4>
+
+        <div class="row g-3 mb-3">
+            ${card("La que más imprime", [withPages.length ? name(withPages[0]) : "Datos insuficientes"])}
+            ${card("La que menos imprime", [withPages.length > 1 ? name(withPages.at(-1)) : "Datos insuficientes"])}
+            ${card("Más correctivos", [failing.correctives ? `${name(failing)} (${failing.correctives})` : "Sin correctivos"])}
+            ${card("Páginas por mes por área", sumPagesBy(rows, printer => printer.area || "Sin área"))}
+            ${card("Páginas por mes por empresa", sumPagesBy(rows, printer => getCompanyName(printer.empresa)))}
+            ${card("Tóner para menos de un mes", alerts.length ? alerts : ["Sin alertas"])}
+        </div>
+
+        <div class="table-responsive bg-white border rounded-3">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>#</th><th>Impresora</th><th>Área</th><th>Páginas por mes</th>
+                        <th>Correctivos</th><th>Próximo cambio de tóner</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${rows.map((row, index) => `
+                        <tr>
+                            <td>${row.pagesPerMonth === null ? "—" : index + 1}</td>
+                            <td>${escapeHTML(name(row))}</td>
+                            <td>${escapeHTML(displayValue(row.printer.area))}</td>
+                            <td>${formatMetric(row.pagesPerMonth)}</td>
+                            <td>${row.correctives}</td>
+                            <td>${row.nextChange ? escapeHTML(formatMaintenanceDate(row.nextChange)) : "Datos insuficientes"}</td>
+                        </tr>`).join("")}
+                </tbody>
+            </table>
+        </div>`;
+}
+
+function renderUsage(printerId) {
+    const m = metricsOf(printerId);
+    const items = [
+        ["Páginas por mes", formatMetric(m.pagesPerMonth)],
+        ["Páginas por tóner", formatMetric(m.pagesPerToner)],
+        ["Duración del tóner", formatMetric(m.tonerDays, " días")],
+        ["Próximo cambio estimado", m.nextChange ? formatMaintenanceDate(m.nextChange) : "Datos insuficientes"],
+        ["Tóneres usados este año", String(m.tonersThisYear)],
+        ["Porcentaje de correctivos", formatMetric(m.correctivePercent, " %")],
+        ["Días sin mantenimiento", formatMetric(m.daysSinceMaintenance)],
+        ["Días promedio entre fallas", formatMetric(m.daysBetweenFailures)],
+        ["Páginas entre fallas", formatMetric(m.pagesBetweenFailures)],
+        ["Tóner que más rinde", m.bestToner
+            ? `${m.bestToner.model} (${formatMetric(m.bestToner.pages)} páginas)`
+            : "Datos insuficientes"]
+    ];
+
+    return `
+        <h4 class="printer-detail-heading">Aprovechamiento</h4>
+        <dl class="printer-detail-fields">
+            ${items.map(([label, value]) =>
+                `<div><dt>${label}</dt><dd>${escapeHTML(value)}</dd></div>`
+            ).join("")}
+        </dl>`;
 }
 
 // ---------------------------------------------------------
@@ -210,16 +358,11 @@ function maintenanceCount(printerId) {
 // ---------------------------------------------------------
 
 function renderStatistics() {
-    const totalCompleted = completedMaintenance.filter(item =>
-        printers.some(printer =>
+    const thisYear = maintenanceRecords.filter(item =>
+        isCurrentYear(item) && printers.some(printer =>
             String(printer.id_impresora) === String(item.impresora_id)
         )
-    ).length;
-
-    const expected = printers.length * 12;
-    const completion = expected
-        ? Math.round((totalCompleted / expected) * 100)
-        : 0;
+    );
 
     printerStats.innerHTML = `
         <article class="printer-stat-card">
@@ -238,7 +381,7 @@ function renderStatistics() {
             </span>
             <div>
                 <span>Mantenimientos ${CURRENT_YEAR}</span>
-                <strong>${totalCompleted}</strong>
+                <strong>${thisYear.length}</strong>
             </div>
         </article>
 
@@ -247,8 +390,8 @@ function renderStatistics() {
                 <i class="bi bi-graph-up-arrow"></i>
             </span>
             <div>
-                <span>Avance anual</span>
-                <strong>${completion}%</strong>
+                <span>Preventivos / Correctivos</span>
+                <strong>${countByType(thisYear, "Preventivo")} / ${countByType(thisYear, "Correctivo")}</strong>
             </div>
         </article>
     `;
@@ -280,8 +423,8 @@ function renderPrinters() {
     const filtered = getFilteredPrinters();
 
     printerGrid.innerHTML = filtered.map(printer => {
-        const count = maintenanceCount(printer.id_impresora);
-        const progress = Math.round((count / 12) * 100);
+        const records = maintenanceOf(printer.id_impresora);
+        const count = records.filter(isCurrentYear).length;
 
         return `
             <button type="button" class="printer-card"
@@ -331,12 +474,12 @@ function renderPrinters() {
                 </span>
 
                 <span class="printer-card-progress-label">
-                    <span>Mantenimiento ${CURRENT_YEAR}</span>
-                    <strong>${count}/12</strong>
+                    <span>Mantenimientos ${CURRENT_YEAR}</span>
+                    <strong>${count}</strong>
                 </span>
 
-                <span class="printer-progress" aria-hidden="true">
-                    <span style="width: ${progress}%"></span>
+                <span class="printer-card-meta">
+                    Último: ${escapeHTML(formatMaintenanceDate(records[0]?.fecha))}
                 </span>
             </button>
         `;
@@ -361,43 +504,45 @@ function renderPrinters() {
 // ---------------------------------------------------------
 
 function renderDetails(printer) {
-    const count = maintenanceCount(printer.id_impresora);
-    const progress = Math.round((count / 12) * 100);
+    const records = maintenanceOf(printer.id_impresora);
 
-    const monthGrid = MONTHS.map((month, index) => {
-        const complete = completedMaintenance.some(item =>
-            String(item.impresora_id) === String(printer.id_impresora)
-            && Number(item.mes) === index + 1
-        );
-
-        return `
-            <span class="printer-month ${complete ? "is-complete" : ""}">
-                <i class="bi ${complete ? "bi-check-circle-fill" : "bi-circle"}"
-                    aria-hidden="true"></i>
-                ${escapeHTML(month)}
-            </span>
-        `;
-    }).join("");
+    const historyRows = records.length
+        ? records.map(item => `
+            <tr>
+                <td class="text-nowrap">${escapeHTML(formatMaintenanceDate(item.fecha))}</td>
+                <td>${escapeHTML(item.tipo)}</td>
+                <td>${escapeHTML(item.detalle)}</td>
+            </tr>`).join("")
+        : `<tr><td colspan="3" class="text-center text-muted">Sin mantenimientos registrados.</td></tr>`;
 
     detailTitle.textContent = displayValue(printer.nombre, "Impresora");
 
     detailContent.innerHTML = `
         <div class="printer-detail-stats">
             <article>
-                <span>Mantenimientos completados</span>
-                <strong>${count} / 12</strong>
+                <span>Mantenimientos totales</span>
+                <strong>${records.length}</strong>
+            </article>
+
+            <article>
+                <span>Preventivos</span>
+                <strong>${countByType(records, "Preventivo")}</strong>
+            </article>
+
+            <article>
+                <span>Correctivos</span>
+                <strong>${countByType(records, "Correctivo")}</strong>
+            </article>
+
+            <article>
+                <span>Último mantenimiento</span>
+                <strong>${escapeHTML(formatMaintenanceDate(records[0]?.fecha))}</strong>
             </article>
 
             <article>
                 <span>Antigüedad</span>
                 <strong>${escapeHTML(getOwnershipDuration(printer))}</strong>
             </article>
-        </div>
-
-        <div class="printer-detail-progress" role="progressbar"
-            aria-label="Avance de mantenimiento ${CURRENT_YEAR}"
-            aria-valuemin="0" aria-valuemax="100" aria-valuenow="${progress}">
-            <span style="width: ${progress}%"></span>
         </div>
 
         <h4 class="printer-detail-heading">Datos de la impresora</h4>
@@ -416,11 +561,16 @@ function renderDetails(printer) {
             <div><dt>Estado</dt><dd>${renderPrinterStatus(getPrinterStatus(printer))}</dd></div>
         </dl>
 
-        <h4 class="printer-detail-heading">
-            Mantenimientos de ${CURRENT_YEAR}
-        </h4>
+        <div id="printerUsageContent">${renderUsage(printer.id_impresora)}</div>
 
-        <div class="printer-month-grid">${monthGrid}</div>
+        <h4 class="printer-detail-heading">Historial de mantenimiento</h4>
+
+        <div class="table-responsive mb-3">
+            <table class="table table-sm align-middle">
+                <thead><tr><th>Fecha</th><th>Tipo</th><th>Detalle</th></tr></thead>
+                <tbody>${historyRows}</tbody>
+            </table>
+        </div>
 
         <div id="printerTonerContent">
             <p class="text-muted small">Cargando información de tóneres…</p>
@@ -713,17 +863,23 @@ async function loadPrinters() {
     printerError.hidden = true;
 
     try {
-        const [companyData, result] = await Promise.all([
+        const [companyData, result, history, tonerData] = await Promise.all([
             loadCompanies(),
-            loadPrinterMaintenance(CURRENT_YEAR)
+            loadPrinterMaintenance(),
+            loadTonerHistory(),
+            loadToners()
         ]);
+
+        tonerChanges = history;
+        toners = tonerData;
 
         companies = companyData;
         printers = sortPrintersByCode(result.printers);
-        completedMaintenance = result.completedMonths;
+        maintenanceRecords = result.records;
 
         renderCompanyOptions();
         renderStatistics();
+        renderRanking();
         renderPrinters();
 
         printerStatus.textContent =
@@ -1010,6 +1166,12 @@ detailContent.addEventListener("submit", async event => {
             loadTonerInventory(),
             loadPrinterTonerDetails(selectedPrinter)
         ]);
+
+        // Recalcular con el cambio recién registrado.
+        tonerChanges = await loadTonerHistory();
+        renderRanking();
+        document.getElementById("printerUsageContent").innerHTML =
+            renderUsage(selectedPrinter.id_impresora);
     } catch (error) {
         console.error("No se pudo registrar el cambio de tóner.", error);
 

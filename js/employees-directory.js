@@ -5,6 +5,8 @@ import {
     reactivarEmpleado,
     updateEmployee
 } from "../database/equipment-api.js";
+import { assertEmailsAvailable } from "../database/accounts-api.js";
+import { showSaveError } from "./email-validation.js";
 
 const employeeFields = [
     ["id_empleado", "ID"],
@@ -385,23 +387,29 @@ function renderAltaForm(employee, button) {
         submit.disabled = true;
         error.textContent = "";
         try {
+            const correos = emailInputs
+                .filter(item => item.input.value.trim())
+                .map(item => ({
+                    empresa: item.company,
+                    correo_electronico: item.input.value.trim()
+                }));
+            // Su correo anterior de la misma empresa sí se puede reutilizar
+            await assertEmailsAvailable(correos, (row, entry) =>
+                String(row.empleado) === id &&
+                String(row.empresa) === String(entry.empresa)
+            );
             await reactivarEmpleado({
                 p_id: id,
                 p_fecha: date.value,
                 p_office: office.value || null,
                 p_kaspersky: kaspersky.value || null,
                 p_equipos: devices.value ? [devices.value] : [],
-                p_correos: emailInputs
-                    .filter(item => item.input.value.trim())
-                    .map(item => ({
-                        empresa: item.company,
-                        correo_electronico: item.input.value.trim()
-                    }))
+                p_correos: correos
             });
             await reloadAndShow(id);
             showEmployeeDialogMessage("El empleado se dio de alta nuevamente.");
         } catch (failure) {
-            error.textContent = failure.message;
+            await showSaveError(failure);
             submit.disabled = false;
         }
     });

@@ -102,9 +102,47 @@ export async function loadAccountsData() {
     };
 }
 
+const normalizeEmail = value => String(value ?? "").trim().toLowerCase();
+
+function duplicateEmailError(message) {
+    const error = new Error(message);
+    error.name = "DuplicateEmailError";
+    return error;
+}
+
+// Lanza un error si algún correo ya está registrado (incluye los desactivados).
+// isSameRecord indica qué fila es la propia y por eso no cuenta como repetida.
+export async function assertEmailsAvailable(entries, isSameRecord = () => false) {
+    const rows = assertRows(await requestTable("correos", {
+        select: "id_correo,empleado,empresa,correo_electronico"
+    }), "los correos electrónicos");
+    const typed = new Set();
+
+    entries.forEach(entry => {
+        const email = normalizeEmail(entry.correo_electronico);
+        if (typed.has(email)) {
+            throw duplicateEmailError(`Escribiste el correo ${email} más de una vez.`);
+        }
+        typed.add(email);
+
+        const taken = rows.some(row =>
+            normalizeEmail(row.correo_electronico) === email && !isSameRecord(row, entry)
+        );
+        if (taken) {
+            throw duplicateEmailError(
+                `El correo ${email} ya está registrado. Escribe uno diferente.`
+            );
+        }
+    });
+}
+
 export async function saveAccount(kind, id, values) {
     const config = accountTables[kind];
     if (!config) throw new Error("El tipo de cuenta seleccionado no es válido.");
+
+    if (kind === "email") {
+        await assertEmailsAvailable([values], row => String(row.id_correo) === String(id));
+    }
 
     const rows = await requestTable(
         config.table,

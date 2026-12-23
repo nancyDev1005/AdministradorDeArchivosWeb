@@ -133,12 +133,22 @@
                         <input class="form-control" name="ip" type="text" maxlength="45" required>
                     </label>
                     <label class="printer-form-field">
+                        Empresa
+                        <select class="form-select" name="empresa" required>
+                            <option value="">Selecciona una empresa</option>
+                        </select>
+                    </label>
+                    <label class="printer-form-field">
                         Área
                         <input class="form-control" name="area" type="text" maxlength="160" required>
                     </label>
                     <label class="printer-form-field">
                         Fecha de compra
                         <input class="form-control" name="fecha_compra" type="date" required>
+                    </label>
+                    <label class="printer-form-field">
+                        Folio de la factura
+                        <input class="form-control" name="folio_factura" type="text" maxlength="160" required>
                     </label>
                 </div>
                 <p id="printerFormError" class="text-danger mb-0" role="alert" hidden></p>

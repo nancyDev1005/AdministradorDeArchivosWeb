@@ -1,3 +1,4 @@
+
 import { getAccessToken } from "./auth.js";
 import {
     SUPABASE_PUBLISHABLE_KEY,
@@ -6,46 +7,75 @@ import {
 
 const PRINTER_TABLE = "impresoras";
 const MONTH_TABLE = "mantenimiento_impresoras_meses";
+const COMPANY_TABLE = "empresas";
 
 async function requestTable(table, query, options = {}) {
     const accessToken = await getAccessToken();
+
     if (!accessToken) {
         throw new Error("La sesión expiró. Inicia sesión nuevamente.");
     }
 
     const url = new URL(table, SUPABASE_REST_URL);
     url.search = new URLSearchParams(query);
+
     const headers = new Headers(options.headers);
     headers.set("apikey", SUPABASE_PUBLISHABLE_KEY);
     headers.set("Authorization", `Bearer ${accessToken}`);
-    if (options.body !== undefined) headers.set("Content-Type", "application/json");
+
+    if (options.body !== undefined) {
+        headers.set("Content-Type", "application/json");
+    }
 
     const response = await fetch(url, { ...options, headers });
+
     if (!response.ok) {
         const details = await response.text();
+
         if (response.status === 401 || response.status === 403) {
             throw new Error(
                 `Supabase denegó el acceso a ${table}. Revisa los permisos y las políticas RLS. ${details}`
             );
         }
-        throw new Error(details || `La consulta a ${table} falló (HTTP ${response.status}).`);
+
+        throw new Error(
+            details || `La consulta a ${table} falló (HTTP ${response.status}).`
+        );
     }
 
     const responseText = await response.text();
     return responseText ? JSON.parse(responseText) : null;
 }
 
+// Cargar empresas para el select
+export async function loadCompanies() {
+    const companies = await requestTable(COMPANY_TABLE, {
+        select: "id_empresa,nombre_empresa",
+        order: "nombre_empresa.asc"
+    });
+
+    if (!Array.isArray(companies)) {
+        throw new Error("Supabase devolvió empresas con un formato inesperado.");
+    }
+
+    return companies;
+}
+
+// Cargar impresoras
 export async function loadPrinters() {
     const printers = await requestTable(PRINTER_TABLE, {
-        select: "id_impresora,codigo,responsable,nombre,modelo,numero_serie,ip,area,fecha_compra",
+        select: "id_impresora,codigo,responsable,nombre,modelo,numero_serie,ip,area,fecha_compra,empresa,folio_factura",
         order: "id_impresora.asc"
     });
+
     if (!Array.isArray(printers)) {
         throw new Error("Supabase devolvió impresoras con un formato inesperado.");
     }
+
     return printers;
 }
 
+// Cargar impresoras y mantenimientos
 export async function loadPrinterMaintenance(year) {
     const [printers, completedMonths] = await Promise.all([
         loadPrinters(),
@@ -57,12 +87,15 @@ export async function loadPrinterMaintenance(year) {
     ]);
 
     if (!Array.isArray(completedMonths)) {
-        throw new Error("Supabase devolvió el mantenimiento de impresoras con un formato inesperado.");
+        throw new Error(
+            "Supabase devolvió el mantenimiento de impresoras con un formato inesperado."
+        );
     }
 
     return { printers, completedMonths };
 }
 
+// Registrar impresora
 export async function createPrinter(printer) {
     const normalizedPrinter = {
         id_impresora: String(printer.id_impresora ?? "").trim(),
@@ -72,19 +105,26 @@ export async function createPrinter(printer) {
         modelo: String(printer.modelo ?? "").trim() || null,
         numero_serie: String(printer.numero_serie ?? "").trim() || null,
         ip: String(printer.ip ?? "").trim(),
+        empresa: String(printer.empresa ?? "").trim(),
         area: String(printer.area ?? "").trim(),
-        fecha_compra: String(printer.fecha_compra ?? "").trim() || null
+        fecha_compra: String(printer.fecha_compra ?? "").trim() || null,
+        folio_factura: String(printer.folio_factura ?? "").trim()
     };
+
     if ([
         normalizedPrinter.id_impresora,
         normalizedPrinter.codigo,
         normalizedPrinter.responsable,
         normalizedPrinter.nombre,
         normalizedPrinter.ip,
+        normalizedPrinter.empresa,
         normalizedPrinter.area,
-        normalizedPrinter.fecha_compra
+        normalizedPrinter.fecha_compra,
+        normalizedPrinter.folio_factura
     ].some(value => !value)) {
-        throw new Error("Completa el ID, código, responsable, nombre, IP, área y fecha de compra de la impresora.");
+        throw new Error(
+            "Completa todos los campos obligatorios de la impresora."
+        );
     }
 
     await requestTable(PRINTER_TABLE, {}, {
@@ -94,6 +134,7 @@ export async function createPrinter(printer) {
     });
 }
 
+// Actualizar impresora
 export async function updatePrinter(printerId, printer) {
     const normalizedPrinter = {
         codigo: String(printer.codigo ?? "").trim(),
@@ -102,17 +143,24 @@ export async function updatePrinter(printerId, printer) {
         modelo: String(printer.modelo ?? "").trim() || null,
         numero_serie: String(printer.numero_serie ?? "").trim() || null,
         ip: String(printer.ip ?? "").trim(),
+        empresa: String(printer.empresa ?? "").trim(),
         area: String(printer.area ?? "").trim(),
-        fecha_compra: String(printer.fecha_compra ?? "").trim() || null
+        fecha_compra: String(printer.fecha_compra ?? "").trim() || null,
+        folio_factura: String(printer.folio_factura ?? "").trim()
     };
+
     if ([
         normalizedPrinter.codigo,
         normalizedPrinter.responsable,
         normalizedPrinter.nombre,
         normalizedPrinter.ip,
-        normalizedPrinter.area
+        normalizedPrinter.empresa,
+        normalizedPrinter.area,
+        normalizedPrinter.folio_factura
     ].some(value => !value)) {
-        throw new Error("Completa el código, responsable, nombre, IP y área de la impresora.");
+        throw new Error(
+            "Completa el código, responsable, nombre, IP, empresa, área y folio de la impresora."
+        );
     }
 
     const printers = await requestTable(
@@ -124,25 +172,37 @@ export async function updatePrinter(printerId, printer) {
             body: JSON.stringify(normalizedPrinter)
         }
     );
+
     if (!Array.isArray(printers) || printers.length !== 1) {
-        throw new Error("No se actualizó la impresora. Revisa que exista y que RLS permita actualizarla.");
+        throw new Error(
+            "No se actualizó la impresora. Revisa que exista y que RLS permita actualizarla."
+        );
     }
+
     return printers[0];
 }
 
-export async function setPrinterMaintenanceMonth(printerId, year, month, completed) {
+export async function setPrinterMaintenanceMonth(
+    printerId,
+    year,
+    month,
+    completed
+) {
     if (completed) {
         await requestTable(MONTH_TABLE, {
             on_conflict: "impresora_id,anio,mes"
         }, {
             method: "POST",
-            headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
+            headers: {
+                Prefer: "resolution=merge-duplicates,return=minimal"
+            },
             body: JSON.stringify({
                 impresora_id: printerId,
                 anio: year,
                 mes: month
             })
         });
+
         return;
     }
 

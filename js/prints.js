@@ -418,9 +418,10 @@ document.getElementById("cancelPrinterForm").addEventListener("click", () => {
     closeDialog(formDialog);
 });
 
+// Evitar que los modales se cierren al hacer clic fuera
 for (const dialog of [detailDialog, formDialog]) {
-    dialog.addEventListener("click", event => {
-        if (event.target === dialog) closeDialog(dialog);
+    dialog.addEventListener("cancel", event => {
+        event.preventDefault();
     });
 }
 

@@ -365,6 +365,18 @@
     border-top: 1px solid var(--employee-line);
 }
 
+/* Bloquear scroll del fondo */
+html:has(.printer-dialog[open]),
+body:has(.printer-dialog[open]) {
+    overflow: hidden;
+}
+
+/* El fondo no debe recibir clics */
+.printer-dialog::backdrop {
+    background: rgba(18, 26, 38, 0.48);
+    backdrop-filter: blur(4px);
+}
+
 @media (max-width: 680px) {
     .printer-toolbar {
         align-items: stretch;

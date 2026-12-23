@@ -416,3 +416,40 @@
         grid-template-columns: minmax(220px, 1fr) repeat(2, 170px);
     }
 }
+
+/* Formulario para volver a dar de alta */
+.employee-directory-dialog .employee-alta-form {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px 16px;
+    padding: 20px;
+}
+
+.employee-directory-dialog .employee-alta-form label {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    color: var(--employee-muted);
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.employee-directory-dialog .employee-alta-form p,
+.employee-directory-dialog .employee-alta-form button {
+    grid-column: 1 / -1;
+    margin: 0;
+}
+
+.employee-directory-dialog .employee-alta-form button {
+    justify-self: end;
+}
+
+.employee-directory-dialog .employee-alta-form p:empty {
+    display: none;
+}
+
+@media (max-width: 600px) {
+    .employee-directory-dialog .employee-alta-form {
+        grid-template-columns: 1fr;
+    }
+}

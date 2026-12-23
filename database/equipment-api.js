@@ -192,7 +192,7 @@ export async function loadEmployeeDirectoryData() {
             order: "cuenta_kas.asc"
         }),
         requestTable("equipos", {
-            select: "id_equipo,nombre_equipo,responsable_equipo",
+            select: "id_equipo,nombre_equipo,responsable_equipo,estado_equipo",
             order: "id_equipo.asc"
         }),
         requestTable("bajas_empleado", { select: "*" })
@@ -260,6 +260,13 @@ export async function actualizarBaja(id, pasos) {
     await requestTable("rpc/actualizar_baja", {}, {
         method: "POST",
         body: JSON.stringify({ p_id: String(id), ...pasos })
+    });
+}
+
+export async function reactivarEmpleado(datos) {
+    await requestTable("rpc/reactivar_empleado", {}, {
+        method: "POST",
+        body: JSON.stringify(datos)
     });
 }
 

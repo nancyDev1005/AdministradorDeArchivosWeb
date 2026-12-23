@@ -9,6 +9,9 @@ const PRINTER_TABLE = "impresoras";
 const MONTH_TABLE = "mantenimiento_impresoras_meses";
 const COMPANY_TABLE = "empresas";
 
+const TONER_TABLE = "toneres";
+const TONER_CHANGE_TABLE = "cambios_toner";
+
 const PRINTER_STATES = [
     "en uso",
     "dañada",
@@ -16,7 +19,7 @@ const PRINTER_STATES = [
     "baja"
 ];
 
-async function requestTable(table, query, options = {}) {
+async function requestTable(table, query = {}, options = {}) {
     const accessToken = await getAccessToken();
 
     if (!accessToken) {
@@ -54,7 +57,10 @@ async function requestTable(table, query, options = {}) {
     return responseText ? JSON.parse(responseText) : null;
 }
 
-// Normalizar y validar el estado de una impresora
+// ---------------------------------------------------------
+// IMPRESORAS
+// ---------------------------------------------------------
+
 function normalizePrinterState(state) {
     const normalizedState = String(state ?? "en uso")
         .trim()
@@ -69,7 +75,6 @@ function normalizePrinterState(state) {
     return finalState;
 }
 
-// Cargar empresas para el select
 export async function loadCompanies() {
     const companies = await requestTable(COMPANY_TABLE, {
         select: "id_empresa,nombre_empresa",
@@ -83,7 +88,6 @@ export async function loadCompanies() {
     return companies;
 }
 
-// Cargar únicamente impresoras activas
 export async function loadPrinters() {
     const printers = await requestTable(PRINTER_TABLE, {
         select: "id_impresora,codigo,responsable,nombre,modelo,numero_serie,ip,area,fecha_compra,empresa,folio_factura,estado,activa",
@@ -98,7 +102,6 @@ export async function loadPrinters() {
     return printers;
 }
 
-// Cargar impresoras y mantenimientos
 export async function loadPrinterMaintenance(year) {
     const [printers, completedMonths] = await Promise.all([
         loadPrinters(),
@@ -118,7 +121,6 @@ export async function loadPrinterMaintenance(year) {
     return { printers, completedMonths };
 }
 
-// Registrar impresora
 export async function createPrinter(printer) {
     const estado = normalizePrinterState(printer.estado);
 
@@ -161,7 +163,6 @@ export async function createPrinter(printer) {
     });
 }
 
-// Actualizar impresora
 export async function updatePrinter(printerId, printer) {
     const estado = normalizePrinterState(printer.estado);
 
@@ -244,5 +245,129 @@ export async function setPrinterMaintenanceMonth(
     }, {
         method: "DELETE",
         headers: { Prefer: "return=minimal" }
+    });
+}
+
+// ---------------------------------------------------------
+// INVENTARIO DE TÓNERES
+// ---------------------------------------------------------
+
+export async function loadToners() {
+    const toners = await requestTable(TONER_TABLE, {
+        select: "id_toner,modelo,descripcion,stock,activo,created_at",
+        activo: "eq.true",
+        order: "modelo.asc"
+    });
+
+    if (!Array.isArray(toners)) {
+        throw new Error("Supabase devolvió los tóneres con un formato inesperado.");
+    }
+
+    return toners;
+}
+
+export async function createToner({ modelo, descripcion }) {
+    const normalizedModel = String(modelo ?? "").trim();
+    const normalizedDescription = String(descripcion ?? "").trim();
+
+    if (!normalizedModel) {
+        throw new Error("Escribe el modelo del tóner.");
+    }
+
+    const result = await requestTable(TONER_TABLE, {}, {
+        method: "POST",
+        headers: { Prefer: "return=representation" },
+        body: JSON.stringify({
+            modelo: normalizedModel,
+            descripcion: normalizedDescription || null
+        })
+    });
+
+    if (!Array.isArray(result) || result.length !== 1) {
+        throw new Error("No se pudo registrar el modelo de tóner.");
+    }
+
+    return result[0];
+}
+
+export async function addTonerStock(idToner, cantidad, observaciones = null) {
+    const tonerId = Number(idToner);
+    const quantity = Number(cantidad);
+
+    if (!Number.isInteger(tonerId) || tonerId <= 0) {
+        throw new Error("Selecciona un modelo de tóner válido.");
+    }
+
+    if (!Number.isInteger(quantity) || quantity <= 0) {
+        throw new Error("La cantidad debe ser un número entero mayor que cero.");
+    }
+
+    return requestTable("rpc/agregar_stock_toner", {}, {
+        method: "POST",
+        body: JSON.stringify({
+            p_id_toner: tonerId,
+            p_cantidad: quantity,
+            p_observaciones: String(observaciones ?? "").trim() || null
+        })
+    });
+}
+
+// ---------------------------------------------------------
+// CAMBIOS E HISTORIAL DE TÓNER
+// ---------------------------------------------------------
+
+export async function loadTonerHistory(printerId) {
+    const history = await requestTable(TONER_CHANGE_TABLE, {
+        select: "id_cambio,id_impresora,id_toner,fecha_cambio,contador_impresiones,observaciones,created_at,toneres(modelo)",
+        id_impresora: `eq.${printerId}`,
+        order: "fecha_cambio.desc,created_at.desc"
+    });
+
+    if (!Array.isArray(history)) {
+        throw new Error("No se pudo cargar el historial de cambios de tóner.");
+    }
+
+    return history;
+}
+
+export async function registerTonerChange({
+    id_impresora,
+    id_toner,
+    fecha_cambio,
+    contador_impresiones,
+    observaciones
+}) {
+    const printerId = String(id_impresora ?? "").trim();
+    const tonerId = Number(id_toner);
+    const counter = Number(contador_impresiones);
+    const changeDate = String(fecha_cambio ?? "").trim();
+
+    if (!printerId) {
+        throw new Error("No se identificó la impresora.");
+    }
+
+    if (!Number.isInteger(tonerId) || tonerId <= 0) {
+        throw new Error("Selecciona un modelo de tóner válido.");
+    }
+
+    if (!changeDate) {
+        throw new Error("Selecciona la fecha del cambio.");
+    }
+
+    if (!Number.isSafeInteger(counter) || counter < 0) {
+        throw new Error(
+            "El contador de impresiones debe ser un número entero igual o mayor que cero."
+        );
+    }
+
+    return requestTable("rpc/registrar_cambio_toner", {}, {
+        method: "POST",
+        body: JSON.stringify({
+            p_id_impresora: printerId,
+            p_id_toner: tonerId,
+            p_fecha_cambio: changeDate,
+            p_contador_impresiones: counter,
+            p_observaciones: String(observaciones ?? "").trim() || null
+        })
     });
 }

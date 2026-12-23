@@ -3,6 +3,7 @@ import {
     createEmployee,
     darDeBaja,
     loadEmployeeDirectoryData,
+    reactivarEmpleado,
     updateEmployee
 } from "../database/equipment-api.js";
 
@@ -243,6 +244,12 @@ function renderEmployeeDetails(employee) {
     editButton.hidden = isInactive;
     if (isInactive) {
         renderChecklist(employee);
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "btn btn-success";
+        button.textContent = "Volver a dar de alta";
+        button.addEventListener("click", () => renderAltaForm(employee, button));
+        dialogContent.appendChild(button);
     } else {
         const button = document.createElement("button");
         button.type = "button";
@@ -330,6 +337,113 @@ function renderChecklist(employee) {
         }
     });
     dialogContent.appendChild(box);
+}
+
+function renderAltaForm(employee, button) {
+    const id = String(employee.id_empleado);
+    const old = bajas.find(item => String(item.id_empleado) === id)?.asignaciones ?? {};
+    const form = document.createElement("form");
+    form.className = "employee-detail employee-detail-wide employee-alta-form";
+
+    const addField = (text, control) => {
+        const label = document.createElement("label");
+        control.classList.add("form-control");
+        label.append(text, control);
+        form.appendChild(label);
+        return control;
+    };
+
+    // Cuentas disponibles (pueden compartirse); preselecciona la que tenía antes
+    const addAccountSelect = (text, accounts, idKey, nameKey, ready, previous) => {
+        const select = document.createElement("select");
+        select.add(new Option("Sin cuenta", ""));
+        accounts.filter(account => {
+            const accountId = String(account[idKey]);
+            const pending = bajas.some(item =>
+                String(item.id_empleado) !== id && !item[ready] &&
+                String(item.asignaciones[text.toLowerCase()]) === accountId);
+            return !pending;
+        }).forEach(account => {
+            const isOld = String(account[idKey]) === String(previous);
+            select.add(new Option(
+                `${idKey === "id_kas"
+                    ? `${account.licencia_kas || "Sin licencia"} · ${account[nameKey]}`
+                    : account[nameKey]}${isOld ? " (la que tenía)" : ""}`,
+                String(account[idKey]), isOld, isOld
+            ));
+        });
+        return addField(text, select);
+    };
+
+    const date = document.createElement("input");
+    date.type = "date";
+    date.required = true;
+    addField("Fecha de reingreso", date);
+
+    const office = addAccountSelect("Office", officeAccounts, "id_cuenta", "cuenta",
+        "office_listo", old.office);
+    const kaspersky = addAccountSelect("Kaspersky", kasperskyAccounts, "id_kas", "cuenta_kas",
+        "kaspersky_listo", old.kaspersky);
+
+    const devices = document.createElement("select");
+    devices.add(new Option("Sin equipo", ""));
+    const oldDevices = (old.equipos ?? []).map(String);
+    equipment.filter(item =>
+        !item.responsable_equipo && !["Dañado", "Baja"].includes(item.estado_equipo)
+    ).forEach(item => {
+        const isOld = oldDevices.includes(String(item.id_equipo));
+        devices.add(new Option(
+            `${item.id_equipo} · ${item.nombre_equipo ?? ""}${isOld ? " (el que tenía)" : ""}`,
+            String(item.id_equipo), isOld, isOld
+        ));
+    });
+    addField("Equipo", devices);
+
+    // Un campo de correo por empresa; se llena con el anterior si sigue registrado
+    const emailInputs = companies.map(company => {
+        const input = document.createElement("input");
+        input.type = "email";
+        input.value = getEmployeeEmails(employee, String(company.id_empresa))[0]
+            ?.correo_electronico ?? "";
+        addField(`Correo ${company.nombre_empresa} (opcional)`, input);
+        return { company: company.id_empresa, input };
+    });
+
+    const error = document.createElement("p");
+    error.className = "text-danger";
+    error.setAttribute("role", "alert");
+    const submit = document.createElement("button");
+    submit.type = "submit";
+    submit.className = "btn btn-success";
+    submit.textContent = "Confirmar alta";
+    form.append(error, submit);
+
+    form.addEventListener("submit", async event => {
+        event.preventDefault();
+        submit.disabled = true;
+        error.textContent = "";
+        try {
+            await reactivarEmpleado({
+                p_id: id,
+                p_fecha: date.value,
+                p_office: office.value || null,
+                p_kaspersky: kaspersky.value || null,
+                p_equipos: devices.value ? [devices.value] : [],
+                p_correos: emailInputs
+                    .filter(item => item.input.value.trim())
+                    .map(item => ({
+                        empresa: item.company,
+                        correo_electronico: item.input.value.trim()
+                    }))
+            });
+            await reloadAndShow(id);
+            showEmployeeDialogMessage("El empleado se dio de alta nuevamente.");
+        } catch (failure) {
+            error.textContent = failure.message;
+            submit.disabled = false;
+        }
+    });
+    button.replaceWith(form);
 }
 
 function openEmployeeDialog(employee) {

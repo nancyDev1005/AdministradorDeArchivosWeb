@@ -287,6 +287,30 @@ export async function createToner({ modelo, descripcion }) {
     return result[0];
 }
 
+export async function updateToner(idToner, { modelo, descripcion }) {
+    const normalizedModel = String(modelo ?? "").trim();
+    const normalizedDescription = String(descripcion ?? "").trim();
+
+    if (!normalizedModel) {
+        throw new Error("Escribe el modelo del tóner.");
+    }
+
+    const result = await requestTable(TONER_TABLE, { id_toner: `eq.${Number(idToner)}` }, {
+        method: "PATCH",
+        headers: { Prefer: "return=representation" },
+        body: JSON.stringify({
+            modelo: normalizedModel,
+            descripcion: normalizedDescription || null
+        })
+    });
+
+    if (!Array.isArray(result) || result.length !== 1) {
+        throw new Error("No se pudo actualizar el tóner. Revisa la política UPDATE de la tabla toneres.");
+    }
+
+    return result[0];
+}
+
 export async function addTonerStock(idToner, cantidad, observaciones = null) {
     const tonerId = Number(idToner);
     const quantity = Number(cantidad);

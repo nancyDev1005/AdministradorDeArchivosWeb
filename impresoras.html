@@ -213,11 +213,12 @@
                                     <th>Modelo</th>
                                     <th>Descripción</th>
                                     <th class="text-center">Existencias</th>
+                                    <th class="text-end">Acciones</th>
                                 </tr>
                             </thead>
                             <tbody id="tonerInventoryTable">
                                 <tr>
-                                    <td colspan="3" class="text-center text-muted">
+                                    <td colspan="4" class="text-center text-muted">
                                         Cargando tóneres…
                                     </td>
                                 </tr>
@@ -228,7 +229,7 @@
 
                 <div class="toner-forms-grid">
                     <form id="tonerModelForm" class="toner-panel toner-form">
-                        <h4>Registrar modelo</h4>
+                        <h4 id="tonerModelTitle">Registrar modelo</h4>
                         <p>Agrega un nuevo modelo al inventario.</p>
 
                         <label class="printer-form-field">
@@ -245,6 +246,9 @@
 
                         <button type="submit" id="saveTonerModelButton" class="btn btn-primary">
                             <i class="bi bi-plus-lg me-1"></i>Guardar modelo
+                        </button>
+                        <button type="button" id="cancelTonerEdit" class="btn btn-outline-secondary" hidden>
+                            Cancelar edición
                         </button>
                     </form>
 

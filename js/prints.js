@@ -5,6 +5,7 @@ import {
     updatePrinter,
     loadToners,
     createToner,
+    updateToner,
     addTonerStock,
     loadTonerHistory,
     registerTonerChange
@@ -50,6 +51,7 @@ let maintenanceRecords = [];
 let tonerChanges = [];
 let selectedPrinter = null;
 let toners = [];
+let editingTonerId = null;
 
 function escapeHTML(value) {
     return String(value ?? "").replace(/[&<>"']/g, character => ({
@@ -278,7 +280,7 @@ function renderRanking() {
         return;
     }
 
-    const name = row => `${row.printer.nombre} · ${row.printer.modelo || "Sin modelo"}`;
+    const name = row => `${row.printer.codigo || "Sin código"} · ${row.printer.nombre} · ${row.printer.modelo || "Sin modelo"}`;
     const withPages = rows.filter(row => row.pagesPerMonth !== null);
     const failing = [...rows].sort((a, b) => b.correctives - a.correctives)[0];
 
@@ -298,7 +300,7 @@ function renderRanking() {
         <div class="row g-3 mb-3">
             ${card("La que más imprime", [withPages.length ? name(withPages[0]) : "Datos insuficientes"])}
             ${card("La que menos imprime", [withPages.length > 1 ? name(withPages.at(-1)) : "Datos insuficientes"])}
-            ${card("Más correctivos", [failing.correctives ? `${name(failing)} (${failing.correctives})` : "Sin correctivos"])}
+            ${card("Más correctivos", [failing.correctives ? `${name(failing)} (${failing.correctives} ${failing.correctives === 1 ? "correctivo" : "correctivos"})` : "Datos insuficientes"])}
             ${card("Páginas por mes por área", sumPagesBy(rows, printer => printer.area || "Sin área"))}
             ${card("Páginas por mes por empresa", sumPagesBy(rows, printer => getCompanyName(printer.empresa)))}
             ${card("Tóner para menos de un mes", alerts.length ? alerts : ["Sin alertas"])}
@@ -908,7 +910,7 @@ function renderTonerInventory() {
     if (!toners.length) {
         tonerInventoryTable.innerHTML = `
             <tr>
-                <td colspan="3" class="text-center text-muted py-4">
+                <td colspan="4" class="text-center text-muted py-4">
                     No hay modelos de tóner registrados.
                 </td>
             </tr>
@@ -924,6 +926,13 @@ function renderTonerInventory() {
                     <span class="toner-stock-badge ${Number(toner.stock) > 0 ? "has-stock" : "no-stock"}">
                         ${formatNumber(toner.stock)}
                     </span>
+                </td>
+                <td class="text-end">
+                    <button type="button" class="btn btn-sm btn-outline-primary"
+                        data-edit-toner="${escapeHTML(toner.id_toner)}"
+                        aria-label="Editar ${escapeHTML(toner.modelo)}">
+                        <i class="bi bi-pencil"></i> Editar
+                    </button>
                 </td>
             </tr>
         `).join("");
@@ -957,7 +966,7 @@ async function loadTonerInventory() {
 
     tonerInventoryTable.innerHTML = `
         <tr>
-            <td colspan="3" class="text-center text-muted py-4">
+            <td colspan="4" class="text-center text-muted py-4">
                 Cargando tóneres…
             </td>
         </tr>
@@ -975,7 +984,7 @@ async function loadTonerInventory() {
 
         tonerInventoryTable.innerHTML = `
             <tr>
-                <td colspan="3" class="text-center text-danger py-4">
+                <td colspan="4" class="text-center text-danger py-4">
                     No se pudo cargar el inventario.
                 </td>
             </tr>
@@ -983,8 +992,39 @@ async function loadTonerInventory() {
     }
 }
 
-function openTonerInventory() {
+// Cambia el formulario entre "registrar" y "editar"
+function setTonerFormMode(toner = null) {
     tonerModelForm.reset();
+    tonerModelError.hidden = true;
+    editingTonerId = toner ? toner.id_toner : null;
+
+    if (toner) {
+        tonerModelForm.elements.namedItem("modelo").value = toner.modelo;
+        tonerModelForm.elements.namedItem("descripcion").value = toner.descripcion ?? "";
+    }
+
+    document.getElementById("tonerModelTitle").textContent =
+        toner ? "Editar modelo" : "Registrar modelo";
+    saveTonerModelButton.textContent = toner ? "Guardar cambios" : "Guardar modelo";
+    document.getElementById("cancelTonerEdit").hidden = !toner;
+}
+
+tonerInventoryTable.addEventListener("click", event => {
+    const button = event.target.closest("[data-edit-toner]");
+    if (!button) return;
+
+    const toner = toners.find(item => String(item.id_toner) === button.dataset.editToner);
+    if (!toner) return;
+
+    setTonerFormMode(toner);
+    tonerModelForm.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    tonerModelForm.elements.namedItem("descripcion").focus();
+});
+
+document.getElementById("cancelTonerEdit").addEventListener("click", () => setTonerFormMode());
+
+function openTonerInventory() {
+    setTonerFormMode();
     tonerStockForm.reset();
 
     tonerModelError.hidden = true;
@@ -1084,15 +1124,21 @@ tonerModelForm.addEventListener("submit", async event => {
     const formData = new FormData(tonerModelForm);
 
     try {
-        await createToner({
+        const data = {
             modelo: formData.get("modelo"),
             descripcion: formData.get("descripcion")
-        });
+        };
 
-        tonerModelForm.reset();
+        if (editingTonerId) {
+            await updateToner(editingTonerId, data);
+        } else {
+            await createToner(data);
+        }
+
+        setTonerFormMode();
         await loadTonerInventory();
     } catch (error) {
-        console.error("No se pudo registrar el modelo de tóner.", error);
+        console.error("No se pudo guardar el modelo de tóner.", error);
 
         tonerModelError.textContent = error.message;
         tonerModelError.hidden = false;

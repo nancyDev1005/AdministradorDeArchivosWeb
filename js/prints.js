@@ -514,8 +514,9 @@ function renderDetails(printer) {
                 <td class="text-nowrap">${escapeHTML(formatMaintenanceDate(item.fecha))}</td>
                 <td>${escapeHTML(item.tipo)}</td>
                 <td>${escapeHTML(item.detalle)}</td>
+                <td class="text-nowrap">${item.costo == null ? "—" : Number(item.costo).toLocaleString("es-MX", { style: "currency", currency: "MXN" })}</td>
             </tr>`).join("")
-        : `<tr><td colspan="3" class="text-center text-muted">Sin mantenimientos registrados.</td></tr>`;
+        : `<tr><td colspan="4" class="text-center text-muted">Sin mantenimientos registrados.</td></tr>`;
 
     detailTitle.textContent = displayValue(printer.nombre, "Impresora");
 
@@ -569,7 +570,7 @@ function renderDetails(printer) {
 
         <div class="table-responsive mb-3">
             <table class="table table-sm align-middle">
-                <thead><tr><th>Fecha</th><th>Tipo</th><th>Detalle</th></tr></thead>
+                <thead><tr><th>Fecha</th><th>Tipo</th><th>Detalle</th><th>Costo</th></tr></thead>
                 <tbody>${historyRows}</tbody>
             </table>
         </div>

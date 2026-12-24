@@ -1,4 +1,3 @@
-
 import { getAccessToken } from "./auth.js";
 import {
     SUPABASE_PUBLISHABLE_KEY,
@@ -104,7 +103,7 @@ export async function loadPrinters() {
 
 export async function loadPrinterMaintenance(year) {
     const query = {
-        select: "id,impresora_id,fecha,tipo,detalle,impresoras(codigo,nombre,area,responsable)",
+        select: "id,impresora_id,fecha,tipo,detalle,costo,impresoras(codigo,nombre,area,responsable)",
         order: "fecha.desc,id.desc"
     };
 
@@ -219,16 +218,21 @@ export async function updatePrinter(printerId, printer) {
     return printers[0];
 }
 
-export async function createPrinterMaintenance({ impresora_id, fecha, tipo, detalle }) {
+export async function createPrinterMaintenance({ impresora_id, fecha, tipo, detalle, costo }) {
     const record = {
         impresora_id: String(impresora_id ?? "").trim(),
         fecha: String(fecha ?? "").trim(),
         tipo: String(tipo ?? "").trim(),
-        detalle: String(detalle ?? "").trim()
+        detalle: String(detalle ?? "").trim(),
+        costo: String(costo ?? "").trim() === "" ? null : Number(costo)
     };
 
     if (!record.impresora_id || !record.fecha || !record.tipo || !record.detalle) {
         throw new Error("Completa la impresora, la fecha, el tipo y el detalle.");
+    }
+
+    if (record.costo !== null && (!Number.isFinite(record.costo) || record.costo < 0)) {
+        throw new Error("El costo debe ser un número igual o mayor que cero.");
     }
 
     await requestTable(MAINTENANCE_TABLE, {}, {

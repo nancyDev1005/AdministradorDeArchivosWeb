@@ -484,10 +484,11 @@ function renderizarPanelImpresoras() {
                 <td>${escaparHTML(item.impresoras?.responsable || "—")}</td>
                 <td>${escaparHTML(item.tipo)}</td>
                 <td class="cr-log-observations">${escaparHTML(item.detalle)}</td>
+                <td class="text-nowrap">${item.costo == null ? "—" : Number(item.costo).toLocaleString("es-MX", { style: "currency", currency: "MXN" })}</td>
                 <td><button type="button" class="btn btn-sm btn-outline-danger" data-eliminar-mantenimiento="${escaparHTML(item.id)}"
                     aria-label="Eliminar registro"><i class="bi bi-trash"></i></button></td>
             </tr>`).join("")
-        : `<tr><td class="text-muted text-center py-4" colspan="9">${
+        : `<tr><td class="text-muted text-center py-4" colspan="10">${
             cargandoImpresoras ? "Cargando…" : `No hay mantenimientos registrados en ${anio}.`
         }</td></tr>`;
 
@@ -530,6 +531,10 @@ function renderizarPanelImpresoras() {
                     <option>Correctivo</option>
                 </select>
             </label>
+            <label class="form-label">
+                Costo (MXN)
+                <input class="form-control" name="costo" type="number" min="0" step="0.01" placeholder="0.00" ${bloqueado}>
+            </label>
             <label class="form-label cr-log-observations-input">
                 ¿Qué se le hizo?
                 <textarea class="form-control" name="detalle" rows="2" maxlength="2000" required
@@ -543,7 +548,7 @@ function renderizarPanelImpresoras() {
             <table class="table table-bordered table-hover align-middle mb-0 cr-backup-table">
                 <thead>
                     <tr>
-                        ${["Fecha", "ID", "Código", "Nombre", "Área", "Responsable", "Tipo", "Detalle", "Acción"]
+                        ${["Fecha", "ID", "Código", "Nombre", "Área", "Responsable", "Tipo", "Detalle", "Costo", "Acción"]
                             .map(titulo => `<th scope="col">${titulo}</th>`).join("")}
                     </tr>
                 </thead>

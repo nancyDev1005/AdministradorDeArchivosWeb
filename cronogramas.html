@@ -42,19 +42,6 @@
             <div class="cr-tipos mb-3" id="tipos"></div>
             <section class="cr-panel mb-5" id="panel" hidden></section>
 
-            <section>
-                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
-                    <h3 class="fw-bold mb-0">Calendario <span id="anio"></span></h3>
-                    <p class="text-muted small mb-0">Selecciona una actividad de la leyenda y marca sus días en el calendario.</p>
-                    <div class="btn-group">
-                        <button class="btn btn-outline-secondary" id="antes" aria-label="Año anterior"><i class="bi bi-chevron-left"></i></button>
-                        <button class="btn btn-outline-secondary" id="actual">Año actual</button>
-                        <button class="btn btn-outline-secondary" id="despues" aria-label="Año siguiente"><i class="bi bi-chevron-right"></i></button>
-                    </div>
-                </div>
-                <div class="cr-meses" id="calendario"></div>
-            </section>
-
             <section class="mt-5">
                 <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
                     <h3 class="fw-bold mb-0">Actividades y leyenda <span id="anioActividades"></span></h3>
@@ -78,6 +65,21 @@
                 <div id="calendarActivityList" class="cr-activity-legend mb-2"></div>
                 <p id="calendarActivitiesEmpty" class="text-muted mb-0" hidden>Aún no hay actividades registradas.</p>
             </section>
+
+            <section>
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+                    <h3 class="fw-bold mb-0">Calendario <span id="anio"></span></h3>
+                    <p class="text-muted small mb-0">Selecciona una actividad de la leyenda y marca sus días en el calendario.</p>
+                    <div class="btn-group">
+                        <button class="btn btn-outline-secondary" id="antes" aria-label="Año anterior"><i class="bi bi-chevron-left"></i></button>
+                        <button class="btn btn-outline-secondary" id="actual">Año actual</button>
+                        <button class="btn btn-outline-secondary" id="despues" aria-label="Año siguiente"><i class="bi bi-chevron-right"></i></button>
+                    </div>
+                </div>
+                <div class="cr-meses" id="calendario"></div>
+            </section>
+
+            
         </main>
 
         <script type="module" src="js/cronogramas.js"></script>

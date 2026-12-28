@@ -193,6 +193,49 @@
             </form>
         </dialog>
 
+        <dialog id="ticketNotesDialog" class="ticket-close-dialog">
+            <form id="ticketNotesForm" class="ticket-close-form">
+                <div class="ticket-close-dialog-header">
+                    <div>
+                        <span class="ticket-close-eyebrow">Seguimiento del ticket</span>
+                        <h3 id="ticketNotesTitle">Notas internas</h3>
+                    </div>
+                    <button type="button" id="cancelTicketNotes" class="dialog-close" aria-label="Cancelar">
+                        <i class="bi bi-x-lg"></i>
+                    </button>
+                </div>
+
+                <p class="text-muted small mb-0">
+                    Agrega observaciones, avances o información adicional sobre este ticket.
+                </p>
+
+                <label for="ticketNotesInput" class="form-label">
+                    Notas del ticket
+                </label>
+
+                <textarea
+                    id="ticketNotesInput"
+                    class="form-control"
+                    rows="6"
+                    maxlength="5000"
+                    placeholder="Escribe aquí las notas del ticket..."
+                ></textarea>
+
+                <div id="ticketNotesError" class="alert alert-danger mb-0" role="alert" hidden></div>
+
+                <div class="ticket-close-actions">
+                    <button type="button" id="cancelTicketNotesButton" class="btn btn-outline-secondary">
+                        Cancelar
+                    </button>
+                    <button type="submit" id="saveTicketNotes" class="btn btn-primary">
+                        <i class="bi bi-check-lg me-1"></i>
+                        Guardar notas
+                    </button>
+                </div>
+            </form>
+        </dialog>
+
+
         <dialog id="ticketTopicDialog" class="ticket-close-dialog ticket-topic-dialog">
             <div class="ticket-close-form">
                 <div class="ticket-close-dialog-header">

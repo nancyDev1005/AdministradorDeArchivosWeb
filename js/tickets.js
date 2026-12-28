@@ -43,6 +43,14 @@ const saveTicketTopicButton = document.getElementById("saveTicketTopic");
 const cancelTicketTopicButton = document.getElementById("cancelTicketTopicButton");
 const cancelTicketTopic = document.getElementById("cancelTicketTopic");
 const ticketStatuses = ["nuevo", "en revisión"];
+const ticketNotesDialog = document.getElementById("ticketNotesDialog");
+const ticketNotesForm = document.getElementById("ticketNotesForm");
+const ticketNotesInput = document.getElementById("ticketNotesInput");
+const ticketNotesTitle = document.getElementById("ticketNotesTitle");
+const ticketNotesError = document.getElementById("ticketNotesError");
+const saveTicketNotesButton = document.getElementById("saveTicketNotes");
+const cancelTicketNotesButton = document.getElementById("cancelTicketNotesButton");
+const cancelTicketNotes = document.getElementById("cancelTicketNotes");
 
 let tickets = [];
 let employees = [];
@@ -50,6 +58,7 @@ let emails = [];
 let ticketToClose = null;
 let ticketTopics = [];
 let editingTicketTopic = null;
+let ticketToEditNotes = null;
 
 function displayValue(value, fallback = "—") {
     return value === null || value === undefined || value === ""
@@ -156,32 +165,38 @@ function showTicketError(message) {
     errorMessage.hidden = false;
 }
 
+
 function showTicketStatus(ticket, cell) {
     const status = String(ticket.estado ?? "");
     const statusControl = document.createElement("div");
     statusControl.className = "ticket-status-control";
     statusControl.dataset.status = status;
 
+    const actions = document.createElement("div");
+    actions.className = "ticket-status-actions";
+
     if (status === "cerrado") {
         const statusLabel = document.createElement("span");
         statusLabel.className = "ticket-status-label";
         statusLabel.textContent = "Cerrado";
         statusControl.appendChild(statusLabel);
-        cell.appendChild(statusControl);
-        return;
-    }
-
-    const actions = document.createElement("div");
-    actions.className = "ticket-status-actions";
-    if (ticketStatuses.includes(status)) {
+    } else if (ticketStatuses.includes(status)) {
         const select = document.createElement("select");
         select.className = "ticket-status-select";
         select.setAttribute("aria-label", `Cambiar estado del ticket ${ticket.folio}`);
+
         ticketStatuses.forEach(value => {
-            select.add(new Option(value === "en revisión" ? "En revisión" : "Nuevo", value));
+            select.add(new Option(
+                value === "en revisión" ? "En revisión" : "Nuevo",
+                value
+            ));
         });
+
         select.value = status;
-        select.addEventListener("change", () => saveTicketStatus(ticket, select, statusControl));
+        select.addEventListener("change", () =>
+            saveTicketStatus(ticket, select, statusControl)
+        );
+
         statusControl.appendChild(select);
     } else {
         const statusLabel = document.createElement("span");
@@ -189,17 +204,43 @@ function showTicketStatus(ticket, cell) {
         statusLabel.textContent = displayValue(status);
         statusControl.appendChild(statusLabel);
     }
+
     actions.appendChild(statusControl);
 
-    const closeButton = document.createElement("button");
-    closeButton.type = "button";
-    closeButton.className = "btn btn-sm btn-outline-success ticket-close-button";
-    closeButton.textContent = "Cerrar";
-    closeButton.setAttribute("aria-label", `Cerrar ticket ${ticket.folio}`);
-    closeButton.addEventListener("click", () => openCloseTicketDialog(ticket));
-    actions.appendChild(closeButton);
+    // Botón para agregar o editar notas
+    const notesButton = document.createElement("button");
+    notesButton.type = "button";
+    notesButton.className = "btn btn-sm btn-outline-primary ticket-note-button";
+    notesButton.innerHTML = '<i class="bi bi-pencil"></i>';
+    notesButton.title = "Agregar o editar notas";
+    notesButton.setAttribute(
+        "aria-label",
+        `Agregar o editar notas del ticket ${ticket.folio}`
+    );
+
+    notesButton.addEventListener("click", () =>
+        openTicketNotesDialog(ticket)
+    );
+
+    actions.appendChild(notesButton);
+
+    // El botón de cerrar solo aparece en tickets abiertos
+    if (status !== "cerrado") {
+        const closeButton = document.createElement("button");
+        closeButton.type = "button";
+        closeButton.className = "btn btn-sm btn-outline-success ticket-close-button";
+        closeButton.textContent = "Cerrar";
+        closeButton.setAttribute("aria-label", `Cerrar ticket ${ticket.folio}`);
+        closeButton.addEventListener("click", () =>
+            openCloseTicketDialog(ticket)
+        );
+
+        actions.appendChild(closeButton);
+    }
+
     cell.appendChild(actions);
 }
+
 
 async function saveTicketStatus(ticket, select, statusControl) {
     const previousStatus = ticket.estado;
@@ -262,6 +303,69 @@ function openCloseTicketDialog(ticket) {
     }
     closeTicketComment.focus();
 }
+
+
+function openTicketNotesDialog(ticket) {
+    ticketToEditNotes = ticket;
+
+    ticketNotesForm.reset();
+    ticketNotesError.hidden = true;
+
+    ticketNotesTitle.textContent = `Notas del ticket ${ticket.folio}`;
+    ticketNotesInput.value = ticket.notas_ticket ?? "";
+
+    if (typeof ticketNotesDialog.showModal === "function") {
+        ticketNotesDialog.showModal();
+    } else {
+        ticketNotesDialog.setAttribute("open", "");
+    }
+
+    ticketNotesInput.focus();
+}
+
+function dismissTicketNotesDialog() {
+    if (typeof ticketNotesDialog.close === "function" && ticketNotesDialog.open) {
+        ticketNotesDialog.close();
+    } else {
+        ticketNotesDialog.removeAttribute("open");
+    }
+
+    ticketToEditNotes = null;
+}
+
+async function saveTicketNotes(event) {
+    event.preventDefault();
+
+    if (!ticketToEditNotes) return;
+
+    const notes = ticketNotesInput.value.trim();
+
+    saveTicketNotesButton.disabled = true;
+    ticketNotesError.hidden = true;
+
+    try {
+        const updated = await updateTicket(ticketToEditNotes.id, {
+            notas_ticket: notes || null
+        });
+
+        replaceTicket(updated);
+
+        dismissTicketNotesDialog();
+        renderTickets();
+
+    } catch (error) {
+        console.error("No se pudieron guardar las notas del ticket.", error);
+
+        ticketNotesError.textContent =
+            `No se pudieron guardar las notas: ${error.message}`;
+
+        ticketNotesError.hidden = false;
+
+    } finally {
+        saveTicketNotesButton.disabled = false;
+    }
+}
+
 
 function dismissCloseTicketDialog() {
     if (typeof closeTicketDialog.close === "function" && closeTicketDialog.open) {
@@ -643,5 +747,26 @@ ticketHistoryDateFilter.addEventListener("change", () => {
 ticketHistoryCustomDate.addEventListener("change", renderClosedTickets);
 ticketHistoryCustomDate.value = getRelativeDateKey(0);
 ticketHistoryCustomDateLabel.hidden = ticketHistoryDateFilter.value !== "custom";
+ticketNotesForm.addEventListener("submit", saveTicketNotes);
+
+cancelTicketNotesButton.addEventListener(
+    "click",
+    dismissTicketNotesDialog
+);
+
+cancelTicketNotes.addEventListener(
+    "click",
+    dismissTicketNotesDialog
+);
+
+ticketNotesDialog.addEventListener("close", () => {
+    ticketToEditNotes = null;
+});
+
+ticketNotesDialog.addEventListener("cancel", event => {
+    if (saveTicketNotesButton.disabled) {
+        event.preventDefault();
+    }
+});
 
 loadTicketList();

@@ -382,6 +382,40 @@
     border-radius: 10px;
 }
 
+
+/* Acciones de tickets */
+.ticket-note-button {
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 8px;
+}
+
+.ticket-note-button i {
+    font-size: 15px;
+}
+
+.ticket-status-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+#ticketNotesInput {
+    resize: vertical;
+    min-height: 130px;
+    line-height: 1.5;
+}
+
+#ticketNotesTitle {
+    overflow-wrap: anywhere;
+}
+
+
 @media (max-width: 767.98px) {
     .ticket-header-actions {
         width: 100%;

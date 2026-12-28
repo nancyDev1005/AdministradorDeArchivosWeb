@@ -47,6 +47,50 @@ document.querySelectorAll("[data-vista]").forEach(boton => {
 });
 document.getElementById("actualizar").addEventListener("click", () => cargar().catch(mostrarError));
 
+const filtroEstado = document.getElementById("filtroEstado");
+const filtroDia = document.getElementById("filtroDia");
+const filtroFecha = document.getElementById("filtroFecha");
+let listaTickets = [];
+
+// Fecha local en formato AAAA-MM-DD, el mismo que usa <input type="date">
+function claveDia(fecha) {
+    return new Date(fecha).toLocaleDateString("en-CA");
+}
+
+// Devuelve null si no hay fecha, y fila() lo muestra como "—"
+function fechaHora(valor) {
+    return valor
+        ? new Date(valor).toLocaleString("es-MX", { dateStyle: "short", timeStyle: "short" })
+        : null;
+}
+
+function mostrarTickets() {
+    let dia = "";
+    if (filtroDia.value === "custom") {
+        dia = filtroFecha.value;
+    } else if (filtroDia.value !== "") {
+        const fecha = new Date();
+        fecha.setDate(fecha.getDate() - Number(filtroDia.value));
+        dia = claveDia(fecha);
+    }
+
+    const visibles = listaTickets.filter(t =>
+        (!filtroEstado.value || t.estado === filtroEstado.value) &&
+        (!dia || claveDia(t.creado_en) === dia));
+
+    const filas = visibles.map(t => fila([t.folio, t.nombre_empleadoT, t.tema_ayuda, t.detalle, t.estado,
+        fechaHora(t.creado_en), fechaHora(t.cerrado_en)]));
+    if (!filas.length) filas.push(fila(["No hay tickets con esos filtros", "", "", "", "", "", ""]));
+    document.getElementById("tickets").replaceChildren(...filas);
+}
+
+filtroEstado.addEventListener("change", mostrarTickets);
+filtroFecha.addEventListener("change", mostrarTickets);
+filtroDia.addEventListener("change", () => {
+    filtroFecha.hidden = filtroDia.value !== "custom";
+    mostrarTickets();
+});
+
 async function resolver(id, aprobar) {
     const comentario = await showPrompt(
         aprobar ? "Puedes agregar un comentario (opcional)." : "Escribe el motivo del rechazo.",
@@ -73,7 +117,7 @@ async function cargar() {
         api("actividades?select=id_actividad,empresa,actividad,responsable,nota_actividad,status,autorizado_en&order=id_actividad.desc"),
         api("empresas?select=id_empresa,nombre_empresa"),
         api("empleados?select=id_empleado,nombre_empleado"),
-        api("tickets?select=folio,nombre_empleadoT,tema_ayuda,detalle,estado&order=creado_en.desc")
+        api("tickets?select=folio,nombre_empleadoT,tema_ayuda,detalle,estado,creado_en,cerrado_en&order=creado_en.desc")
     ]);
     const nombreEmpresa = new Map(empresas.map(e => [String(e.id_empresa), e.nombre_empresa]));
     const nombreEmpleado = new Map(empleados.map(e => [String(e.id_empleado), e.nombre_empleado]));
@@ -107,8 +151,8 @@ async function cargar() {
     if (!actividades.length) todas.appendChild(fila(["No se recibieron actividades", "", "", "", ""]));
     if (!pendientes.children.length) pendientes.appendChild(fila(["No hay pendientes", "", "", "", ""]));
 
-    document.getElementById("tickets").replaceChildren(...tickets.map(t =>
-        fila([t.folio, t.nombre_empleadoT, t.tema_ayuda, t.detalle, t.estado])));
+    listaTickets = tickets;
+    mostrarTickets();
 }
 
 cargar().catch(mostrarError);

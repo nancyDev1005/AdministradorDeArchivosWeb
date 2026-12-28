@@ -26,6 +26,18 @@ import("../database/auth.js")
             return;
         }
 
+        // El jefe solo puede usar la página de autorizaciones
+        const config = await import("../database/supabase-config.js");
+        const respuesta = await fetch(
+            `${config.SUPABASE_REST_URL}perfiles?select=rol`,
+            { headers: { apikey: config.SUPABASE_PUBLISHABLE_KEY, Authorization: `Bearer ${accessToken}` } }
+        );
+        const perfiles = respuesta.ok ? await respuesta.json() : [];
+        if (perfiles[0]?.rol === "jefe" && !window.location.pathname.includes("autorizaciones")) {
+            window.location.replace("autorizaciones.html");
+            return;
+        }
+
         const email = getCurrentUser()?.email || "Usuario";
         const username = email.split("@")[0];
         const usernameDisplay = document.getElementById("currentUsername");

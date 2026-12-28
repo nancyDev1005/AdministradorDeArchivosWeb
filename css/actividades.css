@@ -31,6 +31,11 @@
     background-color: #fff3bf;
 }
 
+.activities-table tbody tr.is-authorized > td,
+.activities-table tbody tr.is-authorized:hover > td {
+    background-color: #d3f9d8;
+}
+
 .activity-urgent-button {
     white-space: nowrap;
 }

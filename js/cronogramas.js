@@ -12,7 +12,8 @@ import {
 } from "../database/printer-maintenance-api.js";
 import {
     loadComputerMaintenanceSchedule,
-    setComputerMaintenanceMonth
+    setComputerMaintenanceMonth,
+    clearComputerMaintenanceMonths
 } from "../database/computer-maintenance-api.js";
 import {
     createComputerMaintenanceLog,
@@ -619,6 +620,12 @@ function renderizarPanelComputadoras() {
             </div>
             <div class="d-flex align-items-center gap-2 flex-wrap">
                 <span class="badge text-bg-warning">P = programado · A = aplicado</span>
+
+                <button type="button" class="btn btn-outline-danger btn-sm"
+                    id="clearComputerMaintenance" ${cargandoComputo ? "disabled" : ""}>
+                    <i class="bi bi-x-circle me-1"></i>Desmarcar todos
+                </button>
+
                 ${botonExportarPDF()}
             </div>
         </div>
@@ -1274,7 +1281,8 @@ $("panel").addEventListener("change", async event => {
 
 $("panel").addEventListener("click", async event => {
     const exportButton = event.target.closest("button[data-export-pdf]");
-        const clearButton = event.target.closest("#clearBackupWeeks");
+    const clearButton = event.target.closest("#clearBackupWeeks");
+    const clearComputerButton = event.target.closest("#clearComputerMaintenance");
 
     if (clearButton) {
         const year = anio;
@@ -1328,6 +1336,60 @@ $("panel").addEventListener("click", async event => {
         $("panel").querySelectorAll('input[type="checkbox"][data-equipo]').forEach(check => {
             check.disabled = false;
         });
+
+        return;
+    }
+        if (clearComputerButton) {
+        const year = anio;
+
+        const confirmado = await showConfirm(
+            `¿Estás seguro de que deseas desmarcar TODOS los mantenimientos del año ${year}? Esta acción eliminará tanto los meses programados como los mantenimientos aplicados de todos los equipos de cómputo.`,
+            {
+                title: "Desmarcar todos los mantenimientos",
+                submitText: "Sí, desmarcar todos",
+                cancelText: "Cancelar",
+                icon: "bi-calendar-x-fill",
+                tone: "danger"
+            }
+        );
+
+        if (!confirmado) return;
+
+        clearComputerButton.disabled = true;
+
+        $("panel").querySelectorAll(
+            'input[type="checkbox"][data-equipo-computo]'
+        ).forEach(check => {
+            check.disabled = true;
+        });
+
+        mostrarMensaje("Desmarcando todos los mantenimientos…");
+
+        try {
+            await clearComputerMaintenanceMonths(year);
+
+            if (anio === year && elegido === 2) {
+                mesesProgramadosComputo.clear();
+                mesesAplicadosComputo.clear();
+
+                renderizarPanelComputadoras();
+
+                mostrarMensaje(
+                    `Todos los mantenimientos del año ${year} se desmarcaron correctamente.`,
+                    "success"
+                );
+            }
+        } catch (error) {
+            console.error(
+                "No se pudieron desmarcar todos los mantenimientos.",
+                error
+            );
+
+            if (anio === year && elegido === 2) {
+                await cargarMantenimientoComputadoras();
+                mostrarMensaje(error.message, "danger");
+            }
+        }
 
         return;
     }

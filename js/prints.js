@@ -11,6 +11,7 @@ import {
     registerTonerChange
 } from "../database/printer-maintenance-api.js";
 import { getPrinterMetrics } from "./printer-stats.js";
+import { extractInvoiceData } from "./invoice-reader.js";
 
 const CURRENT_YEAR = new Date().getFullYear();
 
@@ -31,6 +32,9 @@ const printerFormTitle = document.getElementById("printerFormTitle");
 const printerFormError = document.getElementById("printerFormError");
 const savePrinterButton = document.getElementById("savePrinterButton");
 const companySelect = printerForm.elements.namedItem("empresa");
+const invoiceFileInput = document.getElementById("printerInvoiceFile");
+const invoiceStatus = document.getElementById("printerInvoiceStatus");
+let invoiceReadId = 0;
 
 const tonerInventoryDialog = document.getElementById("tonerInventoryDialog");
 const tonerInventoryTable = document.getElementById("tonerInventoryTable");
@@ -830,6 +834,11 @@ function openPrinterForm(printer = null) {
     selectedPrinter = printer;
 
     printerForm.reset();
+    // Cancela cualquier lectura pendiente de un formulario anterior.
+    invoiceReadId += 1;
+    invoiceStatus.textContent = "";
+    invoiceFileInput.disabled = false;
+    savePrinterButton.disabled = false;
     printerFormError.hidden = true;
     printerFormError.textContent = "";
 
@@ -1074,6 +1083,53 @@ document.getElementById("closePrinterForm").addEventListener("click", () => {
 
 document.getElementById("cancelPrinterForm").addEventListener("click", () => {
     closeDialog(formDialog);
+});
+
+invoiceFileInput.addEventListener("change", async () => {
+    const [file] = invoiceFileInput.files;
+    if (!file) return;
+
+    const readId = ++invoiceReadId;
+    const folioInput = printerForm.elements.namedItem("folio_factura");
+    const dateInput = printerForm.elements.namedItem("fecha_compra");
+
+    // En una impresora nueva se limpian los datos de una factura anterior.
+    // Al editar se conservan los ya guardados.
+    if (!selectedPrinter) {
+        folioInput.value = "";
+        dateInput.value = "";
+    }
+
+    invoiceStatus.textContent = "Leyendo la factura en este navegador…";
+    invoiceFileInput.disabled = true;
+    savePrinterButton.disabled = true;
+
+    try {
+        const { invoiceFolio, issueDate } = await extractInvoiceData(file);
+        if (readId !== invoiceReadId) return;
+
+        if (invoiceFolio) folioInput.value = invoiceFolio;
+        if (issueDate) dateInput.value = issueDate;
+
+        const missing = [
+            !invoiceFolio && "el folio de la factura",
+            !issueDate && "la fecha de emisión"
+        ].filter(Boolean);
+
+        invoiceStatus.textContent = missing.length
+            ? `No se detectó ${missing.join(" ni ")}. Captúralo manualmente y revisa los datos.`
+            : "Se extrajeron el folio y la fecha de emisión. Revisa los datos.";
+    } catch (error) {
+        if (readId !== invoiceReadId) return;
+        console.error("No se pudieron extraer los datos de la factura.", error);
+        invoiceStatus.textContent =
+            `${error.message || "No se pudo leer el archivo."} Captura los datos manualmente.`;
+    } finally {
+        if (readId === invoiceReadId) {
+            invoiceFileInput.disabled = false;
+            savePrinterButton.disabled = false;
+        }
+    }
 });
 
 printerForm.addEventListener("submit", async event => {

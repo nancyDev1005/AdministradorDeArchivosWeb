@@ -2,7 +2,8 @@ import {
     createBackupDevice,
     deleteBackupDevice,
     loadBackupSchedule,
-    setBackupWeek
+    setBackupWeek,
+    clearBackupWeeks
 } from "../database/backup-schedule-api.js";
 import {
     loadPrinterMaintenance,
@@ -23,6 +24,7 @@ import {
     loadCalendarActivities,
     setCalendarActivityDate
 } from "../database/calendar-activities-api.js";
+import { showConfirm } from "./dialogs.js";
 
 const CRONOGRAMAS = [
     {
@@ -435,6 +437,12 @@ function renderizarPanelRespaldos() {
             </div>
             <div class="d-flex align-items-center gap-2 flex-wrap">
                 <span class="badge text-bg-primary">48 respaldos al año por equipo</span>
+
+                <button type="button" class="btn btn-outline-danger btn-sm"
+                    id="clearBackupWeeks" ${cargandoRespaldos ? "disabled" : ""}>
+                    <i class="bi bi-x-circle me-1"></i>Desmarcar todos
+                </button>
+
                 ${botonExportarPDF()}
             </div>
         </div>
@@ -1266,6 +1274,63 @@ $("panel").addEventListener("change", async event => {
 
 $("panel").addEventListener("click", async event => {
     const exportButton = event.target.closest("button[data-export-pdf]");
+        const clearButton = event.target.closest("#clearBackupWeeks");
+
+    if (clearButton) {
+        const year = anio;
+
+        const confirmado = await showConfirm(
+            `¿Estás seguro de que deseas desmarcar TODOS los respaldos del año ${year}? Esta acción eliminará todas las semanas registradas de todos los equipos.`,
+            {
+                title: "Desmarcar todos los respaldos",
+                submitText: "Sí, desmarcar todos",
+                cancelText: "Cancelar",
+                icon: "bi-calendar-x-fill",
+                tone: "danger"
+            }
+        );
+
+        if (!confirmado) return;
+
+        clearButton.disabled = true;
+
+        // Evitar modificaciones mientras se procesa el borrado.
+        $("panel").querySelectorAll('input[type="checkbox"][data-equipo]').forEach(check => {
+            check.disabled = true;
+        });
+
+        mostrarMensaje("Desmarcando todos los respaldos…");
+
+        try {
+            await clearBackupWeeks(year);
+
+            if (anio === year && elegido === 0) {
+                semanasCompletadas.clear();
+                renderizarPanelRespaldos();
+
+                mostrarMensaje(
+                    `Todos los respaldos del año ${year} se desmarcaron correctamente.`,
+                    "success"
+                );
+            }
+        } catch (error) {
+            console.error("No se pudieron desmarcar todos los respaldos.", error);
+
+            if (anio === year && elegido === 0) {
+                await cargarRespaldos();
+                mostrarMensaje(error.message, "danger");
+            }
+        }
+
+        clearButton.disabled = false;
+
+        // Reactivar las casillas de verificación.
+        $("panel").querySelectorAll('input[type="checkbox"][data-equipo]').forEach(check => {
+            check.disabled = false;
+        });
+
+        return;
+    }
     if (exportButton) {
         exportarTablaPDF(exportButton);
         return;

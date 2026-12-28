@@ -108,3 +108,12 @@ export async function setBackupWeek(deviceId, year, month, week, completed) {
         headers: { Prefer: "return=minimal" }
     });
 }
+
+export async function clearBackupWeeks(year) {
+    await requestTable(MONTH_TABLE, {
+        anio: `eq.${year}`
+    }, {
+        method: "DELETE",
+        headers: { Prefer: "return=minimal" }
+    });
+}

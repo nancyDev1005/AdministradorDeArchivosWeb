@@ -36,23 +36,23 @@ async function requestTable(table, query, options = {}) {
 }
 
 export async function loadBackupSchedule(year) {
-    const [devices, completedMonths] = await Promise.all([
+    const [devices, completedWeeks] = await Promise.all([
         requestTable(EQUIPMENT_TABLE, {
             select: "id_equipo,dispositivo,ip",
             order: "id_equipo.asc"
         }),
         requestTable(MONTH_TABLE, {
-            select: "equipo_id,anio,mes",
+            select: "equipo_id,anio,mes,semana",
             anio: `eq.${year}`,
-            order: "mes.asc"
+            order: "mes.asc,semana.asc"
         })
     ]);
 
-    if (!Array.isArray(devices) || !Array.isArray(completedMonths)) {
+    if (!Array.isArray(devices) || !Array.isArray(completedWeeks)) {
         throw new Error("Supabase devolvió el cronograma de respaldos con un formato inesperado.");
     }
 
-    return { devices, completedMonths };
+    return { devices, completedWeeks };
 }
 
 export async function createBackupDevice(device) {
@@ -81,17 +81,18 @@ export async function deleteBackupDevice(deviceId) {
     });
 }
 
-export async function setBackupMonth(deviceId, year, month, completed) {
+export async function setBackupWeek(deviceId, year, month, week, completed) {
     if (completed) {
         await requestTable(MONTH_TABLE, {
-            on_conflict: "equipo_id,anio,mes"
+            on_conflict: "equipo_id,anio,mes,semana"
         }, {
             method: "POST",
             headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
             body: JSON.stringify({
                 equipo_id: deviceId,
                 anio: year,
-                mes: month
+                mes: month,
+                semana: week
             })
         });
         return;
@@ -100,7 +101,8 @@ export async function setBackupMonth(deviceId, year, month, completed) {
     await requestTable(MONTH_TABLE, {
         equipo_id: `eq.${deviceId}`,
         anio: `eq.${year}`,
-        mes: `eq.${month}`
+        mes: `eq.${month}`,
+        semana: `eq.${week}`
     }, {
         method: "DELETE",
         headers: { Prefer: "return=minimal" }

@@ -9,7 +9,9 @@ const activityStatuses = [
     "Sin iniciar",
     "Programado",
     "En proceso",
-    "En espera de autorización"
+    "En espera de autorización",
+    "Autorizado",
+    "Rechazado"
 ];
 const finalizedStatus = "Finalizado";
 const otherStatusValue = "__otro__";
@@ -560,6 +562,7 @@ function renderActivities() {
     filteredActivities.forEach(activity => {
         const row = document.createElement("tr");
         row.classList.toggle("is-urgent", activity.urgente === true);
+        row.classList.toggle("is-authorized", activity.status === "Autorizado");
         const values = [
             ["Prioridad", getActivityPriority(activity)],
             ["Empresa", getCompanyName(activity.empresa)],

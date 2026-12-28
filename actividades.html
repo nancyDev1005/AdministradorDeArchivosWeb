@@ -78,35 +78,6 @@
             </p>
             <div id="activitiesError" class="alert alert-danger" role="alert" hidden></div>
 
-            <section class="employees-list-section">
-                <div class="employees-list-header">
-                    <h5 id="activitiesListTitle" class="fw-semibold mb-0">Registro de actividades</h5>
-                    <span id="activityCount" class="text-muted small">0 actividades</span>
-                </div>
-
-                <div class="employees-table-wrapper">
-                    <table class="employees-table employee-directory-table activities-table">
-                        <thead>
-                            <tr>
-                                <th>Prioridad</th>
-                                <th>Empresa</th>
-                                <th>Actividad</th>
-                                <th>Responsable</th>
-                                <th>Notas</th>
-                                <th>Status</th>
-                            </tr>
-                        </thead>
-                        <tbody id="activitiesTableBody"></tbody>
-                    </table>
-                </div>
-
-                <div id="activitiesEmpty" class="employees-empty d-none">
-                    <i class="bi bi-clipboard2-check"></i>
-                    <h5>No hay actividades visibles</h5>
-                    <p>Si la tabla tiene registros, revisa el permiso SELECT de RLS y la conexión a Supabase.</p>
-                </div>
-            </section>
-
             <section class="employees-list-section activity-create-section mt-4">
                 <div class="employees-list-header">
                     <h5 class="fw-semibold mb-0">Agregar nueva actividad</h5>
@@ -215,6 +186,48 @@
                         hidden
                     ></div>
                 </form>
+            </section>
+
+            <section class="employees-list-section mt-4">
+                <div class="employees-list-header">
+                    <h5 id="activitiesListTitle" class="fw-semibold mb-0">Registro de actividades</h5>
+                    <span id="activityCount" class="text-muted small">0 actividades</span>
+                </div>
+
+                <div class="employees-table-wrapper">
+                    <table class="employees-table employee-directory-table activities-table">
+                        <thead>
+                            <tr>
+                                <th>Prioridad</th>
+                                <th>Empresa</th>
+                                <th>Actividad</th>
+                                <th>Responsable</th>
+                                <th>Notas</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="activitiesTableBody"></tbody>
+                    </table>
+                </div>
+
+                <div id="activitiesEmpty" class="employees-empty d-none">
+                    <i class="bi bi-clipboard2-check"></i>
+                    <h5>No hay actividades visibles</h5>
+                    <p>Si la tabla tiene registros, revisa el permiso SELECT de RLS y la conexión a Supabase.</p>
+                </div>
+            </section>
+
+            
+            <section class="employees-list-section mt-4">
+                <div class="employees-list-header">
+                    <h5 class="fw-semibold mb-0">Historial de actividades autorizadas y rechazadas</h5>
+                </div>
+                <div class="employees-table-wrapper">
+                    <table class="employees-table">
+                        <thead><tr><th>Actividad</th><th>Resolución</th><th>Fecha y hora</th><th>Comentario</th></tr></thead>
+                        <tbody id="historialAutorizaciones"></tbody>
+                    </table>
+                </div>
             </section>
         </main>
 
@@ -330,5 +343,6 @@
         </dialog>
 
         <script type="module" src="js/activities.js"></script>
+        <script type="module" src="js/historial-autorizaciones.js"></script>
     </body>
 </html>

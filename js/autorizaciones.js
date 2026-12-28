@@ -1,0 +1,114 @@
+import { getAccessToken } from "../database/auth.js";
+import { showPrompt } from "./dialogs.js";
+import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_REST_URL } from "../database/supabase-config.js";
+
+async function api(path, body) {
+    const response = await fetch(SUPABASE_REST_URL + path, {
+        method: body ? "POST" : "GET",
+        headers: {
+            apikey: SUPABASE_PUBLISHABLE_KEY,
+            Authorization: `Bearer ${await getAccessToken()}`,
+            "Content-Type": "application/json"
+        },
+        body: body ? JSON.stringify(body) : undefined
+    });
+    const text = await response.text();
+    if (!response.ok) throw new Error(text || `HTTP ${response.status}`);
+    return text ? JSON.parse(text) : null;
+}
+
+function mostrarError(error) {
+    const mensaje = document.getElementById("mensaje");
+    mensaje.textContent = error.message;
+    mensaje.hidden = false;
+}
+
+function fila(valores) {
+    const tr = document.createElement("tr");
+    valores.forEach(valor => {
+        const td = document.createElement("td");
+        td.textContent = valor ?? "—";
+        tr.appendChild(td);
+    });
+    return tr;
+}
+
+// Acepta mayúsculas, espacios de más y "autorizacion" sin acento
+function esPendiente(status) {
+    const texto = String(status ?? "").toLowerCase();
+    return texto.includes("espera") && texto.includes("autoriz");
+}
+
+document.querySelectorAll("[data-vista]").forEach(boton => {
+    boton.addEventListener("click", () => {
+        document.querySelectorAll("[data-vista]").forEach(b => b.classList.toggle("active", b === boton));
+        document.querySelectorAll(".vista").forEach(v => { v.hidden = v.id !== boton.dataset.vista; });
+    });
+});
+document.getElementById("actualizar").addEventListener("click", () => cargar().catch(mostrarError));
+
+async function resolver(id, aprobar) {
+    const comentario = await showPrompt(
+        aprobar ? "Puedes agregar un comentario (opcional)." : "Escribe el motivo del rechazo.",
+        "",
+        {
+            title: aprobar ? "Autorizar actividad" : "Rechazar actividad",
+            submitText: aprobar ? "Autorizar" : "Rechazar",
+            placeholder: "Comentario",
+            icon: aprobar ? "bi-check-circle-fill" : "bi-x-circle-fill",
+            tone: aprobar ? "info" : "danger"
+        }
+    );
+    if (comentario === null) return;
+    try {
+        await api("rpc/resolver_actividad", { p_id: id, p_aprobar: aprobar, p_comentario: comentario });
+        await cargar();
+    } catch (error) {
+        mostrarError(error);
+    }
+}
+
+async function cargar() {
+    const [actividades, empresas, empleados, tickets] = await Promise.all([
+        api("actividades?select=id_actividad,empresa,actividad,responsable,nota_actividad,status,autorizado_en&order=id_actividad.desc"),
+        api("empresas?select=id_empresa,nombre_empresa"),
+        api("empleados?select=id_empleado,nombre_empleado"),
+        api("tickets?select=folio,nombre_empleadoT,tema_ayuda,detalle,estado&order=creado_en.desc")
+    ]);
+    const nombreEmpresa = new Map(empresas.map(e => [String(e.id_empresa), e.nombre_empresa]));
+    const nombreEmpleado = new Map(empleados.map(e => [String(e.id_empleado), e.nombre_empleado]));
+    const pendientes = document.getElementById("pendientes");
+    const todas = document.getElementById("actividades");
+    pendientes.replaceChildren();
+    todas.replaceChildren();
+
+    actividades.forEach(a => {
+        const datos = [nombreEmpresa.get(String(a.empresa)), a.actividad,
+            nombreEmpleado.get(String(a.responsable)), a.nota_actividad];
+        const fecha = a.autorizado_en
+            ? ` · ${new Date(a.autorizado_en).toLocaleString("es-MX", { dateStyle: "short", timeStyle: "short" })}`
+            : "";
+        todas.appendChild(fila([...datos, `${a.status}${fecha}`]));
+        if (!esPendiente(a.status)) return;
+
+        const tr = fila(datos);
+        const td = document.createElement("td");
+        [["Autorizar", "success", true], ["Rechazar", "outline-danger", false]].forEach(([texto, color, aprobar]) => {
+            const boton = document.createElement("button");
+            boton.className = `btn btn-sm btn-${color} me-1`;
+            boton.textContent = texto;
+            boton.addEventListener("click", () => resolver(a.id_actividad, aprobar));
+            td.appendChild(boton);
+        });
+        tr.appendChild(td);
+        pendientes.appendChild(tr);
+    });
+    document.getElementById("totalPendientes").textContent = pendientes.children.length;
+    if (!actividades.length) todas.appendChild(fila(["No se recibieron actividades", "", "", "", ""]));
+    if (!pendientes.children.length) pendientes.appendChild(fila(["No hay pendientes", "", "", "", ""]));
+
+    document.getElementById("tickets").replaceChildren(...tickets.map(t =>
+        fila([t.folio, t.nombre_empleadoT, t.tema_ayuda, t.detalle, t.estado])));
+}
+
+cargar().catch(mostrarError);

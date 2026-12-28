@@ -10,6 +10,7 @@
 
         <link rel="stylesheet" href="css/style.css">
         <link rel="stylesheet" href="css/inicio.css">
+        <link rel="stylesheet" href="css/secciones.css">
         <script src="js/session.js"></script>
     </head>
     <body>
@@ -27,7 +28,7 @@
         </nav>
 
         <main class="container py-5">
-            <section class="welcome-section mb-5">
+            <section class="welcome-section mb-5 d-flex flex-wrap justify-content-between align-items-center gap-3">
                 <div>
                     <h2 class="fw-bold">Bienvenido</h2>
                     <p class="text-muted mb-0">
@@ -71,6 +72,14 @@
                     
                 </div>
             </section>
+            <section class="employees-list-section">
+                <div class="employees-list-header">
+                    <h5 class="fw-semibold mb-0">Principales</h5>
+                    <span class="text-muted small" id="totalAutorizadas"></span>
+                </div>
+                <div id="listaAutorizadas" class="list-group" role="status">Cargando…</div>
+            </section>
         </main>
+        <script type="module" src="js/principales.js"></script>
     </body>
 </html>

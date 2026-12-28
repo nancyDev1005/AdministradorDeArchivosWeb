@@ -66,8 +66,24 @@
         </section>
         <section class="employees-list-section vista" id="vistaTickets" hidden>
             <div class="employees-list-header"><h5 class="fw-semibold mb-0">Tickets</h5></div>
+            <div class="d-flex flex-wrap gap-2 mb-3">
+                <select id="filtroEstado" class="form-select w-auto" aria-label="Filtrar por estado">
+                    <option value="">Todos los estados</option>
+                    <option value="nuevo">Nuevo</option>
+                    <option value="en revisión">En revisión</option>
+                    <option value="cerrado">Cerrado</option>
+                </select>
+                <select id="filtroDia" class="form-select w-auto" aria-label="Filtrar por día">
+                    <option value="">Todos los días</option>
+                    <option value="0">Hoy</option>
+                    <option value="1">Ayer</option>
+                    <option value="2">Hace 2 días</option>
+                    <option value="custom">Seleccionar día</option>
+                </select>
+                <input type="date" id="filtroFecha" class="form-control w-auto" aria-label="Fecha del ticket" hidden>
+            </div>
             <div class="employees-table-wrapper"><table class="employees-table">
-                <thead><tr><th>Folio</th><th>Empleado</th><th>Tema</th><th>Detalle</th><th>Estado</th></tr></thead>
+                <thead><tr><th>Folio</th><th>Empleado</th><th>Tema</th><th>Detalle</th><th>Estado</th><th>Abierto</th><th>Cerrado</th></tr></thead>
                 <tbody id="tickets"></tbody>
             </table></div>
         </section>

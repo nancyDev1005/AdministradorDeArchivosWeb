@@ -162,8 +162,15 @@
                         Área
                         <input class="form-control" name="area" type="text" maxlength="160" required>
                     </label>
+                    <label class="printer-form-field printer-form-field-wide">
+                        Archivo de la factura
+                        <input id="printerInvoiceFile" class="form-control" type="file"
+                            accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg">
+                    </label>
+                    <p id="printerInvoiceStatus" class="printer-invoice-status printer-form-field-wide"
+                        role="status" aria-live="polite"></p>
                     <label class="printer-form-field">
-                        Fecha de compra
+                        Fecha de compra (emisión de la factura)
                         <input class="form-control" name="fecha_compra" type="date" required>
                     </label>
                     <label class="printer-form-field">

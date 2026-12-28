@@ -2,7 +2,7 @@ import {
     createBackupDevice,
     deleteBackupDevice,
     loadBackupSchedule,
-    setBackupMonth
+    setBackupWeek
 } from "../database/backup-schedule-api.js";
 import {
     loadPrinterMaintenance,
@@ -79,11 +79,12 @@ const ETIQUETAS_ESTADO_BITACORA = {
 const MESES = Array.from({ length: 12 }, (_, index) =>
     new Date(2000, index, 1).toLocaleDateString("es-MX", { month: "long" })
 );
+const SEMANAS = [1, 2, 3, 4];
 const $ = id => document.getElementById(id);
 let anio = new Date().getFullYear();
 let elegido = null;
 let equiposRespaldo = [];
-let mesesCompletados = new Set();
+let semanasCompletadas = new Set();
 let solicitudRespaldo = 0;
 let cargandoRespaldos = false;
 let impresoras = [];
@@ -205,6 +206,14 @@ function exportarTablaPDF(button) {
     printableTable.querySelectorAll("td").forEach(cell => {
         const checkboxes = [...cell.querySelectorAll('input[type="checkbox"]')];
         if (!checkboxes.length) return;
+
+        if (cell.classList.contains("cr-backup-check")) {
+            cell.style.whiteSpace = "pre-line";
+            cell.textContent = checkboxes
+                .map(checkbox => `S${checkbox.dataset.semana} ${checkbox.checked ? "✓" : "—"}`)
+                .join("\n");
+            return;
+        }
 
         const status = checkboxes.length === 1
             ? (checkboxes[0].checked ? "✓" : "—")
@@ -396,14 +405,19 @@ function renderizarPanelRespaldos() {
                 <th scope="row">${escaparHTML(device.id_equipo)}</th>
                 <td>${escaparHTML(device.dispositivo)}</td>
                 <td>${escaparHTML(device.ip)}</td>
-                ${MESES.map((month, index) => {
-                    const checked = mesesCompletados.has(`${device.id_equipo}:${index + 1}`);
-                    return `<td class="cr-backup-check">
-                        <input type="checkbox" class="form-check-input" data-equipo="${escaparHTML(device.id_equipo)}" data-mes="${index + 1}"
-                            aria-label="Respaldo de ${escaparHTML(device.dispositivo)} en ${month} de ${anio}"
-                            ${checked ? "checked" : ""} ${cargandoRespaldos ? "disabled" : ""}>
-                    </td>`;
-                }).join("")}
+                ${MESES.map((month, index) => `
+                    <td class="cr-backup-check">
+                        <div class="cr-backup-weeks">
+                            ${SEMANAS.map(week => `
+                                <label title="Semana ${week}">
+                                    <span>${week}</span>
+                                    <input type="checkbox" class="form-check-input" data-equipo="${escaparHTML(device.id_equipo)}"
+                                        data-mes="${index + 1}" data-semana="${week}"
+                                        aria-label="Respaldo de ${escaparHTML(device.dispositivo)}, semana ${week} de ${month} de ${anio}"
+                                        ${semanasCompletadas.has(`${device.id_equipo}:${index + 1}:${week}`) ? "checked" : ""} ${cargandoRespaldos ? "disabled" : ""}>
+                                </label>`).join("")}
+                        </div>
+                    </td>`).join("")}
                 <td>
                     <button type="button" class="btn btn-outline-danger btn-sm" data-eliminar="${escaparHTML(device.id_equipo)}"
                         aria-label="Eliminar ${escaparHTML(device.dispositivo)}" ${cargandoRespaldos ? "disabled" : ""}>
@@ -417,10 +431,10 @@ function renderizarPanelRespaldos() {
         <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
             <div>
                 <h4 class="fw-bold mb-1">Cronograma de Respaldos ${anio}</h4>
-                <p class="text-muted mb-0">Registra cada equipo y marca el mes cuando se complete su respaldo.</p>
+                <p class="text-muted mb-0">Registra cada equipo y marca cada semana cuando se complete su respaldo.</p>
             </div>
             <div class="d-flex align-items-center gap-2 flex-wrap">
-                <span class="badge text-bg-primary">12 respaldos al año por equipo</span>
+                <span class="badge text-bg-primary">48 respaldos al año por equipo</span>
                 ${botonExportarPDF()}
             </div>
         </div>
@@ -746,7 +760,7 @@ function fechaBitacora(dateString) {
 async function cargarRespaldos() {
     const requestId = ++solicitudRespaldo;
     cargandoRespaldos = true;
-    mesesCompletados = new Set();
+    semanasCompletadas = new Set();
     renderizarPanelRespaldos();
     mostrarMensaje("Cargando equipos y respaldos…");
 
@@ -754,8 +768,8 @@ async function cargarRespaldos() {
         const result = await loadBackupSchedule(anio);
         if (requestId !== solicitudRespaldo) return;
         equiposRespaldo = result.devices;
-        mesesCompletados = new Set(result.completedMonths.map(item =>
-            `${item.equipo_id}:${item.mes}`
+        semanasCompletadas = new Set(result.completedWeeks.map(item =>
+            `${item.equipo_id}:${item.mes}:${item.semana}`
         ));
         cargandoRespaldos = false;
         renderizarPanelRespaldos();
@@ -1129,22 +1143,24 @@ $("panel").addEventListener("submit", async event => {
 });
 
 $("panel").addEventListener("change", async event => {
-    const checkbox = event.target.closest('input[type="checkbox"][data-equipo][data-mes]');
+    const checkbox = event.target.closest('input[type="checkbox"][data-equipo][data-mes][data-semana]');
     if (!checkbox) return;
     const deviceId = checkbox.dataset.equipo;
     const month = Number(checkbox.dataset.mes);
+    const week = Number(checkbox.dataset.semana);
     const year = anio;
     const isChecked = checkbox.checked;
     checkbox.disabled = true;
 
     try {
-        await setBackupMonth(deviceId, year, month, isChecked);
+        await setBackupWeek(deviceId, year, month, week, isChecked);
         if (anio === year) {
-            const key = `${deviceId}:${month}`;
-            if (isChecked) mesesCompletados.add(key);
-            else mesesCompletados.delete(key);
+            const key = `${deviceId}:${month}:${week}`;
+            if (isChecked) semanasCompletadas.add(key);
+            else semanasCompletadas.delete(key);
+            checkbox.disabled = false;
             if (elegido === 0) {
-                mostrarMensaje(`Respaldo de ${MESES[month - 1]} ${year} actualizado.`, "success");
+                mostrarMensaje(`Respaldo de la semana ${week} de ${MESES[month - 1]} ${year} actualizado.`, "success");
             }
         }
     } catch (error) {

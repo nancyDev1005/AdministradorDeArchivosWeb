@@ -834,7 +834,7 @@ function openPrinterForm(printer = null) {
     selectedPrinter = printer;
 
     printerForm.reset();
-    // Cancela cualquier lectura pendiente de un formulario anterior.
+
     invoiceReadId += 1;
     invoiceStatus.textContent = "";
     invoiceFileInput.disabled = false;
@@ -855,12 +855,21 @@ function openPrinterForm(printer = null) {
         field.value = printer?.[field.name] ?? "";
     }
 
+    const idField = printerForm.elements.namedItem("id_impresora");
+
+    // El ID siempre será de solo lectura.
+    idField.readOnly = true;
+
     if (!printer) {
+        // Mostrar una vista previa del siguiente ID.
+        const nextId = printers.length
+            ? Math.max(...printers.map(item => Number(item.id_impresora))) + 1
+            : 1;
+
+        idField.value = nextId;
+
         printerForm.elements.namedItem("estado").value = "en uso";
     }
-
-    printerForm.elements.namedItem("id_impresora").readOnly =
-        Boolean(printer);
 
     showDialog(formDialog);
 }
@@ -1140,6 +1149,10 @@ printerForm.addEventListener("submit", async event => {
 
     const formData = new FormData(printerForm);
     const printer = Object.fromEntries(formData.entries());
+
+    // El ID nunca se envía manualmente.
+    // Supabase lo genera mediante la secuencia.
+    delete printer.id_impresora;
 
     try {
         if (selectedPrinter) {

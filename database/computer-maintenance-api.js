@@ -129,3 +129,12 @@ export async function setComputerMaintenanceMonth(equipmentId, year, month, stat
         throw new Error("Programa el mantenimiento antes de marcarlo como aplicado.");
     }
 }
+
+export async function clearComputerMaintenanceMonths(year) {
+    await requestTable(MONTH_TABLE, {
+        anio: `eq.${year}`
+    }, {
+        method: "DELETE",
+        headers: { Prefer: "return=minimal" }
+    });
+}

@@ -57,13 +57,26 @@
                 <tbody id="pendientes"></tbody>
             </table></div>
         </section>
+
+
         <section class="employees-list-section vista" id="vistaActividades" hidden>
             <div class="employees-list-header"><h5 class="fw-semibold mb-0">Actividades</h5></div>
+            <div class="d-flex flex-wrap gap-2 mb-3">
+                <select id="filtroEstadoActividad" class="form-select w-auto" aria-label="Filtrar por estado">
+                    <option value="">Todos los estados</option>
+                    <option value="programado">Programado</option>
+                    <option value="en proceso">En proceso</option>
+                    <option value="en espera de autorización">En espera de autorización</option>
+                    <option value="finalizado">Finalizado</option>
+                </select>
+            </div>
             <div class="employees-table-wrapper"><table class="employees-table">
                 <thead><tr><th>Empresa</th><th>Actividad</th><th>Responsable</th><th>Notas</th><th>Status</th></tr></thead>
                 <tbody id="actividades"></tbody>
             </table></div>
         </section>
+
+
         <section class="employees-list-section vista" id="vistaTickets" hidden>
             <div class="employees-list-header"><h5 class="fw-semibold mb-0">Tickets</h5></div>
             <div class="d-flex flex-wrap gap-2 mb-3">
@@ -87,7 +100,19 @@
                 <tbody id="tickets"></tbody>
             </table></div>
         </section>
+        <section class="employees-list-section mt-4">
+                <div class="employees-list-header">
+                    <h5 class="fw-semibold mb-0">Historial de actividades autorizadas y rechazadas</h5>
+                </div>
+                <div class="employees-table-wrapper">
+                    <table class="employees-table">
+                        <thead><tr><th>Actividad</th><th>Resolución</th><th>Fecha y hora</th><th>Comentario</th></tr></thead>
+                        <tbody id="historialAutorizaciones"></tbody>
+                    </table>
+                </div>
+            </section>
     </main>
     <script type="module" src="js/autorizaciones.js"></script>
+    <script type="module" src="js/historial-autorizaciones.js"></script>
 </body>
 </html>

@@ -1,0 +1,20 @@
+#activityReport { display: none; color: #000; background: #fff; font-size: 11px; line-height: 1.25; }
+#activityReport.is-measuring { display: block; position: absolute; left: -10000px; top: 0; }
+#activityReport h1 { font-size: 18px; margin: 0 0 2px; }
+#activityReport h2 { font-size: 13px; margin: 10px 0 4px; }
+#activityReport p { margin: 0; }
+#activityReport table { width: 100%; border-collapse: collapse; }
+#activityReport th, #activityReport td {
+    border: 1px solid #777; padding: 3px 5px; text-align: left;
+    vertical-align: top; overflow-wrap: anywhere;
+}
+#activityReport th { background: #dbe7f5; }
+
+@media print {
+    @page { size: letter landscape; margin: 8mm; }
+    body { background: #fff !important; }
+    body > *:not(#activityReport) { display: none !important; }
+    #activityReport { display: block; }
+    #activityReport th { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    #activityReport tr { break-inside: avoid; }
+}

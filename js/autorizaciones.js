@@ -81,8 +81,14 @@ function mostrarTickets() {
         (!filtroEstado.value || t.estado === filtroEstado.value) &&
         (!dia || claveDia(t.creado_en) === dia));
 
-    const filas = visibles.map(t => fila([t.folio, t.nombre_empleadoT, t.tema_ayuda, t.detalle, t.estado,
-        fechaHora(t.creado_en), fechaHora(t.cerrado_en)]));
+    const filas = visibles.map(t => {
+        const estado = t.estado === "cerrado" && t.cerrado_por_nombre
+            ? `${t.estado} - ${t.cerrado_por_nombre}`
+            : t.estado;
+
+        return fila([t.nombreEmpleado, t.nombreEmpresa, t.tema_ayuda, t.detalle, estado,
+            fechaHora(t.creado_en), fechaHora(t.cerrado_en)]);
+    });
     if (!filas.length) filas.push(fila(["No hay tickets con esos filtros", "", "", "", "", "", ""]));
     document.getElementById("tickets").replaceChildren(...filas);
 }
@@ -163,11 +169,12 @@ async function resolver(id, aprobar) {
 }
 
 async function cargar() {
-    const [actividades, empresas, empleados, tickets] = await Promise.all([
+    const [actividades, empresas, empleados, empresasCorreo, tickets] = await Promise.all([
         api("actividades?select=id_actividad,empresa,actividad,responsable,nota_actividad,status,autorizado_en&order=id_actividad.desc"),
         api("empresas?select=id_empresa,nombre_empresa"),
         api("empleados?select=id_empleado,nombre_empleado"),
-        api("tickets?select=folio,nombre_empleadoT,tema_ayuda,detalle,estado,creado_en,cerrado_en&order=creado_en.desc")
+        api("rpc/empresas_de_correos", {}),
+        api("tickets?select=nombre_empleadoT,correo_empleadoT,tema_ayuda,detalle,estado,creado_en,cerrado_en,cerrado_por_nombre&order=creado_en.desc")
     ]);
     const nombreEmpresa = new Map(empresas.map(e => [String(e.id_empresa), e.nombre_empresa]));
     const nombreEmpleado = new Map(empleados.map(e => [String(e.id_empleado), e.nombre_empleado]));
@@ -213,7 +220,13 @@ async function cargar() {
     if (!actividades.length) todas.appendChild(fila(["No se recibieron actividades", "", "", "", ""]));
     if (!pendientes.children.length) pendientes.appendChild(fila(["No hay pendientes", "", "", "", ""]));
 
-    listaTickets = tickets;
+    // El correo que generó el ticket indica a qué empresa pertenece
+    const empresaDeCorreo = new Map(empresasCorreo.map(c => [String(c.id_correo), c.nombre_empresa]));
+    listaTickets = tickets.map(t => ({
+        ...t,
+        nombreEmpleado: nombreEmpleado.get(String(t.nombre_empleadoT)),
+        nombreEmpresa: empresaDeCorreo.get(String(t.correo_empleadoT))
+    }));
     mostrarTickets();
     await cargarHistorial();
 }

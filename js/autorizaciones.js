@@ -49,9 +49,11 @@ document.querySelectorAll("[data-vista]").forEach(boton => {
 document.getElementById("actualizar").addEventListener("click", () => cargar().catch(mostrarError));
 
 const filtroEstado = document.getElementById("filtroEstado");
+const filtroEstadoActividad = document.getElementById("filtroEstadoActividad");
 const filtroDia = document.getElementById("filtroDia");
 const filtroFecha = document.getElementById("filtroFecha");
 let listaTickets = [];
+let listaActividades = [];
 
 // Fecha local en formato AAAA-MM-DD, el mismo que usa <input type="date">
 function claveDia(fecha) {
@@ -85,12 +87,59 @@ function mostrarTickets() {
     document.getElementById("tickets").replaceChildren(...filas);
 }
 
+function mostrarActividades() {
+    const normalizar = valor => String(valor ?? "")
+        .trim()
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/\s+/g, " ");
+
+    const estado = normalizar(filtroEstadoActividad.value);
+
+    const visibles = listaActividades.filter(a =>
+        !estado || normalizar(a.status) === estado
+    );
+
+    const filas = visibles.map(a => {
+        const fecha = a.autorizado_en
+            ? ` · ${new Date(a.autorizado_en).toLocaleString("es-MX", {
+                dateStyle: "short",
+                timeStyle: "short"
+            })}`
+            : "";
+
+        return fila([
+            a.nombreEmpresa,
+            a.actividad,
+            a.nombreEmpleado,
+            a.nota_actividad,
+            `${a.status}${fecha}`
+        ]);
+    });
+
+    if (!filas.length) {
+        filas.push(fila([
+            "No hay actividades con ese estado",
+            "",
+            "",
+            "",
+            ""
+        ]));
+    }
+
+    document.getElementById("actividades").replaceChildren(...filas);
+}
+
 filtroEstado.addEventListener("change", mostrarTickets);
 filtroFecha.addEventListener("change", mostrarTickets);
 filtroDia.addEventListener("change", () => {
     filtroFecha.hidden = filtroDia.value !== "custom";
     mostrarTickets();
 });
+
+filtroEstadoActividad.addEventListener("change", mostrarActividades);
+
 
 async function resolver(id, aprobar) {
     const comentario = await showPrompt(
@@ -127,17 +176,27 @@ async function cargar() {
     pendientes.replaceChildren();
     todas.replaceChildren();
 
-    actividades.forEach(a => {
-        const datos = [nombreEmpresa.get(String(a.empresa)), a.actividad,
-            nombreEmpleado.get(String(a.responsable)), a.nota_actividad];
-        const fecha = a.autorizado_en
-            ? ` · ${new Date(a.autorizado_en).toLocaleString("es-MX", { dateStyle: "short", timeStyle: "short" })}`
-            : "";
-        todas.appendChild(fila([...datos, `${a.status}${fecha}`]));
+    listaActividades = actividades.map(a => ({
+        ...a,
+        nombreEmpresa: nombreEmpresa.get(String(a.empresa)),
+        nombreEmpleado: nombreEmpleado.get(String(a.responsable))
+    }));
+
+    mostrarActividades();
+
+    listaActividades.forEach(a => {
+        const datos = [
+            a.nombreEmpresa,
+            a.actividad,
+            a.nombreEmpleado,
+            a.nota_actividad
+        ];
+
         if (!esPendiente(a.status)) return;
 
         const tr = fila(datos);
         const td = document.createElement("td");
+
         [["Autorizar", "success", true], ["Rechazar", "outline-danger", false]].forEach(([texto, color, aprobar]) => {
             const boton = document.createElement("button");
             boton.className = `btn btn-sm btn-${color} me-1`;
@@ -145,9 +204,11 @@ async function cargar() {
             boton.addEventListener("click", () => resolver(a.id_actividad, aprobar));
             td.appendChild(boton);
         });
+
         tr.appendChild(td);
         pendientes.appendChild(tr);
     });
+    
     document.getElementById("totalPendientes").textContent = pendientes.children.length;
     if (!actividades.length) todas.appendChild(fila(["No se recibieron actividades", "", "", "", ""]));
     if (!pendientes.children.length) pendientes.appendChild(fila(["No hay pendientes", "", "", "", ""]));

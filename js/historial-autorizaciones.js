@@ -1,7 +1,7 @@
 import { getAccessToken } from "../database/auth.js";
 import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_REST_URL } from "../database/supabase-config.js";
 
-async function cargarHistorial() {
+export async function cargarHistorial() {
     const cuerpo = document.getElementById("historialAutorizaciones");
     const agregarFila = valores => {
         const tr = document.createElement("tr");
@@ -24,6 +24,7 @@ async function cargarHistorial() {
         });
         if (!response.ok) throw new Error(await response.text());
         const historial = await response.json();
+        cuerpo.replaceChildren(); // evita filas repetidas
 
         historial.forEach(h => agregarFila([
             h.actividad,

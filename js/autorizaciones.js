@@ -1,6 +1,7 @@
 import { getAccessToken } from "../database/auth.js";
 import { showPrompt } from "./dialogs.js";
 import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_REST_URL } from "../database/supabase-config.js";
+import { cargarHistorial } from "./historial-autorizaciones.js";
 
 async function api(path, body) {
     const response = await fetch(SUPABASE_REST_URL + path, {
@@ -153,6 +154,7 @@ async function cargar() {
 
     listaTickets = tickets;
     mostrarTickets();
+    await cargarHistorial();
 }
 
 cargar().catch(mostrarError);

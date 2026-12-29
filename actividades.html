@@ -11,6 +11,7 @@
         <link rel="stylesheet" href="css/style.css">
         <link rel="stylesheet" href="css/secciones.css">
         <link rel="stylesheet" href="css/actividades.css">
+        <link rel="stylesheet" href="css/activity-report.css">
         <script src="js/session.js"></script>
     </head>
     <body>
@@ -47,6 +48,10 @@
                     >
                         <i class="bi bi-clock-history me-2"></i>
                         Historial de finalizadas
+                    </button>
+                    <button type="button" id="generateReport" class="btn btn-success px-4">
+                        <i class="bi bi-file-earmark-text me-2"></i>
+                        Generar reporte
                     </button>
                     <button type="button" id="reloadActivities" class="btn btn-outline-primary px-4">
                         <i class="bi bi-arrow-clockwise me-2"></i>
@@ -231,6 +236,8 @@
             </section>
         </main>
 
+        <section id="activityReport"></section>
+
         <dialog
             id="activitiesHistoryDialog"
             class="activity-history-dialog"
@@ -343,6 +350,7 @@
         </dialog>
 
         <script type="module" src="js/activities.js"></script>
+        <script type="module" src="js/activity-report.js"></script>
         <script type="module" src="js/historial-autorizaciones.js"></script>
     </body>
 </html>

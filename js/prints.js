@@ -860,6 +860,47 @@ function openPrinterForm(printer = null) {
     // El ID siempre será de solo lectura.
     idField.readOnly = true;
 
+
+function openPrinterForm(printer = null) {
+    selectedPrinter = printer;
+
+    printerForm.reset();
+
+    invoiceReadId += 1;
+    invoiceStatus.textContent = "";
+    invoiceFileInput.disabled = false;
+    savePrinterButton.disabled = false;
+    printerFormError.hidden = true;
+    printerFormError.textContent = "";
+
+    printerFormTitle.textContent = printer
+        ? "Editar impresora"
+        : "Añadir impresora";
+
+    savePrinterButton.textContent = printer
+        ? "Guardar cambios"
+        : "Guardar impresora";
+
+    for (const field of printerForm.elements) {
+        if (!field.name) continue;
+        field.value = printer?.[field.name] ?? "";
+    }
+
+    const idField = printerForm.elements.namedItem("id_impresora");
+
+    if (idField) {
+        idField.value = printer ? printer.id_impresora : "";
+        idField.readOnly = true;
+    }
+
+    if (!printer) {
+        printerForm.elements.namedItem("estado").value = "en uso";
+    }
+
+    showDialog(formDialog);
+}
+
+
     if (!printer) {
         // Mostrar una vista previa del siguiente ID.
         const nextId = printers.length

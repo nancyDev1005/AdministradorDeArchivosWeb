@@ -125,18 +125,18 @@ export async function loadPrinterMaintenance(year) {
     return { printers, records };
 }
 
+
 export async function createPrinter(printer) {
     const estado = normalizePrinterState(printer.estado);
 
     const normalizedPrinter = {
-        id_impresora: String(printer.id_impresora ?? "").trim(),
         codigo: String(printer.codigo ?? "").trim(),
         responsable: String(printer.responsable ?? "").trim(),
         nombre: String(printer.nombre ?? "").trim(),
         modelo: String(printer.modelo ?? "").trim() || null,
         numero_serie: String(printer.numero_serie ?? "").trim() || null,
         ip: String(printer.ip ?? "").trim(),
-        empresa: String(printer.empresa ?? "").trim(),
+        empresa: Number(printer.empresa),
         area: String(printer.area ?? "").trim(),
         fecha_compra: String(printer.fecha_compra ?? "").trim() || null,
         folio_factura: String(printer.folio_factura ?? "").trim(),
@@ -145,12 +145,10 @@ export async function createPrinter(printer) {
     };
 
     if ([
-        normalizedPrinter.id_impresora,
         normalizedPrinter.codigo,
         normalizedPrinter.responsable,
         normalizedPrinter.nombre,
         normalizedPrinter.ip,
-        normalizedPrinter.empresa,
         normalizedPrinter.area,
         normalizedPrinter.fecha_compra,
         normalizedPrinter.folio_factura
@@ -158,6 +156,10 @@ export async function createPrinter(printer) {
         throw new Error(
             "Completa todos los campos obligatorios de la impresora."
         );
+    }
+
+    if (!Number.isInteger(normalizedPrinter.empresa)) {
+        throw new Error("Selecciona una empresa válida.");
     }
 
     await requestTable(PRINTER_TABLE, {}, {
@@ -220,16 +222,24 @@ export async function updatePrinter(printerId, printer) {
 
 export async function createPrinterMaintenance({ impresora_id, fecha, tipo, detalle, costo }) {
     const record = {
-        impresora_id: String(impresora_id ?? "").trim(),
+        impresora_id: Number(impresora_id),
         fecha: String(fecha ?? "").trim(),
         tipo: String(tipo ?? "").trim(),
         detalle: String(detalle ?? "").trim(),
         costo: String(costo ?? "").trim() === "" ? null : Number(costo)
     };
 
-    if (!record.impresora_id || !record.fecha || !record.tipo || !record.detalle) {
+    if (
+        !Number.isInteger(record.impresora_id) ||
+        record.impresora_id <= 0 ||
+        !record.fecha ||
+        !record.tipo ||
+        !record.detalle
+    ) {
         throw new Error("Completa la impresora, la fecha, el tipo y el detalle.");
     }
+
+    
 
     if (record.costo !== null && (!Number.isFinite(record.costo) || record.costo < 0)) {
         throw new Error("El costo debe ser un número igual o mayor que cero.");
@@ -355,6 +365,7 @@ export async function loadTonerHistory(printerId) {
     return history;
 }
 
+
 export async function registerTonerChange({
     id_impresora,
     id_toner,
@@ -362,13 +373,13 @@ export async function registerTonerChange({
     contador_impresiones,
     observaciones
 }) {
-    const printerId = String(id_impresora ?? "").trim();
+    const printerId = Number(id_impresora);
     const tonerId = Number(id_toner);
     const counter = Number(contador_impresiones);
     const changeDate = String(fecha_cambio ?? "").trim();
 
-    if (!printerId) {
-        throw new Error("No se identificó la impresora.");
+    if (!Number.isSafeInteger(printerId) || printerId <= 0) {
+        throw new Error("No se identificó una impresora válida.");
     }
 
     if (!Number.isInteger(tonerId) || tonerId <= 0) {

@@ -1,5 +1,6 @@
 import {
     createBackupDevice,
+    updateBackupDevice,
     deleteBackupDevice,
     loadBackupSchedule,
     setBackupWeek,
@@ -90,6 +91,7 @@ let equiposRespaldo = [];
 let semanasCompletadas = new Set();
 let solicitudRespaldo = 0;
 let cargandoRespaldos = false;
+let editandoRespaldo = null;
 let impresoras = [];
 let filtroImpresora = "";
 let mantenimientosImpresoras = [];
@@ -110,6 +112,7 @@ let fechasActividadesCalendario = [];
 let actividadSeleccionada = null;
 let solicitudActividades = 0;
 let actividadesCalendarioCargadas = false;
+
 
 function escaparHTML(value) {
     return String(value ?? "").replace(/[&<>"']/g, character => ({
@@ -422,10 +425,21 @@ function renderizarPanelRespaldos() {
                         </div>
                     </td>`).join("")}
                 <td>
-                    <button type="button" class="btn btn-outline-danger btn-sm" data-eliminar="${escaparHTML(device.id_equipo)}"
-                        aria-label="Eliminar ${escaparHTML(device.dispositivo)}" ${cargandoRespaldos ? "disabled" : ""}>
-                        <i class="bi bi-trash"></i>
-                    </button>
+                    <div class="d-flex gap-1">
+                        <button type="button" class="btn btn-outline-primary btn-sm"
+                            data-editar-respaldo="${escaparHTML(device.id_equipo)}"
+                            aria-label="Editar ${escaparHTML(device.dispositivo)}"
+                            ${cargandoRespaldos ? "disabled" : ""}>
+                            <i class="bi bi-pencil"></i>
+                        </button>
+
+                        <button type="button" class="btn btn-outline-danger btn-sm"
+                            data-eliminar="${escaparHTML(device.id_equipo)}"
+                            aria-label="Eliminar ${escaparHTML(device.dispositivo)}"
+                            ${cargandoRespaldos ? "disabled" : ""}>
+                            <i class="bi bi-trash"></i>
+                        </button>
+                    </div>
                 </td>
             </tr>`).join("")
         : `<tr><td class="text-muted text-center py-4" colspan="16">Aún no hay equipos en el cronograma.</td></tr>`;
@@ -451,19 +465,53 @@ function renderizarPanelRespaldos() {
         <form id="backupDeviceForm" class="cr-backup-form mb-4">
             <label class="form-label">
                 ID
-                <input class="form-control" name="id_equipo" type="text" maxlength="80" required placeholder="ID del equipo">
+                <input class="form-control"
+                    name="id_equipo"
+                    type="text"
+                    maxlength="80"
+                    required
+                    placeholder="ID del equipo"
+                    ${editandoRespaldo !== null ? "readonly" : ""}
+                    value="${editandoRespaldo !== null
+                        ? escaparHTML(editandoRespaldo)
+                        : ""}">
             </label>
+
             <label class="form-label">
                 Dispositivo
-                <input class="form-control" name="dispositivo" type="text" maxlength="160" required placeholder="Nombre del equipo">
+                <input class="form-control"
+                    name="dispositivo"
+                    type="text"
+                    maxlength="160"
+                    required
+                    placeholder="Nombre del equipo"
+                    ${cargandoRespaldos ? "disabled" : ""}>
             </label>
+
             <label class="form-label">
                 IP
-                <input class="form-control" name="ip" type="text" maxlength="45" required placeholder="Ej. 192.168.1.10">
+                <input class="form-control"
+                    name="ip"
+                    type="text"
+                    maxlength="45"
+                    required
+                    placeholder="Ej. 192.168.1.10"
+                    ${cargandoRespaldos ? "disabled" : ""}>
             </label>
-            <button type="submit" class="btn btn-primary" ${cargandoRespaldos ? "disabled" : ""}>
-                <i class="bi bi-plus-lg me-1"></i>Agregar equipo
+
+            <button type="submit" class="btn btn-primary"
+                ${cargandoRespaldos ? "disabled" : ""}>
+                <i class="bi ${editandoRespaldo !== null ? "bi-check-lg" : "bi-plus-lg"} me-1"></i>
+                ${editandoRespaldo !== null ? "Guardar cambios" : "Agregar equipo"}
             </button>
+
+            ${editandoRespaldo !== null ? `
+                <button type="button" class="btn btn-outline-secondary"
+                    id="cancelarEdicionRespaldo">
+                    Cancelar
+                </button>
+            ` : ""}
+
         </form>
         <div class="table-responsive cr-backup-table-wrap">
             <table class="table table-bordered table-hover align-middle mb-0 cr-backup-table">
@@ -1133,25 +1181,55 @@ $("calendario").addEventListener("click", async event => {
 
 $("panel").addEventListener("submit", async event => {
     if (event.target.id !== "backupDeviceForm") return;
+
     event.preventDefault();
+
     const form = event.target;
-    const submitButton = form.querySelector('button[type="submit"]');
+    if (!form.reportValidity()) return;
+
     const formData = new FormData(form);
+    const submitButton = form.querySelector('button[type="submit"]');
+
+    const device = {
+        id_equipo: formData.get("id_equipo"),
+        dispositivo: formData.get("dispositivo"),
+        ip: formData.get("ip")
+    };
+
+    const esEdicion = editandoRespaldo !== null;
+
     submitButton.disabled = true;
-    mostrarMensaje("Guardando equipo…");
+    mostrarMensaje(
+        esEdicion ? "Actualizando equipo…" : "Guardando equipo…"
+    );
 
     try {
-        await createBackupDevice({
-            id_equipo: formData.get("id_equipo"),
-            dispositivo: formData.get("dispositivo"),
-            ip: formData.get("ip")
-        });
-        form.reset();
-        if (await cargarRespaldos()) {
-            mostrarMensaje("El equipo se agregó al cronograma.", "success");
+        if (esEdicion) {
+            await updateBackupDevice(editandoRespaldo, device);
+
+            editandoRespaldo = null;
+
+            if (await cargarRespaldos()) {
+                mostrarMensaje(
+                    "Los datos del equipo se actualizaron correctamente.",
+                    "success"
+                );
+            }
+        } else {
+            await createBackupDevice(device);
+
+            form.reset();
+
+            if (await cargarRespaldos()) {
+                mostrarMensaje(
+                    "El equipo se agregó al cronograma.",
+                    "success"
+                );
+            }
         }
+
     } catch (error) {
-        console.error("No se pudo agregar el equipo al cronograma de respaldos.", error);
+        console.error("No se pudo guardar el equipo.", error);
         mostrarMensaje(error.message, "danger");
         submitButton.disabled = false;
     }
@@ -1398,6 +1476,46 @@ $("panel").addEventListener("click", async event => {
         return;
     }
 
+    // EDITAR EQUIPO DE RESPALDO
+    const editButton = event.target.closest("button[data-editar-respaldo]");
+
+    if (editButton) {
+        const deviceId = editButton.dataset.editarRespaldo;
+
+        const device = equiposRespaldo.find(item =>
+            String(item.id_equipo) === String(deviceId)
+        );
+
+        if (!device) return;
+
+        editandoRespaldo = device.id_equipo;
+
+        renderizarPanelRespaldos();
+
+        const form = $("backupDeviceForm");
+
+        form.elements.dispositivo.value = device.dispositivo;
+        form.elements.ip.value = device.ip;
+
+        mostrarMensaje(
+            `Editando equipo ${device.dispositivo}. Modifica sus datos y guarda los cambios.`
+        );
+
+        form.elements.dispositivo.focus();
+
+        return;
+    }
+
+    // CANCELAR EDICIÓN
+    if (event.target.closest("#cancelarEdicionRespaldo")) {
+        editandoRespaldo = null;
+
+        renderizarPanelRespaldos();
+
+        mostrarMensaje("Edición cancelada.", "info");
+
+        return;
+    }
     const button = event.target.closest("button[data-eliminar]");
     if (!button) return;
     const deviceId = button.dataset.eliminar;

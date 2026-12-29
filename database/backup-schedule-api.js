@@ -72,6 +72,25 @@ export async function createBackupDevice(device) {
     });
 }
 
+export async function updateBackupDevice(deviceId, device) {
+    const normalizedDevice = {
+        dispositivo: String(device.dispositivo ?? "").trim(),
+        ip: String(device.ip ?? "").trim()
+    };
+
+    if (!normalizedDevice.dispositivo || !normalizedDevice.ip) {
+        throw new Error("Completa el dispositivo y la IP.");
+    }
+
+    await requestTable(EQUIPMENT_TABLE, {
+        id_equipo: `eq.${deviceId}`
+    }, {
+        method: "PATCH",
+        headers: { Prefer: "return=minimal" },
+        body: JSON.stringify(normalizedDevice)
+    });
+}
+
 export async function deleteBackupDevice(deviceId) {
     await requestTable(EQUIPMENT_TABLE, {
         id_equipo: `eq.${deviceId}`

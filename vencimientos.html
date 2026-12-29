@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="es">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Área TI | Empleados</title>
+
+        <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+        <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+
+        <link rel="stylesheet" href="css/style.css">
+        <link rel="stylesheet" href="css/secciones.css">
+        <script src="js/session.js"></script>
+    </head>
+    <body>
+        <nav class="navbar navbar-expand-lg navbar-light bg-white border-bottom">
+            <div class="container-fluid px-4">
+                <a class="navbar-brand fw-bold d-flex align-items-center gap-2" href="index.html">
+                    <img src="assets/img/logoABJ.jpg" alt="Logo" class="navbar-logo">
+                    <span>Área TI | Servicios</span>
+                </a>
+                <div class="ms-auto d-flex align-items-center gap-3">
+                    <span class="text-muted small" id="currentUsername">Mi espacio de trabajo</span>
+                    <div class="user-avatar" id="usernameAvatar">U</div>
+                </div>
+            </div>
+        </nav>
+
+        <main class="container py-5">
+
+            
+            <section class="welcome-section mb-4">
+                <div class="welcome-heading">
+                    <a href="index.html" class="back-button" aria-label="Volver al inicio">
+                        <i class="bi bi-arrow-left"></i>
+                    </a>
+                    <div>
+                        <h2 class="fw-bold">Empleados</h2>
+                        <p class="text-muted mb-0">Datos consultados desde Supabase.</p>
+                    </div>
+                </div>
+
+                <div class="d-flex flex-wrap gap-2 mb-4">
+                    <input type="search" id="buscar" class="form-control flex-grow-1 w-auto" placeholder="Buscar por nombre o tipo">
+                    <button type="button" id="btnAgregar" class="btn btn-primary">
+                        <i class="bi bi-plus-lg me-1"></i>Añadir servicio
+                    </button>
+                </div>
+
+            </section>
+
+            <div id="mensaje" class="alert alert-danger" role="alert" hidden></div>
+            <div id="avisos"></div>
+
+            
+
+            <div id="grupos"></div>
+        </main>
+
+        <dialog id="dialogo" class="border-0 rounded-4 shadow p-4" style="width: min(420px, 92vw);">
+            <form id="formServicio">
+                <h5 class="fw-semibold mb-3">Añadir servicio</h5>
+                <div id="errorServicio" class="alert alert-danger" role="alert" hidden></div>
+
+                <label for="tipo" class="form-label">Tipo</label>
+                <select id="tipo" name="tipo" class="form-select mb-3" required>
+                    <option value="internet">Internet</option>
+                    <option value="hosting">Hosting</option>
+                    <option value="membresia">Membresía</option>
+                </select>
+
+                <label for="nombre" class="form-label">Nombre</label>
+                <input type="text" id="nombre" name="nombre" class="form-control mb-3" required>
+
+                <label for="periodicidad" class="form-label">Periodicidad</label>
+                <select id="periodicidad" name="periodicidad" class="form-select mb-3" required>
+                    <option value="mensual">Mensual</option>
+                    <option value="anual">Anual</option>
+                </select>
+
+                <label for="activacion" class="form-label">Fecha de activación</label>
+                <input type="date" id="activacion" name="fecha_activacion" class="form-control mb-3" required>
+
+                <label for="vence" class="form-label">Fecha de vencimiento</label>
+                <input type="date" id="vence" name="fecha_vencimiento" class="form-control mb-4" required>
+
+                <div class="d-flex justify-content-end gap-2">
+                    <button type="button" id="btnCancelar" class="btn btn-outline-secondary">Cancelar</button>
+                    <button type="submit" id="btnGuardar" class="btn btn-primary">Guardar</button>
+                </div>
+            </form>
+        </dialog>
+
+        <script type="module" src="js/vencimientos.js"></script>
+    </body>
+</html>

@@ -93,7 +93,7 @@ export function iconButton(icon, label, onClick) {
 }
 
 // Conecta el diálogo, el botón Añadir, Actualizar, Editar y Eliminar
-export function setupPage({ table, stateField, newState, states, load, toForm, render }) {
+export function setupPage({ table, stateField, newState, states, load, toForm, render, claveOpcional }) {
     const $ = id => document.getElementById(id);
     const dialog = $('dialogo');
     const form = $('formulario');
@@ -186,7 +186,7 @@ export function setupPage({ table, stateField, newState, states, load, toForm, r
             const data = toForm(Object.fromEntries(new FormData(form)));
             const clave = data.psw;
             delete data.psw; // ya no se guarda en texto plano
-            if (editingId === null && form.elements.psw && !clave) {
+            if (editingId === null && form.elements.psw && !clave && !claveOpcional) {
                 throw new Error('Escribe la contraseña.');
             }
             const path = editingId === null ? table : `${table}?id=eq.${editingId}`;

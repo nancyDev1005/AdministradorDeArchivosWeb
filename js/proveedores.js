@@ -23,13 +23,14 @@ const columnas = [
     ['Contraseña', p => claveCell('proovedores', p.id)],
     ['ID respectivo', p => String(p.id_respectivo ?? '—')],
     ['Página', p => enlace(p.url)],
+    ['Contacto', p => p.contacto ?? '—'],
     ['Detalles', p => p.detalles ?? '—']
 ];
 
 function render() {
     const search = $('employeeSearch').value.trim().toLowerCase();
     const rows = proveedores.filter(p =>
-        `${p.nombre} ${p.usuario} ${p.detalles}`.toLowerCase().includes(search)
+        `${p.nombre} ${p.usuario} ${p.detalles} ${p.contacto}`.toLowerCase().includes(search)
     );
     if (rows.length === 0) {
         $('lista').textContent = 'No hay proveedores para mostrar.';
@@ -68,20 +69,22 @@ function render() {
 
 async function load() {
     // No se pide la columna psw: la contraseña solo se consulta con el ojo
-    proveedores = await request('proovedores?select=id,nombre,usuario,id_respectivo,url,detalles&order=nombre.asc');
+    proveedores = await request('proovedores?select=id,nombre,usuario,id_respectivo,url,detalles,contacto&order=nombre.asc');
 }
 
 const page = setupPage({
     table: 'proovedores',
+    claveOpcional: true,
     load,
     render,
     toForm: data => ({
         ...data,
         nombre: data.nombre.trim(),
         usuario: data.usuario.trim() || null,
-        id_respectivo: data.id_respectivo ? Number(data.id_respectivo) : null,
+        id_respectivo: data.id_respectivo.trim() || null,
         url: data.url.trim() || null,
-        detalles: data.detalles.trim() || null
+        detalles: data.detalles.trim() || null,
+        contacto: data.contacto.trim() || null
     })
 });
 

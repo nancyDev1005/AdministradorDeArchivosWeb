@@ -7,7 +7,6 @@
 
         <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
         <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
-
         <link rel="stylesheet" href="css/style.css">
         <link rel="stylesheet" href="css/secciones.css">
         <link rel="stylesheet" href="css/equipos.css">
@@ -61,7 +60,6 @@
                             placeholder="Buscar membresia..."
                         >
                     </div>
-
                 </div>
             </section>
 
@@ -69,52 +67,57 @@
             <div id="lista"></div>
         </main>
 
-        <dialog id="dialogo" class="border-0 rounded-4 shadow p-4" style="width: min(420px, 92vw);">
+        <dialog id="dialogo" class="border-0 rounded-4 shadow p-4" style="width: min(460px, 92vw);">
             <form id="formulario">
                 <h5 class="fw-semibold mb-3">Datos de la membresía</h5>
                 <div id="errorFormulario" class="alert alert-danger" role="alert" hidden></div>
+
                 <label for="proovedor" class="form-label">Proveedor</label>
                 <input type="text" id="proovedor" name="proovedor" class="form-control mb-3" autocomplete="off" required>
+
                 <label for="usuario" class="form-label">Usuario</label>
-                <input type="text" id="usuario" name="usuario" class="form-control mb-3" autocomplete="off" required>
+                <input type="text" id="usuario" name="usuario" class="form-control mb-3" autocomplete="off" required >
+
                 <label for="psw" class="form-label">Contraseña</label>
                 <input type="text" id="psw" name="psw" class="form-control mb-3" autocomplete="off" required>
+
                 <label for="estado_membresia" class="form-label">Estado</label>
                 <select id="estado_membresia" name="estado_membresia" class="form-select mb-3" required></select>
+
+                <label for="fecha_activacion_membresia" class="form-label">Fecha de activación</label>
+                <input type="date" id="fecha_activacion_membresia" name="fecha_activacion_membresia" class="form-control mb-3">
+
+                <label for="fecha_vencimiento_membresia" class="form-label">Fecha de vencimiento</label>
+                <input type="date" id="fecha_vencimiento_membresia" name="fecha_vencimiento_membresia" class="form-control mb-4" required>
+
                 <div class="d-flex justify-content-end gap-2">
-                    <button type="button" id="btnCancelar" class="btn btn-outline-secondary">Cancelar</button>
-                    <button type="submit" id="btnGuardar" class="btn btn-primary">Guardar</button>
+                    <button type="button" id="btnCancelar" class="btn btn-outline-secondary">
+                        Cancelar
+                    </button>
+
+                    <button type="submit" id="btnGuardar" class="btn btn-primary">
+                        Guardar
+                    </button>
                 </div>
             </form>
         </dialog>
 
-        <dialog id="deleteDialog" class="delete-dialog border-0 rounded-4 shadow p-4">
-            <div class="text-center">
-                <div class="delete-icon mb-3">
-                    <i class="bi bi-trash"></i>
-                </div>
+        <!-- Confirmación que necesita tabla-crud.js -->
+        <dialog id="deleteDialog" class="border-0 rounded-4 shadow p-4" style="width: min(400px, 92vw);">
+            <h5 class="fw-semibold mb-3">Confirmar acción</h5>
+            <p class="text-muted">¿Deseas cambiar el estado de esta membresía a Cancelada?</p>
 
-                <h5 class="fw-semibold mb-2">¿Cancelar membresía?</h5>
+            <div class="d-flex justify-content-end gap-2">
+                <button type="button" id="btnCancelarDelete" class="btn btn-outline-secondary">
+                    Cancelar
+                </button>
 
-                <p class="text-muted mb-4">
-                    ¿Estás seguro de que deseas cancelar esta membresía?
-                </p>
-
-                <div class="d-flex justify-content-center gap-2">
-                    <button type="button" id="btnCancelarDelete"
-                        class="btn btn-outline-secondary">
-                        No, regresar
-                    </button>
-
-                    <button type="button" id="btnConfirmarDelete"
-                        class="btn btn-danger">
-                        Sí, cancelar
-                    </button>
-                </div>
+                <button type="button" id="btnConfirmarDelete" class="btn btn-danger">
+                    Confirmar
+                </button>
             </div>
         </dialog>
 
         <script type="module" src="js/membresias.js"></script>
-
     </body>
 </html>

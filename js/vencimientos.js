@@ -327,12 +327,22 @@ async function loadExpirations() {
 
         items = await fetchExpirations();
 
+        const activeDomainIds = await loadActiveDomainIds();
+
+        items = items.filter(item =>
+            item.tipo !== 'dominio' ||
+            activeDomainIds.has(String(item.id))
+        );
+
         renderAlerts();
         renderGroups();
+
     } catch (error) {
         message.textContent = error.message;
         message.hidden = false;
     }
+
+    
 }
 
 // Crear (POST), editar (PATCH) o borrar (DELETE).
@@ -369,6 +379,34 @@ async function sendRequest(path, method, data) {
             'No se hizo el cambio. Revisa las políticas de Supabase.'
         );
     }
+}
+
+async function loadActiveDomainIds() {
+    const accessToken = await getAccessToken();
+
+    if (!accessToken) {
+        throw new Error('La sesión expiró. Inicia sesión nuevamente.');
+    }
+
+    const response = await fetch(
+        `${SUPABASE_REST_URL}dominios?select=id_dominio&activo=eq.true`,
+        {
+            headers: {
+                apikey: SUPABASE_PUBLISHABLE_KEY,
+                Authorization: `Bearer ${accessToken}`
+            }
+        }
+    );
+
+    if (!response.ok) {
+        throw new Error(
+            `No se pudieron consultar los dominios: ${await response.text()}`
+        );
+    }
+
+    const domains = await response.json();
+
+    return new Set(domains.map(domain => String(domain.id_dominio)));
 }
 
 // Dirección del registro según de qué tabla viene.
@@ -414,11 +452,21 @@ btnConfirmarDelete.addEventListener('click', async () => {
     message.hidden = true;
 
     try {
-        if (source) {
+        if (item.tipo === 'dominio') {
+            // Desactivar el dominio sin eliminarlo de Supabase.
+            await sendRequest(recordPath(item), 'PATCH', {
+                activo: false
+            });
+
+        } else if (source) {
+            // Para Kaspersky, Office 365 y membresías,
+            // solamente quitar la fecha de vencimiento.
             await sendRequest(recordPath(item), 'PATCH', {
                 [source.date]: null
             });
+
         } else {
+            // Los demás servicios se eliminan normalmente.
             await sendRequest(recordPath(item), 'DELETE');
         }
 

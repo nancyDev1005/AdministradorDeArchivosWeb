@@ -9,7 +9,6 @@ const searchInput = document.getElementById('buscar');
 const TYPES = {
     internet: 'Internet',
     hosting: 'Hosting',
-    membresia: 'Membresías',
     kaspersky: 'Kaspersky',
     office365: 'Office 365',
     dominio: 'Dominios'
@@ -26,7 +25,7 @@ async function fetchExpirations() {
     }
 
     const response = await fetch(
-        `${SUPABASE_REST_URL}vencimientos?select=*&order=fecha_vencimiento.asc`,
+        `${SUPABASE_REST_URL}vencimientos?select=*&tipo=neq.membresia&order=fecha_vencimiento.asc`,
         {
             headers: {
                 apikey: SUPABASE_PUBLISHABLE_KEY,

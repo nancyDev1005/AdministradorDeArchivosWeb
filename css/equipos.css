@@ -109,6 +109,47 @@
     cursor: wait;
 }
 
+/* ESTADOS DE MEMBRESIAS */
+
+.equipment-status-control[data-status="Activa"] {
+    background: #eefbf1;
+    color: #428653;
+}
+
+.equipment-status-control[data-status="Activa"]::before {
+    background: #6ac57e;
+}
+
+.equipment-status-control[data-status="Pausada"] {
+    background: #eef4fb;
+    color: #426786;
+}
+
+.equipment-status-control[data-status="Pausada"]::before {
+    background: #6a9bc5;
+}
+
+.equipment-status-control[data-status="Vencida"] {
+    background: #fff5e8;
+    color: #a66a20;
+}
+
+.equipment-status-control[data-status="Vencida"]::before {
+    background: #e5a342;
+}
+
+.equipment-status-control[data-status="Cancelada"] {
+    background: #fff0ef;
+    color: #ad3a32;
+}
+
+.equipment-status-control[data-status="Cancelada"]::before {
+    background: #d55249;
+}
+
+
+/* ESTILOS DE DETALLES DE EQUIPO */
+
 .equipment-info strong,
 .equipment-info small {
     display: block;

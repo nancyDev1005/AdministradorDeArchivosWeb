@@ -184,9 +184,18 @@ export function setupPage({ table, stateField, newState, states, load, toForm, r
         $('btnGuardar').disabled = true;
         try {
             const data = toForm(Object.fromEntries(new FormData(form)));
+            const clave = data.psw;
+            delete data.psw; // ya no se guarda en texto plano
+            if (editingId === null && form.elements.psw && !clave) {
+                throw new Error('Escribe la contraseña.');
+            }
             const path = editingId === null ? table : `${table}?id=eq.${editingId}`;
             if (editingId === null && newState) data[stateField] = newState();
-            await request(path, editingId === null ? 'POST' : 'PATCH', data);
+            const rows = await request(path, editingId === null ? 'POST' : 'PATCH', data);
+            editingId = rows[0].id; // si falla la clave, al reintentar no duplica
+            if (clave) {
+                await request('rpc/guardar_clave', 'POST', { p_tabla: table, p_id: editingId, p_clave: clave });
+            }
             dialog.close();
             await reload();
         } catch (error) {

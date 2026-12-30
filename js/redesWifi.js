@@ -1,4 +1,5 @@
 import { iconButton, renderTable, request, setupPage } from './tabla-crud.js';
+import { claveCell } from './claves.js';
 
 const $ = id => document.getElementById(id);
 let networks = [];
@@ -6,17 +7,7 @@ let companies = [];
 
 const companyName = id => companies.find(c => c.id_empresa === id)?.nombre_empresa ?? '—';
 
-// La contraseña se muestra oculta hasta presionar el ojo
-function passwordCell({ psw }) {
-    const cell = document.createElement('span');
-    const text = document.createElement('span');
-    text.textContent = '••••••••';
-    text.className = 'me-2';
-    cell.append(text, iconButton('bi-eye', 'Mostrar u ocultar', () => {
-        text.textContent = text.textContent === '••••••••' ? psw : '••••••••';
-    }));
-    return cell;
-}
+
 
 function render() {
     const search = $('employeeSearch').value.trim().toLowerCase();
@@ -31,7 +22,7 @@ function render() {
             n.tipo_red === 'interna' ? 'Interna' :
             n.tipo_red === 'externa' ? 'Externa' : '—'
         ],
-        ['Contraseña', passwordCell],
+        ['Contraseña', n => claveCell('redesWifi', n.id)],
         ['Empresa', n => companyName(n.empresa)]
     ], rows, 'activa', page.open, page.toggle);
 }

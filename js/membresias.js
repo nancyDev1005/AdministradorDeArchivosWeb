@@ -1,4 +1,5 @@
 import { iconButton, renderTable, request, setupPage } from './tabla-crud.js';
+import { claveCell } from './claves.js';
 
 const $ = id => document.getElementById(id);
 
@@ -9,25 +10,7 @@ function formatDate(date) {
     return date.split('-').reverse().join('/');
 }
 
-// La contraseña se muestra oculta hasta presionar el ojo.
-function passwordCell({ psw }) {
-    const cell = document.createElement('span');
-    const text = document.createElement('span');
 
-    text.textContent = '••••••••';
-    text.className = 'me-2';
-
-    cell.append(
-        text,
-        iconButton('bi-eye', 'Mostrar u ocultar', () => {
-            text.textContent = text.textContent === '••••••••'
-                ? (psw ?? '')
-                : '••••••••';
-        })
-    );
-
-    return cell;
-}
 
 function render() {
     const search = $('employeeSearch').value.trim().toLowerCase();
@@ -41,7 +24,7 @@ function render() {
         [
             ['Proveedor', m => m.proovedor ?? '—'],
             ['Usuario', m => m.usuario ?? '—'],
-            ['Contraseña', passwordCell],
+            ['Contraseña', n => claveCell('membresias', n.id)],
             ['Fecha de activación', m => formatDate(m.fecha_activacion_membresia)],
             ['Fecha de vencimiento', m => formatDate(m.fecha_vencimiento_membresia)]
         ],

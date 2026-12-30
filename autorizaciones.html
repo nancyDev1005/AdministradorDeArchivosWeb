@@ -36,18 +36,23 @@
                     <i class="bi bi-shield-check me-2"></i>Por autorizar
                     <span class="badge text-bg-warning ms-1" id="totalPendientes">0</span>
                 </button>
+
                 <button class="btn btn-outline-primary px-4" data-vista="vistaActividades">
                     <i class="bi bi-file-earmark-text me-2"></i>Actividades
                 </button>
+
                 <button class="btn btn-outline-primary px-4" data-vista="vistaTickets">
                     <i class="bi bi-inbox me-2"></i>Tickets
-                </button>      
+                </button>
+
                 <button class="btn btn-outline-primary px-4" data-vista="vistaMembresias">
                     <i class="bi bi-key me-2"></i>Membresías
                 </button>
+
                 <button class="btn btn-outline-primary px-4" data-vista="vistaRedesWifi">
                     <i class="bi bi-wifi me-2"></i>Redes WiFi
                 </button>
+
                 <button class="btn btn-outline-secondary" id="actualizar" aria-label="Actualizar">
                     <i class="bi bi-arrow-clockwise"></i>
                 </button>
@@ -56,16 +61,34 @@
 
         <div id="mensaje" class="alert alert-danger" role="alert" hidden></div>
 
+        <!-- Pendientes -->
         <section class="employees-list-section vista" id="vistaPendientes">
-            <div class="employees-list-header"><h5 class="fw-semibold mb-0">Pendientes de autorizar</h5></div>
-            <div class="employees-table-wrapper"><table class="employees-table">
-                <thead><tr><th>Empresa</th><th>Actividad</th><th>Responsable</th><th>Notas</th><th>Acciones</th></tr></thead>
-                <tbody id="pendientes"></tbody>
-            </table></div>
+            <div class="employees-list-header">
+                <h5 class="fw-semibold mb-0">Pendientes de autorizar</h5>
+            </div>
+
+            <div class="employees-table-wrapper">
+                <table class="employees-table">
+                    <thead>
+                        <tr>
+                            <th>Empresa</th>
+                            <th>Actividad</th>
+                            <th>Responsable</th>
+                            <th>Notas</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody id="pendientes"></tbody>
+                </table>
+            </div>
         </section>
 
+        <!-- Actividades -->
         <section class="employees-list-section vista" id="vistaActividades" hidden>
-            <div class="employees-list-header"><h5 class="fw-semibold mb-0">Actividades</h5></div>
+            <div class="employees-list-header">
+                <h5 class="fw-semibold mb-0">Actividades</h5>
+            </div>
+
             <div class="d-flex flex-wrap gap-2 mb-3">
                 <select id="filtroEstadoActividad" class="form-select w-auto" aria-label="Filtrar por estado">
                     <option value="">Todos los estados</option>
@@ -75,15 +98,29 @@
                     <option value="finalizado">Finalizado</option>
                 </select>
             </div>
-            <div class="employees-table-wrapper"><table class="employees-table">
-                <thead><tr><th>Empresa</th><th>Actividad</th><th>Responsable</th><th>Notas</th><th>Status</th></tr></thead>
-                <tbody id="actividades"></tbody>
-            </table></div>
+
+            <div class="employees-table-wrapper">
+                <table class="employees-table">
+                    <thead>
+                        <tr>
+                            <th>Empresa</th>
+                            <th>Actividad</th>
+                            <th>Responsable</th>
+                            <th>Notas</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="actividades"></tbody>
+                </table>
+            </div>
         </section>
 
-
+        <!-- Tickets -->
         <section class="employees-list-section vista" id="vistaTickets" hidden>
-            <div class="employees-list-header"><h5 class="fw-semibold mb-0">Tickets</h5></div>
+            <div class="employees-list-header">
+                <h5 class="fw-semibold mb-0">Tickets</h5>
+            </div>
+
             <div class="d-flex flex-wrap gap-2 mb-3">
                 <select id="filtroEstado" class="form-select w-auto" aria-label="Filtrar por estado">
                     <option value="">Todos los estados</option>
@@ -91,6 +128,7 @@
                     <option value="en revisión">En revisión</option>
                     <option value="cerrado">Cerrado</option>
                 </select>
+
                 <select id="filtroDia" class="form-select w-auto" aria-label="Filtrar por día">
                     <option value="">Todos los días</option>
                     <option value="0">Hoy</option>
@@ -98,15 +136,29 @@
                     <option value="2">Hace 2 días</option>
                     <option value="custom">Seleccionar día</option>
                 </select>
+
                 <input type="date" id="filtroFecha" class="form-control w-auto" aria-label="Fecha del ticket" hidden>
             </div>
-            <div class="employees-table-wrapper"><table class="employees-table">
-                <thead><tr><th>Empleado</th><th>Empresa</th><th>Tema</th><th>Detalle</th><th>Estado</th><th>Abierto</th><th>Cerrado</th></tr></thead>
-                <tbody id="tickets"></tbody>
-            </table></div>
+
+            <div class="employees-table-wrapper">
+                <table class="employees-table">
+                    <thead>
+                        <tr>
+                            <th>Empleado</th>
+                            <th>Empresa</th>
+                            <th>Tema</th>
+                            <th>Detalle</th>
+                            <th>Estado</th>
+                            <th>Abierto</th>
+                            <th>Cerrado</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tickets"></tbody>
+                </table>
+            </div>
         </section>
 
-        <!-- Membresías: consulta del jefe -->
+        <!-- Membresías -->
         <section class="employees-list-section vista" id="vistaMembresias" hidden>
             <div class="employees-list-header">
                 <h5 class="fw-semibold mb-0">Membresías</h5>
@@ -126,10 +178,30 @@
             </div>
         </section>
 
-        <!-- Redes WiFi: consulta del jefe -->
+        <!-- Redes WiFi -->
         <section class="employees-list-section vista" id="vistaRedesWifi" hidden>
             <div class="employees-list-header">
                 <h5 class="fw-semibold mb-0">Redes WiFi</h5>
+            </div>
+
+            <!-- Leyenda informativa -->
+            <div class="alert alert-info border-0 rounded-3 mb-4" role="note">
+                <h6 class="fw-semibold mb-2">
+                    <i class="bi bi-info-circle me-2"></i>
+                    Tipos de redes WiFi
+                </h6>
+
+                <p class="mb-1">
+                    <strong>Red interna:</strong> destinada únicamente a los equipos
+                    y dispositivos autorizados de la empresa. No debe compartirse
+                    con visitantes ni dispositivos personales no autorizados.
+                </p>
+
+                <p class="mb-0">
+                    <strong>Red externa:</strong> destinada a visitantes, proveedores
+                    y dispositivos ajenos a la red corporativa, para proporcionarles
+                    conectividad sin darles acceso a los recursos internos.
+                </p>
             </div>
 
             <div class="employees-table-wrapper">
@@ -137,6 +209,7 @@
                     <thead>
                         <tr>
                             <th>Nombre</th>
+                            <th>Tipo de red</th>
                             <th>Empresa</th>
                             <th>Contraseña</th>
                         </tr>
@@ -146,18 +219,28 @@
             </div>
         </section>
 
+        <!-- Historial -->
         <section class="employees-list-section vista mt-4" id="historialAutorizacionesVista">
             <div class="employees-list-header">
                 <h5 class="fw-semibold mb-0">Historial de actividades autorizadas y rechazadas</h5>
             </div>
+
             <div class="employees-table-wrapper">
                 <table class="employees-table">
-                    <thead><tr><th>Actividad</th><th>Resolución</th><th>Fecha y hora</th><th>Comentario</th></tr></thead>
+                    <thead>
+                        <tr>
+                            <th>Actividad</th>
+                            <th>Resolución</th>
+                            <th>Fecha y hora</th>
+                            <th>Comentario</th>
+                        </tr>
+                    </thead>
                     <tbody id="historialAutorizaciones"></tbody>
                 </table>
             </div>
         </section>
     </main>
+
     <script type="module" src="js/autorizaciones.js"></script>
     <script type="module" src="js/historial-autorizaciones.js"></script>
 </body>

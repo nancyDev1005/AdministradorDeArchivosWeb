@@ -292,7 +292,7 @@ async function loadDomains() {
 
     try {
         const domains = await api(
-            `/${TABLE}?select=id_dominio,nombre_dominio,registro_dominio,vencimiento_dominio&order=nombre_dominio.asc`
+            `/${TABLE}?select=id_dominio,nombre_dominio,registro_dominio,vencimiento_dominio&activo=eq.true&order=nombre_dominio.asc`
         );
 
         if (!domains || domains.length === 0) {
@@ -343,10 +343,10 @@ addForm.addEventListener("submit", async event => {
             body: {
                 nombre_dominio: nombre,
                 registro_dominio: registro,
-                vencimiento_dominio: vencimiento
+                vencimiento_dominio: vencimiento,
+                activo: true
             }
         });
-
         closeDialog(addDialog);
         addForm.reset();
 
@@ -436,12 +436,17 @@ confirmDeleteButton.addEventListener("click", async () => {
     confirmDeleteButton.disabled = true;
 
     try {
+
         await api(
             `/${TABLE}?id_dominio=eq.${encodeURIComponent(id)}`,
             {
-                method: "DELETE"
+                method: "PATCH",
+                body: {
+                    activo: false
+                }
             }
         );
+              
 
         closeDialog(deleteDialog);
 

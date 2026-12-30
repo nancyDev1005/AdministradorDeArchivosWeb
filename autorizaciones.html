@@ -41,6 +41,12 @@
                 </button>
                 <button class="btn btn-outline-primary px-4" data-vista="vistaTickets">
                     <i class="bi bi-inbox me-2"></i>Tickets
+                </button>      
+                <button class="btn btn-outline-primary px-4" data-vista="vistaMembresias">
+                    <i class="bi bi-key me-2"></i>Membresías
+                </button>
+                <button class="btn btn-outline-primary px-4" data-vista="vistaRedesWifi">
+                    <i class="bi bi-wifi me-2"></i>Redes WiFi
                 </button>
                 <button class="btn btn-outline-secondary" id="actualizar" aria-label="Actualizar">
                     <i class="bi bi-arrow-clockwise"></i>
@@ -57,7 +63,6 @@
                 <tbody id="pendientes"></tbody>
             </table></div>
         </section>
-
 
         <section class="employees-list-section vista" id="vistaActividades" hidden>
             <div class="employees-list-header"><h5 class="fw-semibold mb-0">Actividades</h5></div>
@@ -100,17 +105,58 @@
                 <tbody id="tickets"></tbody>
             </table></div>
         </section>
-        <section class="employees-list-section mt-4">
-                <div class="employees-list-header">
-                    <h5 class="fw-semibold mb-0">Historial de actividades autorizadas y rechazadas</h5>
-                </div>
-                <div class="employees-table-wrapper">
-                    <table class="employees-table">
-                        <thead><tr><th>Actividad</th><th>Resolución</th><th>Fecha y hora</th><th>Comentario</th></tr></thead>
-                        <tbody id="historialAutorizaciones"></tbody>
-                    </table>
-                </div>
-            </section>
+
+        <!-- Membresías: consulta del jefe -->
+        <section class="employees-list-section vista" id="vistaMembresias" hidden>
+            <div class="employees-list-header">
+                <h5 class="fw-semibold mb-0">Membresías</h5>
+            </div>
+
+            <div class="employees-table-wrapper">
+                <table class="employees-table">
+                    <thead>
+                        <tr>
+                            <th>Proveedor</th>
+                            <th>Usuario</th>
+                            <th>Contraseña</th>
+                        </tr>
+                    </thead>
+                    <tbody id="listaMembresias"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Redes WiFi: consulta del jefe -->
+        <section class="employees-list-section vista" id="vistaRedesWifi" hidden>
+            <div class="employees-list-header">
+                <h5 class="fw-semibold mb-0">Redes WiFi</h5>
+            </div>
+
+            <div class="employees-table-wrapper">
+                <table class="employees-table">
+                    <thead>
+                        <tr>
+                            <th>Nombre</th>
+                            <th>Empresa</th>
+                            <th>Contraseña</th>
+                        </tr>
+                    </thead>
+                    <tbody id="listaRedesWifi"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="employees-list-section vista mt-4" id="historialAutorizacionesVista">
+            <div class="employees-list-header">
+                <h5 class="fw-semibold mb-0">Historial de actividades autorizadas y rechazadas</h5>
+            </div>
+            <div class="employees-table-wrapper">
+                <table class="employees-table">
+                    <thead><tr><th>Actividad</th><th>Resolución</th><th>Fecha y hora</th><th>Comentario</th></tr></thead>
+                    <tbody id="historialAutorizaciones"></tbody>
+                </table>
+            </div>
+        </section>
     </main>
     <script type="module" src="js/autorizaciones.js"></script>
     <script type="module" src="js/historial-autorizaciones.js"></script>

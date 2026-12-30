@@ -4,6 +4,8 @@ import {
     saveAccount
 } from "../database/accounts-api.js";
 import { showSaveError } from "./email-validation.js";
+import { claveCell } from "./claves.js";
+import { request } from "./tabla-crud.js";
 
 const accountsTableHead = document.getElementById("accountsTableHead");
 const accountsTableBody = document.getElementById("accountsTableBody");
@@ -25,13 +27,13 @@ const kindSettings = {
         title: "Cuentas de Kaspersky",
         singular: "cuenta de Kaspersky",
         id: "id_kas",
-        columns: ["Cuenta", "Licencia", "Vencimiento", "Asignada a", "Acciones"]
+        columns: ["Cuenta", "Licencia", "Contraseña", "Vencimiento", "Asignada a", "Acciones"]
     },
     office: {
         title: "Cuentas de Office 365",
         singular: "cuenta de Office 365",
         id: "id_cuenta",
-        columns: ["Cuenta Office", "Asignada a", "Acciones"]
+        columns: ["Cuenta Office", "Contraseña", "Vencimiento", "Asignada a", "Acciones"]
     },
     email: {
         title: "Correos electrónicos",
@@ -93,6 +95,12 @@ function renderCell(value, className = "") {
     return cell;
 }
 
+function renderClaveCell(tabla, id) {
+    const cell = document.createElement("td");
+    cell.appendChild(claveCell(tabla, id));
+    return cell;
+}
+
 function addActionButton(row, label, icon, className, action) {
     const button = document.createElement("button");
     button.type = "button";
@@ -117,12 +125,15 @@ function renderAccountRow(kind, account) {
         row.append(
             renderCell(account.cuenta_kas),
             renderCell(account.licencia_kas),
+            renderClaveCell("kaspersky", account.id_kas),
             renderCell(account.vencimiento_kas),
             renderCell(assignedNames || "Sin asignar")
         );
     } else if (kind === "office") {
         row.append(
             renderCell(account.cuenta),
+            renderClaveCell("office365", account.id_cuenta),
+            renderCell(account.vencimiento),
             renderCell(assignedNames || "Sin asignar")
         );
     } else {
@@ -172,6 +183,7 @@ function accountSearchText(kind, account) {
     if (kind === "office") {
         return [
             account.cuenta,
+            account.vencimiento,
             ...getEmployeesForAccount(kind, account).map(item => item.nombre_empleado)
         ].join(" ");
     }
@@ -239,6 +251,13 @@ function appendInput(labelText, name, value = "", type = "text", required = fals
     accountFormFields.appendChild(label);
 }
 
+function appendPassword() {
+    appendInput("Contraseña", "psw", "", "password");
+    const input = accountFormFields.querySelector('[name="psw"]');
+    input.autocomplete = "new-password";
+    input.placeholder = "Al editar, vacío = no cambiar";
+}
+
 function appendSelect(labelText, name, rows, idField, nameField, selectedId) {
     const label = document.createElement("label");
     label.className = "account-form-field";
@@ -280,8 +299,16 @@ function openAccountDialog(kind, account = null) {
             String(account?.vencimiento_kas ?? "").slice(0, 10),
             "date"
         );
+        appendPassword();
     } else if (kind === "office") {
         appendInput("Cuenta Office", "cuenta", account?.cuenta, "text", true);
+        appendPassword();
+        appendInput(
+            "Vencimiento",
+            "vencimiento",
+            String(account?.vencimiento ?? "").slice(0, 10),
+            "date"
+        );
     } else {
         appendInput(
             "Correo electrónico",
@@ -333,7 +360,10 @@ function getFormValues(kind) {
         };
     }
     if (kind === "office") {
-        return { cuenta: formData.get("cuenta").trim() };
+        return {
+            cuenta: formData.get("cuenta").trim(),
+            vencimiento: formData.get("vencimiento") || null
+        };
     }
     return {
         correo_electronico: formData.get("correo_electronico").trim(),
@@ -401,11 +431,21 @@ accountForm.addEventListener("submit", async event => {
     saveAccountButton.disabled = true;
     accountFormError.hidden = true;
     try {
-        await saveAccount(
+        const clave = new FormData(accountForm).get("psw");
+        const saved = await saveAccount(
             activeKind,
             editingAccount ? editingAccount[kindSettings[activeKind].id] : null,
             getFormValues(activeKind)
         );
+        // Si falla la clave, al reintentar se edita y no se duplica
+        editingAccount = saved;
+        if (clave) {
+            await request("rpc/guardar_clave", "POST", {
+                p_tabla: activeKind === "office" ? "office365" : "kaspersky",
+                p_id: saved[kindSettings[activeKind].id],
+                p_clave: clave
+            });
+        }
         closeAccountDialog();
         await loadAccounts();
     } catch (error) {

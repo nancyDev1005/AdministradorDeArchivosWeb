@@ -14,7 +14,7 @@ const accountTables = {
     office: {
         table: "office365",
         id: "id_cuenta",
-        columns: "id_cuenta,cuenta",
+        columns: "id_cuenta,cuenta,vencimiento",
         order: "id_cuenta.asc"
     },
     email: {

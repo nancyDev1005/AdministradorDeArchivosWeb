@@ -381,34 +381,59 @@ function recordPath(item) {
 }
 
 // Quitar de vencimientos sin eliminar la cuenta, dominio o membresía.
-async function removeItem(item) {
+const deleteDialog = document.getElementById('deleteDialog');
+const deleteMessage = document.getElementById('deleteMessage');
+const btnCancelarDelete = document.getElementById('btnCancelarDelete');
+const btnConfirmarDelete = document.getElementById('btnConfirmarDelete');
+
+let pendingDeleteItem = null;
+
+function removeItem(item) {
     const source = SOURCES[item.tipo];
 
-    const question = source
-        ? `¿Quitar "${item.nombre}" de Vencimientos? Se borrará su fecha de vencimiento, no el registro.`
+    deleteMessage.textContent = source
+        ? `¿Quitar "${item.nombre}" de Vencimientos? Se borrará su fecha de vencimiento, no la cuenta o dominio.`
         : `¿Eliminar el servicio "${item.nombre}"?`;
 
-    if (!confirm(question)) return;
+    pendingDeleteItem = item;
+    deleteDialog.showModal();
+}
 
+btnCancelarDelete.addEventListener('click', () => {
+    pendingDeleteItem = null;
+    deleteDialog.close();
+});
+
+btnConfirmarDelete.addEventListener('click', async () => {
+    if (!pendingDeleteItem) return;
+
+    const item = pendingDeleteItem;
+    const source = SOURCES[item.tipo];
+
+    btnConfirmarDelete.disabled = true;
     message.hidden = true;
 
     try {
         if (source) {
-            await sendRequest(
-                recordPath(item),
-                'PATCH',
-                { [source.date]: null }
-            );
+            await sendRequest(recordPath(item), 'PATCH', {
+                [source.date]: null
+            });
         } else {
             await sendRequest(recordPath(item), 'DELETE');
         }
 
+        deleteDialog.close();
+        pendingDeleteItem = null;
+
         await loadExpirations();
+
     } catch (error) {
         message.textContent = error.message;
         message.hidden = false;
+    } finally {
+        btnConfirmarDelete.disabled = false;
     }
-}
+});
 
 const dialog = document.getElementById('dialogo');
 const form = document.getElementById('formServicio');

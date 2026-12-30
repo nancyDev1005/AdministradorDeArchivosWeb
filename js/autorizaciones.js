@@ -34,6 +34,94 @@ function fila(valores) {
     return tr;
 }
 
+function celdaPassword(password) {
+    const td = document.createElement("td");
+
+    const texto = document.createElement("span");
+    texto.textContent = "••••••••";
+    texto.className = "me-2";
+
+    const boton = document.createElement("button");
+    boton.type = "button";
+    boton.className = "btn btn-sm btn-outline-primary";
+    boton.innerHTML = '<i class="bi bi-eye"></i>';
+    boton.title = "Mostrar u ocultar contraseña";
+
+    let visible = false;
+
+    boton.addEventListener("click", () => {
+        visible = !visible;
+        texto.textContent = visible
+            ? (password ?? "")
+            : "••••••••";
+
+        boton.innerHTML = visible
+            ? '<i class="bi bi-eye-slash"></i>'
+            : '<i class="bi bi-eye"></i>';
+    });
+
+    td.append(texto, boton);
+    return td;
+}
+
+function filaCredenciales(valores, password) {
+    const tr = document.createElement("tr");
+
+    valores.forEach(valor => {
+        const td = document.createElement("td");
+        td.textContent = valor ?? "—";
+        tr.appendChild(td);
+    });
+
+    tr.appendChild(celdaPassword(password));
+
+    return tr;
+}
+
+function mostrarMembresias(membresias) {
+    const tbody = document.getElementById("listaMembresias");
+
+    const filas = membresias.map(m =>
+        filaCredenciales(
+            [m.proovedor, m.usuario],
+            m.psw
+        )
+    );
+
+    if (!filas.length) {
+        filas.push(fila(["No hay membresías registradas", "", ""]));
+    }
+
+    tbody.replaceChildren(...filas);
+}
+
+function mostrarRedesWifi(redes, empresas) {
+    const tbody = document.getElementById("listaRedesWifi");
+
+    const nombresEmpresas = new Map(
+        empresas.map(e => [
+            String(e.id_empresa),
+            e.nombre_empresa
+        ])
+    );
+
+    const filas = redes.map(r =>
+        filaCredenciales(
+            [
+                r.nombre,
+                nombresEmpresas.get(String(r.empresa)) ?? "—"
+            ],
+            r.psw
+        )
+    );
+
+    if (!filas.length) {
+        filas.push(fila(["No hay redes WiFi registradas", "", ""]));
+    }
+
+    tbody.replaceChildren(...filas);
+}
+
 // Acepta mayúsculas, espacios de más y "autorizacion" sin acento
 function esPendiente(status) {
     const texto = String(status ?? "").toLowerCase();
@@ -42,8 +130,18 @@ function esPendiente(status) {
 
 document.querySelectorAll("[data-vista]").forEach(boton => {
     boton.addEventListener("click", () => {
-        document.querySelectorAll("[data-vista]").forEach(b => b.classList.toggle("active", b === boton));
-        document.querySelectorAll(".vista").forEach(v => { v.hidden = v.id !== boton.dataset.vista; });
+        document.querySelectorAll("[data-vista]").forEach(b =>
+            b.classList.toggle("active", b === boton)
+        );
+
+        document.querySelectorAll(".vista").forEach(v => {
+            v.hidden = v.id !== boton.dataset.vista &&
+                v.id !== "historialAutorizacionesVista";
+        });
+
+        // El historial solamente aparece en Por autorizar
+        document.getElementById("historialAutorizacionesVista").hidden =
+            boton.dataset.vista !== "vistaPendientes";
     });
 });
 document.getElementById("actualizar").addEventListener("click", () => cargar().catch(mostrarError));
@@ -169,12 +267,16 @@ async function resolver(id, aprobar) {
 }
 
 async function cargar() {
-    const [actividades, empresas, empleados, empresasCorreo, tickets] = await Promise.all([
+    const [actividades, empresas, empleados, empresasCorreo, tickets, membresias, redesWifi] = await Promise.all([
         api("actividades?select=id_actividad,empresa,actividad,responsable,nota_actividad,status,autorizado_en&order=id_actividad.desc"),
         api("empresas?select=id_empresa,nombre_empresa"),
         api("empleados?select=id_empleado,nombre_empleado"),
         api("rpc/empresas_de_correos", {}),
-        api("tickets?select=nombre_empleadoT,correo_empleadoT,tema_ayuda,detalle,estado,creado_en,cerrado_en,cerrado_por_nombre&order=creado_en.desc")
+        api("tickets?select=nombre_empleadoT,correo_empleadoT,tema_ayuda,detalle,estado,creado_en,cerrado_en,cerrado_por_nombre&order=creado_en.desc"),
+
+        api("membresias?select=proovedor,usuario,psw&order=proovedor.asc"),
+
+        api("redesWifi?select=nombre,empresa,psw&order=nombre.asc")
     ]);
     const nombreEmpresa = new Map(empresas.map(e => [String(e.id_empresa), e.nombre_empresa]));
     const nombreEmpleado = new Map(empleados.map(e => [String(e.id_empleado), e.nombre_empleado]));
@@ -228,6 +330,8 @@ async function cargar() {
         nombreEmpresa: empresaDeCorreo.get(String(t.correo_empleadoT))
     }));
     mostrarTickets();
+    mostrarMembresias(membresias);
+    mostrarRedesWifi(redesWifi, empresas);
     await cargarHistorial();
 }
 

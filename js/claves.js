@@ -16,7 +16,7 @@ export function claveCell(tabla, id) {
         button.disabled = true;
         try {
             text.textContent = await request('rpc/ver_clave', 'POST', { p_tabla: tabla, p_id: id });
-            timer = setTimeout(ocultar, 15000);
+            timer = setTimeout(ocultar, 10000);
         } catch (error) {
             alert(error.message);
         } finally {

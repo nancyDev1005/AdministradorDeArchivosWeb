@@ -28,10 +28,10 @@ const confirmDeleteButton = document.getElementById("confirmDeleteDomain");
 
 // Imágenes locales
 const domainImages = {
-    "alvarezfletesnacionales.com": "alvarezfletesnacionales.png",
-    "alvezfreight.com": "alvezfreight.png",
-    "grupoabjdelpacifico.com": "grupoabjdelpacifico.png",
-    "grupoalvez.com.mx": "grupoalvez-mx.png"
+    "alvarezfletesnacionales.com": "alvarezfletesnacionales.webp",
+    "alvezfreight.com": "alvezfreight.webp",
+    "grupoabjdelpacifico.com": "grupoabjdelpacifico.webp",
+    "grupoalvez.com.mx": "grupoalvez-mx.webp"
 };
 
 // -------------------------------------

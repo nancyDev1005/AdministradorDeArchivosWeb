@@ -3,6 +3,7 @@ import { getAccessToken } from "../database/auth.js";
 import { showPrompt } from "./dialogs.js";
 import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_REST_URL } from "../database/supabase-config.js";
 import { cargarHistorial } from "./historial-autorizaciones.js";
+import { claveCell } from './claves.js';
 
 async function api(path, body) {
     const response = await fetch(SUPABASE_REST_URL + path, {
@@ -40,49 +41,13 @@ function fila(valores) {
     return tr;
 }
 
-function celdaPassword(password) {
+
+
+function filaCredenciales(valores, tabla, id) {
+    const tr = fila(valores);
     const td = document.createElement("td");
-
-    const texto = document.createElement("span");
-    texto.textContent = "••••••••";
-    texto.className = "me-2";
-
-    const boton = document.createElement("button");
-    boton.type = "button";
-    boton.className = "btn btn-sm btn-outline-primary";
-    boton.innerHTML = '<i class="bi bi-eye"></i>';
-    boton.title = "Mostrar u ocultar contraseña";
-
-    let visible = false;
-
-    boton.addEventListener("click", () => {
-        visible = !visible;
-
-        texto.textContent = visible
-            ? (password ?? "")
-            : "••••••••";
-
-        boton.innerHTML = visible
-            ? '<i class="bi bi-eye-slash"></i>'
-            : '<i class="bi bi-eye"></i>';
-    });
-
-    td.append(texto, boton);
-
-    return td;
-}
-
-function filaCredenciales(valores, password) {
-    const tr = document.createElement("tr");
-
-    valores.forEach(valor => {
-        const td = document.createElement("td");
-        td.textContent = valor ?? "—";
-        tr.appendChild(td);
-    });
-
-    tr.appendChild(celdaPassword(password));
-
+    td.append(claveCell(tabla, id));
+    tr.appendChild(td);
     return tr;
 }
 
@@ -92,7 +57,8 @@ function mostrarMembresias(membresias) {
     const filas = membresias.map(m =>
         filaCredenciales(
             [m.proovedor, m.usuario],
-            m.psw
+            "membresias",
+            m.id
         )
     );
 
@@ -126,7 +92,8 @@ function mostrarRedesWifi(redes, empresas) {
                 tipoRed(r.tipo_red),
                 nombresEmpresas.get(String(r.empresa)) ?? "—"
             ],
-            r.psw
+            "redesWifi",
+            r.id
         )
     );
 
@@ -330,10 +297,10 @@ async function cargar() {
 
         api("tickets?select=nombre_empleadoT,correo_empleadoT,tema_ayuda,detalle,estado,creado_en,cerrado_en,cerrado_por_nombre&order=creado_en.desc"),
 
-        api("membresias?select=proovedor,usuario,psw&order=proovedor.asc"),
 
-        // Se agrega tipo_red a la consulta
-        api("redesWifi?select=nombre,empresa,tipo_red,psw&order=nombre.asc")
+        api("membresias?select=id,proovedor,usuario&order=proovedor.asc"),
+
+        api("redesWifi?select=id,nombre,empresa,tipo_red&order=nombre.asc")
     ]);
 
     const nombreEmpresa = new Map(

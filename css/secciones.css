@@ -172,6 +172,39 @@ main {
     font-size: 42px;
 }
 
+/* Diálogo de confirmación de eliminación */
+.delete-dialog {
+    width: min(400px, 92vw);
+    margin: auto;
+}
+
+.delete-dialog::backdrop {
+    background: rgba(0, 0, 0, 0.45);
+    backdrop-filter: blur(2px);
+}
+
+.delete-icon {
+    width: 60px;
+    height: 60px;
+    margin-inline: auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: #fff0ef;
+    color: #dc3545;
+    font-size: 26px;
+}
+
+.delete-dialog button {
+    min-width: 120px;
+}
+
+.delete-dialog button:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}
+
 @media (max-width: 576px) {
     .welcome-section {
         align-items: flex-start;

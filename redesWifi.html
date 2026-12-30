@@ -49,6 +49,25 @@
                 </div>
             </section>
 
+            <section class="alert alert-info border-0 rounded-3 mb-4" role="note">
+                <h6 class="fw-semibold mb-2">
+                    <i class="bi bi-info-circle me-2"></i>
+                    Tipos de redes WiFi
+                </h6>
+
+                <p class="mb-1">
+                    <strong>Red interna:</strong> destinada únicamente a los equipos
+                    y dispositivos autorizados de la empresa. No debe compartirse
+                    con visitantes ni dispositivos personales no autorizados.
+                </p>
+
+                <p class="mb-0">
+                    <strong>Red externa:</strong> destinada a visitantes, proveedores
+                    y dispositivos ajenos a la red corporativa, para proporcionarles
+                    conectividad sin darles acceso a los recursos internos.
+                </p>
+            </section>
+
             <section class="mb-4">
                 <div class="employees-toolbar employee-directory-toolbar">
                     <div class="search-container employees-search">
@@ -80,6 +99,12 @@
                 <input type="text" id="nombre" name="nombre" class="form-control mb-3" required>
                 <label for="psw" class="form-label">Contraseña</label>
                 <input type="text" id="psw" name="psw" class="form-control mb-3" required>
+                <label for="tipo_red" class="form-label">Tipo de red</label>
+                <select id="tipo_red" name="tipo_red" class="form-select mb-3" required>
+                    <option value="">Selecciona el tipo de red</option>
+                    <option value="interna">Interna</option>
+                    <option value="externa">Externa</option>
+                </select>
                 <label for="empresa" class="form-label">Empresa</label>
                 <select id="empresa" name="empresa" class="form-select mb-3" required></select>
                 <div class="d-flex justify-content-end gap-2">

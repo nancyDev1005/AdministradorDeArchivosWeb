@@ -27,6 +27,10 @@ function render() {
     );
     renderTable($('lista'), [
         ['Red', n => n.nombre],
+        ['Tipo de red', n =>
+            n.tipo_red === 'interna' ? 'Interna' :
+            n.tipo_red === 'externa' ? 'Externa' : '—'
+        ],
         ['Contraseña', passwordCell],
         ['Empresa', n => companyName(n.empresa)]
     ], rows, 'activa', page.open, page.toggle);
@@ -60,7 +64,8 @@ const page = setupPage({
     newState,
     load,
     render,
-    toForm: data => ({ ...data, nombre: data.nombre.trim(), empresa: Number(data.empresa) })
+    toForm: data => ({...data, nombre: data.nombre.trim(), tipo_red: data.tipo_red, empresa: Number(data.empresa)
+})
 });
 $('employeeSearch').addEventListener('input', render);
 $('companyFilter').addEventListener('change', render);

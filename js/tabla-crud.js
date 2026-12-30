@@ -98,6 +98,11 @@ export function setupPage({ table, stateField, newState, states, load, toForm, r
     const dialog = $('dialogo');
     const form = $('formulario');
     let editingId = null;
+    const deleteDialog = $('deleteDialog');
+    const btnCancelarDelete = $('btnCancelarDelete');
+    const btnConfirmarDelete = $('btnConfirmarDelete');
+
+    let pendingDeleteItem = null;
 
     const showError = (id, error) => {
         $(id).textContent = error.message;
@@ -121,19 +126,55 @@ export function setupPage({ table, stateField, newState, states, load, toForm, r
         }
         dialog.showModal();
     };
-    // Eliminar no borra la fila: solo cambia el estado
-    const toggle = async item => {
+
+    // Ejecuta el cambio de estado en Supabase
+    const executeToggle = async item => {
         const active = states ? states.isActive(item[stateField]) : isActive(item[stateField]);
-        if (active && !confirm('¿Desactivar este registro?')) return;
+
         try {
+            btnConfirmarDelete.disabled = true;
+
             await request(`${table}?id=eq.${item.id}`, 'PATCH', {
                 [stateField]: states ? (active ? states.off : states.on) : toggled(item[stateField])
             });
+
+            deleteDialog.close();
             await reload();
+
         } catch (error) {
             showError('mensaje', error);
+        } finally {
+            btnConfirmarDelete.disabled = false;
+            pendingDeleteItem = null;
         }
     };
+
+    // Abre el diálogo de confirmación
+    const toggle = async item => {
+        const active = states ? states.isActive(item[stateField]) : isActive(item[stateField]);
+
+        // Reactivar no necesita confirmación
+        if (!active) {
+            await executeToggle(item);
+            return;
+        }
+
+        pendingDeleteItem = item;
+        deleteDialog.showModal();
+    };
+
+    // Confirmar eliminación
+    btnConfirmarDelete.addEventListener('click', () => {
+        if (pendingDeleteItem) {
+            executeToggle(pendingDeleteItem);
+        }
+    });
+
+    // Cancelar eliminación
+    btnCancelarDelete.addEventListener('click', () => {
+        pendingDeleteItem = null;
+        deleteDialog.close();
+    });
 
     $('addEmployeeButton').addEventListener('click', () => open());
     $('reloadEmployees').addEventListener('click', reload);

@@ -10,6 +10,7 @@
 
         <link rel="stylesheet" href="css/style.css">
         <link rel="stylesheet" href="css/secciones.css">
+        <link rel="stylesheet" href="css/equipos.css">
         <script src="js/session.js"></script>
     </head>
     <body>
@@ -63,8 +64,30 @@
 
                 </div>
             </section>
+
+            <div id="mensaje" class="alert alert-danger" role="alert" hidden></div>
+            <div id="lista"></div>
         </main>
-        <script src="js/membresias.js"></script>
+
+        <dialog id="dialogo" class="border-0 rounded-4 shadow p-4" style="width: min(420px, 92vw);">
+            <form id="formulario">
+                <h5 class="fw-semibold mb-3">Datos de la membresía</h5>
+                <div id="errorFormulario" class="alert alert-danger" role="alert" hidden></div>
+                <label for="proovedor" class="form-label">Proveedor</label>
+                <input type="text" id="proovedor" name="proovedor" class="form-control mb-3" autocomplete="off" required>
+                <label for="usuario" class="form-label">Usuario</label>
+                <input type="text" id="usuario" name="usuario" class="form-control mb-3" autocomplete="off" required>
+                <label for="psw" class="form-label">Contraseña</label>
+                <input type="text" id="psw" name="psw" class="form-control mb-3" autocomplete="off" required>
+                <label for="estado_membresia" class="form-label">Estado</label>
+                <select id="estado_membresia" name="estado_membresia" class="form-select mb-3" required></select>
+                <div class="d-flex justify-content-end gap-2">
+                    <button type="button" id="btnCancelar" class="btn btn-outline-secondary">Cancelar</button>
+                    <button type="submit" id="btnGuardar" class="btn btn-primary">Guardar</button>
+                </div>
+            </form>
+        </dialog>
+        <script type="module" src="js/membresias.js"></script>
 
     </body>
-</html> 
+</html>

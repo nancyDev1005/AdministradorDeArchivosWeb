@@ -67,8 +67,28 @@
                     </select>
                 </div>
             </section>
+
+            <div id="mensaje" class="alert alert-danger" role="alert" hidden></div>
+            <div id="lista"></div>
         </main>
-        <script src="js/redesWifi.js"></script>
+
+        <dialog id="dialogo" class="border-0 rounded-4 shadow p-4" style="width: min(420px, 92vw);">
+            <form id="formulario">
+                <h5 class="fw-semibold mb-3">Datos de la red</h5>
+                <div id="errorFormulario" class="alert alert-danger" role="alert" hidden></div>
+                <label for="nombre" class="form-label">Nombre de la red</label>
+                <input type="text" id="nombre" name="nombre" class="form-control mb-3" required>
+                <label for="psw" class="form-label">Contraseña</label>
+                <input type="text" id="psw" name="psw" class="form-control mb-3" required>
+                <label for="empresa" class="form-label">Empresa</label>
+                <select id="empresa" name="empresa" class="form-select mb-3" required></select>
+                <div class="d-flex justify-content-end gap-2">
+                    <button type="button" id="btnCancelar" class="btn btn-outline-secondary">Cancelar</button>
+                    <button type="submit" id="btnGuardar" class="btn btn-primary">Guardar</button>
+                </div>
+            </form>
+        </dialog>
+        <script type="module" src="js/redesWifi.js"></script>
 
     </body>
 </html> 
